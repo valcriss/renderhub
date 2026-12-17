@@ -8,6 +8,17 @@ import addFormats from 'ajv-formats';
 const root = new URL('../', import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
 
+test('all product packages and Rust workspace share one version', () => {
+  const version = read('package.json').version;
+  for (const path of ['apps/server/package.json', 'apps/web/package.json', 'apps/mcp/package.json', 'packages/contracts/package.json']) {
+    assert.equal(read(path).version, version, path);
+  }
+  assert.match(readFileSync(new URL('Cargo.toml', root), 'utf8'), new RegExp(`^version = "${version.replaceAll('.', '\\.') }"$`, 'm'));
+  for (const path of ['apps/server/src/version.ts', 'apps/mcp/src/version.ts']) {
+    assert.match(readFileSync(new URL(path, root), 'utf8'), new RegExp(`'${version.replaceAll('.', '\\.')}'`));
+  }
+});
+
 test('JSON Schemas compile against Draft 2020-12', () => {
   const ajv = new Ajv2020({ strict: false });
   addFormats(ajv);
