@@ -2,9 +2,18 @@
   "name": "renderhub",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["apps/server", "apps/web", "apps/mcp", "packages/contracts"],
+  "workspaces": [
+    "apps/server",
+    "apps/web",
+    "apps/mcp",
+    "packages/contracts"
+  ],
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "check": "npm test"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
   }
 }

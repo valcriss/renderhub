@@ -2,9 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
+
+test('JSON Schemas compile against Draft 2020-12', () => {
+  const ajv = new Ajv2020({ strict: false });
+  addFormats(ajv);
+  for (const file of readdirSync(new URL('contracts', root)).filter((name) => name.endsWith('.schema.json'))) {
+    assert.doesNotThrow(() => ajv.compile(read(join('contracts', file))), file);
+  }
+});
 
 test('all contract and example JSON parses', () => {
   for (const dir of ['contracts', 'examples']) {
