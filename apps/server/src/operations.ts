@@ -39,7 +39,10 @@ export async function resolveJobRequest(tx: Prisma.TransactionClient, applicatio
   if (errors.length > 0) throw invalid(errors);
 
   for (const link of inputs.links) {
-    const asset = await findOwnedAsset(tx, applicationId, link.assetId);
+    const found = await findOwnedAsset(tx, applicationId, link.assetId);
+    // Locked, then read again: a concurrent deletion waits for the job to commit.
+    if (found) await tx.$queryRaw`SELECT 1 FROM "assets" WHERE "id" = ${found.id}::uuid FOR SHARE`;
+    const asset = found && await findOwnedAsset(tx, applicationId, found.id);
     const path = `/inputs/${link.name}`;
     if (asset?.state !== 'ready') errors.push({ path, message: 'asset is not available' });
     else if (!link.mimeTypes.includes(asset.contentType)) errors.push({ path, message: 'asset type is not accepted' });

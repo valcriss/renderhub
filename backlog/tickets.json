@@ -296,7 +296,7 @@
       "AC-07"
     ],
     "acceptance": "202 + ID durable même offline, transaction outbox, replay identique, conflit 409.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-09",

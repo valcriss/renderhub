@@ -4,6 +4,7 @@ import { S3Client } from '@aws-sdk/client-s3';
 import { adminAuth } from './admin-auth.js';
 import { createApp } from './app.js';
 import { clientApi } from './client-api.js';
+import { clientJobs } from './client-jobs.js';
 import { clientOperations } from './client-operations.js';
 import { checkBucket, ensureBucket } from './storage.js';
 import { redisThrottle } from './throttle.js';
@@ -43,7 +44,10 @@ await app.register(adminAuth, {
 await app.register(clientApi, {
   prefix: '/api/v1',
   prisma,
-  routes: async (scope) => { await scope.register(clientOperations, { prisma }); },
+  routes: async (scope) => {
+    await scope.register(clientOperations, { prisma });
+    await scope.register(clientJobs, { prisma });
+  },
 });
 
 async function shutdown() {

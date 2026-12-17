@@ -1,0 +1,108 @@
+import { createHash } from 'node:crypto';
+import type { Job, Prisma, PrismaClient } from '@prisma/client';
+import { resolveJobRequest, RequestRejected } from './operations.js';
+import { addOutboxEvent } from './outbox.js';
+
+const MAX_DEPTH = 32;
+
+/**
+ * JSON with sorted keys, so that two writings of one request have one hash. It
+ * also refuses what PostgreSQL cannot store or what would exhaust the stack.
+ */
+export function canonicalJson(value: unknown, depth = 0): string {
+  const refuse = (message: string) => new RequestRejected('invalid_job', 'The request cannot be stored', [{ path: '', message }]);
+  if (depth > MAX_DEPTH) throw refuse(`must not nest more than ${MAX_DEPTH} levels`);
+  const text = (given: string) => {
+    if (given.includes('\0') || /\p{Surrogate}/u.test(given)) throw refuse('must only contain valid Unicode text');
+    return JSON.stringify(given);
+  };
+  if (typeof value === 'string') return text(value);
+  if (typeof value !== 'object' || value === null) return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item, depth + 1)).join(',')}]`;
+  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1));
+  return `{${entries.map(([key, item]) => `${text(key)}:${canonicalJson(item, depth + 1)}`).join(',')}}`;
+}
+
+export class IdempotencyConflict extends Error {}
+
+/**
+ * Admits a request: the job, its inputs and its event commit together. With a
+ * key, the same request gives the same job, even if the catalogue changed since.
+ */
+export async function submitJob(prisma: PrismaClient, applicationId: string, body: unknown, idempotencyKey?: string): Promise<Job> {
+  const payloadHash = createHash('sha256').update(canonicalJson(body)).digest('hex');
+  const replay = async () => {
+    if (!idempotencyKey) return null;
+    const job = await prisma.job.findUnique({ where: { applicationId_idempotencyKey: { applicationId, idempotencyKey } } });
+    if (job && job.payloadHash !== payloadHash) throw new IdempotencyConflict();
+    return job;
+  };
+  const previous = await replay();
+  if (previous) return previous;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const request = await resolveJobRequest(tx, applicationId, body);
+      const job = await tx.job.create({
+        data: {
+          applicationId,
+          operationId: request.operationId,
+          operationVersion: request.version,
+          parameters: request.parameters as Prisma.InputJsonObject,
+          externalId: (body as { externalId?: string }).externalId ?? null,
+          ...(idempotencyKey && { idempotencyKey, payloadHash }),
+        },
+      });
+      if (request.inputs.length > 0) {
+        await tx.jobInput.createMany({ data: request.inputs.map((input) => ({ ...input, jobId: job.id, applicationId })) });
+      }
+      await addOutboxEvent(tx, {
+        type: 'job.queued', jobId: job.id, applicationId,
+        payload: { operationId: job.operationId, version: job.operationVersion },
+      });
+      return job;
+    });
+  } catch (error) {
+    // A concurrent submission with the same key may have committed first.
+    const winner = await replay();
+    if (winner) return winner;
+    throw error;
+  }
+}
+
+/** Public status of jobs, as described by contracts/job-status.schema.json. */
+export async function describeJobs(prisma: PrismaClient, jobs: Job[]) {
+  const ids = jobs.map((job) => job.id);
+  // Position in the global queue: a count, which reveals nothing about other jobs.
+  const positions = await prisma.$queryRaw<{ id: string; position: bigint }[]>`
+    SELECT "id"::text AS "id", "position" FROM (
+      SELECT "id", row_number() OVER (ORDER BY "sequence") AS "position" FROM "jobs" WHERE "state" = 'queued'
+    ) AS "queue" WHERE "id"::text = ANY(${ids})`;
+  const attempts = await prisma.attempt.groupBy({ by: ['jobId'], where: { jobId: { in: ids } }, _count: true });
+  const outputs = await prisma.jobOutput.findMany({
+    where: { jobId: { in: ids } }, include: { asset: true }, orderBy: [{ name: 'asc' }, { position: 'asc' }],
+  });
+  return jobs.map((job) => {
+    const position = positions.find((entry) => entry.id === job.id)?.position;
+    return {
+      id: job.id,
+      operationId: job.operationId,
+      version: job.operationVersion,
+      externalId: job.externalId,
+      status: job.state,
+      progress: job.progress,
+      queuePosition: position === undefined ? null : Number(position),
+      // Set once workers exist and the queue can tell why it waits.
+      blockedReason: null,
+      attempt: attempts.find((entry) => entry.jobId === job.id)?._count ?? 0,
+      createdAt: job.createdAt.toISOString(),
+      updatedAt: job.updatedAt.toISOString(),
+      retryAt: job.retryAt?.toISOString() ?? null,
+      cancelRequested: job.cancelRequested,
+      error: job.errorCode ? { code: job.errorCode, message: job.errorMessage ?? '', retryable: false } : null,
+      outputs: outputs.filter((output) => output.jobId === job.id).map((output) => ({
+        name: output.name, assetId: output.assetId,
+        contentType: output.asset.contentType, sizeBytes: Number(output.asset.sizeBytes),
+      })),
+    };
+  });
+}

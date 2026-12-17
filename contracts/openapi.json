@@ -258,6 +258,13 @@
                   "$ref": "#/components/schemas/JobStatus"
                 }
               }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "default": {
@@ -287,7 +294,8 @@
             "in": "header",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[!-~]{1,255}$"
             }
           }
         ]
@@ -369,7 +377,18 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "queued",
+                "assigned",
+                "running",
+                "uploading",
+                "recovering",
+                "retrying",
+                "completed",
+                "failed",
+                "cancelled"
+              ]
             }
           }
         ]
@@ -3477,6 +3496,13 @@
           },
           "cancelRequested": {
             "type": "boolean"
+          },
+          "externalId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
           }
         },
         "required": [
