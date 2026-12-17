@@ -324,7 +324,7 @@
       "AC-11"
     ],
     "acceptance": "Transitions autorisées, erreurs typées, retry automatique borné et manuel nouveau ID.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-11",

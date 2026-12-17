@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { Job, Prisma, PrismaClient } from '@prisma/client';
 import { resolveJobRequest, RequestRejected } from './operations.js';
+import { JOB_ERRORS, type JobErrorCode } from './job-errors.js';
 import { addOutboxEvent } from './outbox.js';
-import { queueState } from './queue.js';
+import { findOwnedJob } from './ownership.js';
+import { jobRequest, queueState } from './queue.js';
 
 const MAX_DEPTH = 32;
 
@@ -26,12 +28,14 @@ export function canonicalJson(value: unknown, depth = 0): string {
 
 export class IdempotencyConflict extends Error {}
 
-/**
- * Admits a request: the job, its inputs and its event commit together. With a
- * key, the same request gives the same job, even if the catalogue changed since.
- */
-export async function submitJob(prisma: PrismaClient, applicationId: string, body: unknown, idempotencyKey?: string): Promise<Job> {
-  const payloadHash = createHash('sha256').update(canonicalJson(body)).digest('hex');
+type Db = Prisma.TransactionClient;
+
+/** With a key, the same payload gives the job it first created. */
+async function once(
+  prisma: PrismaClient, applicationId: string, payload: unknown, idempotencyKey: string | undefined,
+  create: (tx: Db, idempotency: { idempotencyKey?: string; payloadHash?: string }) => Promise<Job>,
+) {
+  const payloadHash = createHash('sha256').update(canonicalJson(payload)).digest('hex');
   const replay = async () => {
     if (!idempotencyKey) return null;
     const job = await prisma.job.findUnique({ where: { applicationId_idempotencyKey: { applicationId, idempotencyKey } } });
@@ -41,33 +45,84 @@ export async function submitJob(prisma: PrismaClient, applicationId: string, bod
   const previous = await replay();
   if (previous) return previous;
   try {
-    return await prisma.$transaction(async (tx) => {
-      const request = await resolveJobRequest(tx, applicationId, body);
-      const job = await tx.job.create({
-        data: {
-          applicationId,
-          operationId: request.operationId,
-          operationVersion: request.version,
-          parameters: request.parameters as Prisma.InputJsonObject,
-          externalId: (body as { externalId?: string }).externalId ?? null,
-          ...(idempotencyKey && { idempotencyKey, payloadHash }),
-        },
-      });
-      if (request.inputs.length > 0) {
-        await tx.jobInput.createMany({ data: request.inputs.map((input) => ({ ...input, jobId: job.id, applicationId })) });
-      }
-      await addOutboxEvent(tx, {
-        type: 'job.queued', jobId: job.id, applicationId,
-        payload: { operationId: job.operationId, version: job.operationVersion },
-      });
-      return job;
-    });
+    return await prisma.$transaction((tx) => create(tx, idempotencyKey ? { idempotencyKey, payloadHash } : {}));
   } catch (error) {
     // A concurrent submission with the same key may have committed first.
     const winner = await replay();
     if (winner) return winner;
     throw error;
   }
+}
+
+/** Validates a request and writes the job, its inputs and its event, which commit together. */
+async function admit(
+  tx: Db, applicationId: string, body: unknown, extra: { idempotencyKey?: string; payloadHash?: string; retryOfJobId?: string },
+) {
+  const request = await resolveJobRequest(tx, applicationId, body);
+  const job = await tx.job.create({
+    data: {
+      applicationId,
+      operationId: request.operationId,
+      operationVersion: request.version,
+      parameters: request.parameters as Prisma.InputJsonObject,
+      externalId: (body as { externalId?: string }).externalId ?? null,
+      ...extra,
+    },
+  });
+  if (request.inputs.length > 0) {
+    await tx.jobInput.createMany({ data: request.inputs.map((input) => ({ ...input, jobId: job.id, applicationId })) });
+  }
+  await addOutboxEvent(tx, {
+    type: 'job.queued', jobId: job.id, applicationId,
+    payload: { operationId: job.operationId, version: job.operationVersion },
+  });
+  return job;
+}
+
+/** A replay still answers if the catalogue has changed since the first submission. */
+export const submitJob = (prisma: PrismaClient, applicationId: string, body: unknown, idempotencyKey?: string) =>
+  once(prisma, applicationId, body, idempotencyKey, (tx, idempotency) => admit(tx, applicationId, body, idempotency));
+
+export class WrongJobState extends Error {}
+const TERMINAL: Job['state'][] = ['completed', 'failed', 'cancelled'];
+
+/** A new job with the request of a finished one, checked again. Null if it is not this application's. */
+export async function retryJob(prisma: PrismaClient, applicationId: string, id: string, idempotencyKey?: string) {
+  const source = await findOwnedJob(prisma, applicationId, id);
+  if (!source) return null;
+  return once(prisma, applicationId, { retryOf: source.id }, idempotencyKey, async (tx, idempotency) => {
+    const current = await tx.job.findUniqueOrThrow({ where: { id: source.id } });
+    if (!TERMINAL.includes(current.state)) throw new WrongJobState();
+    return admit(tx, applicationId, await jobRequest(tx, current), { ...idempotency, retryOfJobId: current.id });
+  });
+}
+
+/**
+ * Cancels at once a job that no worker holds. Otherwise the request is recorded
+ * and the job stays until its worker stops. Null if it is not this application's.
+ */
+export async function cancelJob(prisma: PrismaClient, applicationId: string, id: string) {
+  if (!await findOwnedJob(prisma, applicationId, id)) return null;
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "jobs" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    const job = await tx.job.findUniqueOrThrow({ where: { id } });
+    if (job.state === 'cancelled') return job;
+    if (TERMINAL.includes(job.state)) throw new WrongJobState();
+    const waiting = job.state === 'queued' || job.state === 'retrying';
+    if (!waiting && job.cancelRequested) return job;
+    const updated = await tx.job.update({
+      where: { id },
+      data: {
+        cancelRequested: true,
+        ...(waiting && { state: 'cancelled', completedAt: new Date(), retryAt: null, errorCode: null, errorMessage: null }),
+      },
+    });
+    await addOutboxEvent(tx, {
+      type: waiting ? 'job.cancelled' : 'job.status_changed', jobId: id, applicationId,
+      payload: waiting ? {} : { cancelRequested: true },
+    });
+    return updated;
+  });
 }
 
 /** Public status of jobs, as described by contracts/job-status.schema.json. */
@@ -105,7 +160,11 @@ export async function describeJobs(prisma: PrismaClient, jobs: Job[]) {
       updatedAt: job.updatedAt.toISOString(),
       retryAt: job.retryAt?.toISOString() ?? null,
       cancelRequested: job.cancelRequested,
-      error: job.errorCode ? { code: job.errorCode, message: job.errorMessage ?? '', retryable: false } : null,
+      retryOf: job.retryOfJobId,
+      error: job.errorCode ? {
+        code: job.errorCode, message: job.errorMessage ?? '',
+        retryable: JOB_ERRORS[job.errorCode as JobErrorCode]?.retryable ?? false,
+      } : null,
       outputs: outputs.filter((output) => output.jobId === job.id).map((output) => ({
         name: output.name, assetId: output.assetId,
         contentType: output.asset.contentType, sizeBytes: Number(output.asset.sizeBytes),

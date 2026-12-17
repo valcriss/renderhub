@@ -63,7 +63,8 @@ export function setQueuePaused(prisma: PrismaClient, paused: boolean, record: (t
   });
 }
 
-async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
+/** The stored request of a job, in the shape of the submission contract. */
+export async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
   const version = await tx.operationVersion.findUniqueOrThrow({
     where: { operationId_version: { operationId: job.operationId, version: job.operationVersion } },
   });
@@ -81,6 +82,17 @@ async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
   };
 }
 
+// A retry that has waited long enough goes back to the tail, with a new number.
+async function requeueDueJobs(tx: Db) {
+  const due = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id"::text AS "id" FROM "jobs" WHERE "state" = 'retrying' AND "retry_at" <= ${new Date()}
+    ORDER BY "retry_at", "sequence" FOR UPDATE`;
+  for (const { id } of due) {
+    const job = await tx.job.update({ where: { id }, data: { state: 'queued', retryAt: null, errorCode: null, errorMessage: null } });
+    await addOutboxEvent(tx, { type: 'job.queued', jobId: id, applicationId: job.applicationId, payload: { retry: true } });
+  }
+}
+
 /**
  * Reserves the head of the queue for a worker, or returns null. The caller must
  * have authenticated the worker. The lease token is returned only here.
@@ -88,6 +100,7 @@ async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
 export function claimJob(prisma: PrismaClient, workerId: string) {
   return prisma.$transaction(async (tx) => {
     await lockQueue(tx);
+    await requeueDueJobs(tx);
     if (await isPaused(tx)) return null;
     // Locks the head: a concurrent change of this job waits, or is seen.
     const [locked] = await tx.$queryRaw<{ id: string }[]>`

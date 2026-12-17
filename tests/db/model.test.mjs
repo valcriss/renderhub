@@ -46,6 +46,7 @@ test('the database assigns FIFO numbers, renewed only when a job is queued again
   assert.ok(first.sequence < 9_000_000n);
   assert.ok(second.sequence > first.sequence);
   const move = (state, extra = {}) => prisma.job.update({ where: { id: first.id }, data: { state, ...extra } });
+  await move('assigned');
   assert.equal((await move('retrying', { sequence: 1n })).sequence, first.sequence);
   assert.ok((await move('queued')).sequence > second.sequence);
 });
@@ -131,6 +132,7 @@ test('inputs must be ready and are protected while their job is open', async () 
 test('outputs commit only for the successful attempt of a completed job', async () => {
   const app = await createApplication();
   const job = await createJob(app.id);
+  for (const state of ['assigned', 'running', 'uploading']) await prisma.job.update({ where: { id: job.id }, data: { state } });
   const worker = await createWorker();
   const stale = await createAttempt(job.id, worker.id);
   await end(stale.id, 'expired');
@@ -142,7 +144,7 @@ test('outputs commit only for the successful attempt of a completed job', async 
   ]);
   await violates(commit(stale.id), /output_not_canonical/);
   await violates(commit(attempt.id), /output_not_canonical/);
-  assert.equal((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).state, 'queued');
+  assert.equal((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).state, 'uploading');
   await end(attempt.id, 'succeeded');
   await commit(attempt.id);
 });

@@ -1,6 +1,6 @@
-import { JobState, type PrismaClient } from '@prisma/client';
+import { JobState, type Job, type PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { describeJobs, IdempotencyConflict, submitJob } from './jobs.js';
+import { cancelJob, describeJobs, IdempotencyConflict, retryJob, submitJob, WrongJobState } from './jobs.js';
 import { RequestRejected } from './operations.js';
 import { findOwnedJob } from './ownership.js';
 import { queueState } from './queue.js';
@@ -13,27 +13,41 @@ const notFound = (request: FastifyRequest, reply: FastifyReply) => problem(reque
 
 /** Must be registered inside the client scope, which authenticates every route. */
 export const clientJobs: FastifyPluginAsync<{ prisma: PrismaClient }> = async (app, { prisma }) => {
-  // No body schema: Fastify would drop unknown fields and convert types, while
-  // the job contract has to refuse them.
-  app.post('/jobs', { bodyLimit: BODY_LIMIT }, async (request, reply) => {
+  /** Answers 202 with the job that `act` returns, or says why it cannot. */
+  const accept = async (request: FastifyRequest, reply: FastifyReply, act: (key: string | undefined) => Promise<Job | null>) => {
     const key = request.headers['idempotency-key'];
     if (key !== undefined && (typeof key !== 'string' || !KEY.test(key))) {
       return problem(request, reply, 400, 'invalid_idempotency_key', 'Idempotency-Key must be 1 to 255 visible ASCII characters');
     }
     try {
-      const job = await submitJob(prisma, request.client!.applicationId, request.body, key);
+      const job = await act(key);
+      if (!job) return notFound(request, reply);
       const [status] = await describeJobs(prisma, [job]);
       return reply.code(202).header('location', `${app.prefix}/jobs/${job.id}`).send(status);
     } catch (error) {
       if (error instanceof IdempotencyConflict) {
         return problem(request, reply, 409, 'idempotency_conflict', 'This Idempotency-Key was used for another request');
       }
+      if (error instanceof WrongJobState) {
+        return problem(request, reply, 409, 'wrong_job_state', 'The state of the job does not allow this');
+      }
       if (error instanceof RequestRejected) {
         return problem(request, reply, 422, error.code, error.message, error.fieldErrors);
       }
       throw error;
     }
-  });
+  };
+
+  // No body schema: Fastify would drop unknown fields and convert types, while
+  // the job contract has to refuse them.
+  app.post('/jobs', { bodyLimit: BODY_LIMIT }, (request, reply) =>
+    accept(request, reply, (key) => submitJob(prisma, request.client!.applicationId, request.body, key)));
+
+  app.post<{ Params: { jobId: string } }>('/jobs/:jobId/retry', (request, reply) =>
+    accept(request, reply, (key) => retryJob(prisma, request.client!.applicationId, request.params.jobId, key)));
+
+  app.post<{ Params: { jobId: string } }>('/jobs/:jobId/cancel', (request, reply) =>
+    accept(request, reply, () => cancelJob(prisma, request.client!.applicationId, request.params.jobId)));
 
   app.get<{ Querystring: { cursor?: string; limit?: number; status?: JobState } }>('/jobs', {
     schema: {
