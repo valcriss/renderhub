@@ -79,6 +79,7 @@ model Application {
   jobs   Job[]
   assets Asset[]
   events OutboxEvent[]
+  apiKeys ApiKey[]
 
   @@map("applications")
 }
@@ -278,10 +279,26 @@ model AuditEvent {
   type       String   @db.VarChar(64)
   adminId    Int?     @map("admin_id")
   ip         String?  @db.VarChar(64)
+  targetId   String?  @map("target_id") @db.Uuid
   occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
 
   admin AdminAccount? @relation(fields: [adminId], references: [id], onDelete: SetNull)
 
   @@index([occurredAt])
   @@map("audit_events")
+}
+
+model ApiKey {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String    @map("application_id") @db.Uuid
+  prefix        String    @unique @db.VarChar(32)
+  secretHash    String    @map("secret_hash") @db.Char(64)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt    DateTime? @map("last_used_at") @db.Timestamptz(6)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([applicationId])
+  @@map("api_keys")
 }

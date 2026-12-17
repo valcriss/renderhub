@@ -1,7 +1,9 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
-import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
+import { adminApplications } from './admin-applications.js';
 import { hashPassword, verifyPassword } from './password.js';
+import { problem, problemErrorHandler } from './problem.js';
 import type { Throttle } from './throttle.js';
 
 export type AdminAuthOptions = { prisma: PrismaClient; throttle: Throttle; secureCookie: boolean };
@@ -31,10 +33,6 @@ function readCookie(request: FastifyRequest): string | undefined {
   return undefined;
 }
 
-function problem(request: FastifyRequest, reply: FastifyReply, status: number, code: string, title: string) {
-  return reply.code(status).type('application/problem+json').send({ status, code, title, requestId: request.id });
-}
-
 /**
  * Administration scope. Every route registered in it requires a session, and a
  * CSRF token for unsafe methods, unless it declares `config.public`.
@@ -48,13 +46,7 @@ export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { pri
     prisma.auditEvent.create({ data: { type, adminId, ip: request.ip.slice(0, 64) } });
 
   app.decorateRequest('admin', null);
-  app.setErrorHandler((error: { statusCode?: number }, request, reply) => {
-    const status = error.statusCode && error.statusCode < 500 ? error.statusCode : 503;
-    if (status === 503) request.log.error({ err: error }, 'administration request failed');
-    return status === 503
-      ? problem(request, reply, 503, 'unavailable', 'Service unavailable')
-      : problem(request, reply, status, 'invalid_request', 'Invalid request');
-  });
+  app.setErrorHandler(problemErrorHandler);
 
   app.addHook('onRequest', async (request, reply) => {
     reply.header('cache-control', 'no-store');
@@ -138,4 +130,7 @@ export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { pri
     reply.header('set-cookie', cookie('', 0));
     return reply.code(204).send();
   });
+
+  // Registered here so that the session and CSRF hook above applies.
+  await app.register(adminApplications, { prisma });
 };

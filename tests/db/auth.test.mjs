@@ -24,13 +24,15 @@ const seed = () => execFileSync(process.execPath, ['--import', process.env.TSX_L
 });
 
 before(async () => {
+  // Other test files share the database and may have created the account.
+  await prisma.adminAccount.deleteMany();
   assert.match(seed(), /created/);
   const stream = new Writable({ write(chunk, _encoding, done) { logs += chunk; done(); } });
   app = Fastify({ logger: { level: 'trace', stream }, trustProxy: false });
   await app.register(adminAuth, { prefix: '/api/v1/admin', prisma, throttle: redisThrottle(redis), secureCookie: true });
 });
 after(async () => {
-  await app.close();
+  await app?.close();
   await prisma.$disconnect();
   await redis.quit();
 });

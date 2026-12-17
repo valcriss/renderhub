@@ -250,7 +250,7 @@
       "AC-15"
     ],
     "acceptance": "Créer/révoquer clé, guard propriété par app testée, pas de fuite IDOR.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-06",
