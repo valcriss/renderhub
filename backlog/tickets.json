@@ -188,7 +188,7 @@
       "AC-26"
     ],
     "acceptance": "Workspaces TS/Rust, lint et tests, version produit, validation schemas et AGENTS.md.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-02",
