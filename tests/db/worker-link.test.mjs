@@ -40,7 +40,7 @@ before(async () => {
   await prisma.operation.create({ data: { id: operationId, providerId: 'mock' } });
   const definition = {
     parameterSchema: { type: 'object', additionalProperties: false, properties: {} }, inputs: [],
-    outputs: [{ name: 'image', mimeTypes: ['image/png'], required: true }],
+    outputs: [{ name: 'image', mimeTypes: ['image/png'], required: true }], timeoutSeconds: 60,
   };
   await prisma.operationVersion.create({ data: { operationId, version: '1.0.0', definition, status: 'published' } });
   operation = { operationId, version: '1.0.0' };
@@ -107,7 +107,10 @@ test('claim, renew and fail go through the routes of the agent', async () => {
   const job = await submitJob(prisma, applicationId, { ...operation, parameters: {} });
   const claimed = (await agent.post('/claim')).json();
   assert.equal(claimed.jobId, job.id);
+  assert.equal(claimed.timeoutSeconds, 60);
   assert.equal((await sync(agent, ready())).json().activeAttempt.attemptId, claimed.attemptId);
+  assert.deepEqual((await agent.post(`/attempts/${claimed.attemptId}/inputs`, { leaseToken: claimed.leaseToken })).json(), { items: [] });
+  assert.equal((await agent.post(`/attempts/${claimed.attemptId}/inputs`, { leaseToken: 'forged' })).statusCode, 409);
 
   const attempt = `/attempts/${claimed.attemptId}`;
   const proof = { leaseToken: claimed.leaseToken };
@@ -120,6 +123,19 @@ test('claim, renew and fail go through the routes of the agent', async () => {
   assert.equal((await agent.post(`${attempt}/uploads/unknown/complete`, proof)).statusCode, 422);
   const failure = { ...proof, code: 'PROVIDER_CRASH', message: 'C:\\fictional\\path', retryable: true };
   assert.equal((await agent.post(`${attempt}/fail`, failure)).statusCode, 204);
+  assert.equal((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).state, 'retrying');
+});
+
+test('an attempt the agent never received is dropped once its lease lapses', async () => {
+  const agent = await createAgent();
+  await sync(agent, ready());
+  const job = await submitJob(prisma, applicationId, { ...operation, parameters: {} });
+  const { attemptId } = (await agent.post('/claim')).json();
+  // Still leased: the answer of the claim may be on its way.
+  assert.equal((await sync(agent, ready())).json().activeAttempt.attemptId, attemptId);
+  await prisma.attempt.update({ where: { id: attemptId }, data: { leaseUntil: new Date(Date.now() - 1000) } });
+  assert.equal((await sync(agent, ready(), { localAttempt: { attemptId } })).json().activeAttempt.attemptId, attemptId);
+  assert.equal((await sync(agent, ready())).json().activeAttempt, null);
   assert.equal((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).state, 'retrying');
 });
 

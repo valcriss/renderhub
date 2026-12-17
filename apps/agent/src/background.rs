@@ -1,6 +1,8 @@
 //! The running agent: one instance per data directory, an optional tray icon, a clean stop.
 use crate::data::DataDir;
+use crate::executor;
 use crate::link::{self, Shared};
+use crate::provider::Provider;
 use crate::store::Store;
 use crate::win::StopEvent;
 use crate::{VERSION, log};
@@ -117,6 +119,14 @@ fn wait(
     }
 }
 
+/// No engine is installed yet: they arrive with RH-22 and after.
+fn provider() -> Option<Box<dyn Provider>> {
+    #[cfg(feature = "mock-provider")]
+    return Some(Box::new(crate::mock::Mock));
+    #[cfg(not(feature = "mock-provider"))]
+    None
+}
+
 pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
     let Some(_instance) = data.lock()? else {
         return Ok(Outcome::AlreadyRunning);
@@ -147,12 +157,19 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
     let network = {
         let (data, shared) = (data.clone(), shared.clone());
         std::thread::spawn(move || {
+            let provider = provider();
+            let operations = provider.as_ref().map_or_else(Vec::new, |p| p.operations());
             runtime.block_on(async {
                 tokio::select! {
                     _ = stopped => {}
-                    result = link::maintain(&data, &shared) => {
+                    result = link::maintain(&data, &shared, &operations) => {
                         if let Err(error) = result {
                             log::write(&data.logs(), &format!("link abandoned: {error}"));
+                        }
+                    }
+                    result = executor::run(&data, &shared, provider.as_deref()) => {
+                        if let Err(error) = result {
+                            log::write(&data.logs(), &format!("executor abandoned: {error}"));
                         }
                     }
                 }

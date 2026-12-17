@@ -31,7 +31,7 @@ RH-15,E04 Assets,"Preview, download, réutilisation et suppression",P1,RH-13;RH-
 RH-16,E05 Agent,Enrollment/token et identité worker,P0,RH-03;RH-04,AC-03,"Jeton usage unique, TTL, identité réfutable, révocation et test replay.",done
 RH-17,E05 Agent,"Core Rust, SQLite, fond Windows et tray",P0,RH-01;SP-01,AC-02;AC-09,"Singleton, open-session startup, close UI continue, pas de service, stockage durable.",todo
 RH-18,E05 Agent,"REST/WSS, heartbeat et sync",P0,RH-16;RH-17;RH-09,AC-04;AC-09,"Connexion sortante, reconnection, desired/actual et inventaire, message non durable.",done
-RH-19,E05 Agent,"Exécution jobs, workspace et reprise locale",P0,RH-18;RH-14;RH-11,AC-08;AC-10;AC-11,"Processus unique, output conservé, cancel, récupération transfert, fencing.",todo
+RH-19,E05 Agent,"Exécution jobs, workspace et reprise locale",P0,RH-18;RH-14;RH-11,AC-08;AC-10;AC-11,"Processus unique, output conservé, cancel, récupération transfert, fencing.",done
 RH-20,E05 Agent,"Ressources, planification et pause",P1,RH-18;RH-19,AC-21,"Métriques NVML, RAM/disk, horaires zone, drain/stop, pas de concurrence locale.",todo
 RH-21,E06 Catalogue,Manifestes providers et modèle desired state,P0,RH-18;RH-07;SP-12,AC-04;AC-05,"Admin configure versions, provenance hash, inventaire, compatibilité, brouillon/publish.",todo
 RH-22,E06 Catalogue,Installateur providers et modèles préalables,P0,RH-21,AC-05,"Staging, venv isolé, hash, vérification, activation/rollback, aucun téléchargement sur job.",todo

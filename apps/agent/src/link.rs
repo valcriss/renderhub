@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use std::error::Error;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::sync::Notify;
 use tokio::time::{Instant, sleep, timeout};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::{Message, protocol::frame::coding::CloseCode};
@@ -57,25 +58,34 @@ impl State {
 
 /// What the tray reads, also kept in the database for `status`.
 #[derive(Clone)]
-pub struct Shared(Arc<Mutex<State>>);
+pub struct Shared {
+    state: Arc<Mutex<State>>,
+    /// Hints of the server, which wake the executor before its next poll.
+    pub work_hint: Arc<Notify>,
+    pub cancel_hint: Arc<Notify>,
+}
 
 impl Default for Shared {
     fn default() -> Self {
-        Self(Arc::new(Mutex::new(State::NotEnrolled)))
+        Self {
+            state: Arc::new(Mutex::new(State::NotEnrolled)),
+            work_hint: Arc::default(),
+            cancel_hint: Arc::default(),
+        }
     }
 }
 
 impl Shared {
     pub fn get(&self) -> State {
         *self
-            .0
+            .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     fn set(&self, data: &DataDir, store: &Store, state: State) {
         let mut current = self
-            .0
+            .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if *current != state {
@@ -104,11 +114,11 @@ pub fn server_url(input: &str) -> Result<Url, &'static str> {
     Ok(url)
 }
 
-fn endpoint(server: &Url, path: &str) -> String {
+pub(crate) fn endpoint(server: &Url, path: &str) -> String {
     format!("{}{path}", server.as_str().trim_end_matches('/'))
 }
 
-fn client() -> Result<Client, reqwest::Error> {
+pub(crate) fn client() -> Result<Client, reqwest::Error> {
     // A redirection is never followed: it could carry the token or the credential elsewhere.
     Client::builder()
         .timeout(TIMEOUT)
@@ -116,7 +126,7 @@ fn client() -> Result<Client, reqwest::Error> {
         .build()
 }
 
-fn credential_path(data: &DataDir) -> std::path::PathBuf {
+pub(crate) fn credential_path(data: &DataDir) -> std::path::PathBuf {
     data.root().join("config").join("credential.bin")
 }
 
@@ -130,7 +140,7 @@ pub async fn enroll(data: &DataDir, server: &Url, token: &str) -> Result<String,
             "version": VERSION,
             "installationId": store.installation_id()?,
             "os": crate::system::description(),
-            "inventory": crate::system::inventory(),
+            "inventory": crate::system::inventory(&[]),
         }))
         .send()
         .await?;
@@ -169,6 +179,7 @@ struct Session<'a> {
     client: Client,
     server: Url,
     secret: String,
+    operations: &'a [String],
 }
 
 impl Session<'_> {
@@ -182,8 +193,11 @@ impl Session<'_> {
                 "version": VERSION,
                 // Nothing applies a configuration yet.
                 "appliedRevision": 0,
-                "inventory": crate::system::inventory(),
-                "localAttempt": null,
+                "inventory": crate::system::inventory(self.operations),
+                // Lets the server drop at once an attempt whose claim never arrived.
+                "localAttempt": crate::workspace::pending(self.data)
+                    .first()
+                    .map(|attempt| json!({ "attemptId": attempt.attempt_id })),
             }))
             .send()
             .await?;
@@ -228,7 +242,7 @@ impl Session<'_> {
                         "type": "worker.heartbeat",
                         "eventId": uuid::Uuid::new_v4().to_string(),
                         "timestamp": log::now(),
-                        "payload": { "version": VERSION, "appliedRevision": 0, "workerState": "degraded" },
+                        "payload": { "version": VERSION, "appliedRevision": 0, "workerState": if self.operations.is_empty() { "degraded" } else { "ready" } },
                     });
                     socket.send(Message::text(message.to_string())).await?;
                     socket.send(Message::Ping(Vec::new().into())).await?;
@@ -249,9 +263,13 @@ impl Session<'_> {
                         let kind = serde_json::from_str::<Value>(&text)
                             .ok()
                             .and_then(|value| value["type"].as_str().map(str::to_owned));
-                        // Other hints concern the execution of jobs, which comes with RH-19.
-                        if matches!(kind.as_deref(), Some("config.changed" | "worker.sync_required")) {
-                            self.shared.set(self.data, self.store, self.sync().await?);
+                        match kind.as_deref() {
+                            Some("config.changed" | "worker.sync_required") => {
+                                self.shared.set(self.data, self.store, self.sync().await?);
+                            }
+                            Some("job.available") => self.shared.work_hint.notify_one(),
+                            Some("job.cancel") => self.shared.cancel_hint.notify_one(),
+                            _ => {}
                         }
                     }
                 }
@@ -274,7 +292,11 @@ fn changed_at(path: &std::path::Path) -> Option<std::time::SystemTime> {
 }
 
 /// Keeps the link up for as long as the agent runs.
-pub async fn maintain(data: &DataDir, shared: &Shared) -> Result<(), Failure> {
+pub async fn maintain(
+    data: &DataDir,
+    shared: &Shared,
+    operations: &[String],
+) -> Result<(), Failure> {
     let store = Store::open(&data.database())?;
     let client = client()?;
     let path = credential_path(data);
@@ -303,6 +325,7 @@ pub async fn maintain(data: &DataDir, shared: &Shared) -> Result<(), Failure> {
             client: client.clone(),
             server,
             secret,
+            operations,
         };
         let started = Instant::now();
         let Err(error) = session.run().await else {

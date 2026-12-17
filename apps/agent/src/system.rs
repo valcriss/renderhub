@@ -30,8 +30,8 @@ pub fn description() -> String {
     }
 }
 
-/// Not ready and no operation: this agent cannot execute jobs yet.
-pub fn inventory() -> Value {
+/// Ready only with an engine: without one the agent takes no job.
+pub fn inventory(operations: &[String]) -> Value {
     // SAFETY: the structure announces its own size and is only filled.
     let memory = unsafe {
         let mut status: MEMORYSTATUSEX = std::mem::zeroed();
@@ -39,8 +39,8 @@ pub fn inventory() -> Value {
         (GlobalMemoryStatusEx(&raw mut status) != 0).then_some(status.ullTotalPhys)
     };
     json!({
-        "ready": false,
-        "operations": [],
+        "ready": !operations.is_empty(),
+        "operations": operations,
         "cpus": std::thread::available_parallelism().map_or(0, std::num::NonZero::get),
         "memoryBytes": memory,
     })

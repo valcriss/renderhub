@@ -471,7 +471,7 @@
       "AC-11"
     ],
     "acceptance": "Processus unique, output conservé, cancel, récupération transfert, fencing.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-20",

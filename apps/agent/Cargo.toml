@@ -8,11 +8,16 @@ edition.workspace = true
 name = "renderhub-agent"
 path = "src/main.rs"
 
+[features]
+# The deterministic engine of the tests. Never enabled in a release.
+mock-provider = []
+
 [dependencies]
 futures-util = "0.3.34"
 reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "json", "system-proxy"] }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde_json = "1.0.157"
+sha2 = "0.11.3"
 tokio = { version = "1.54.2", features = ["rt", "macros", "net", "time", "sync"] }
 tokio-tungstenite = { version = "0.30.0", features = ["native-tls"] }
 uuid = { version = "1.29.3", features = ["v4"] }

@@ -1214,7 +1214,16 @@
                     "type": [
                       "object",
                       "null"
-                    ]
+                    ],
+                    "properties": {
+                      "attemptId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "attemptId"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -1267,6 +1276,10 @@
                     "leaseUntil": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "timeoutSeconds": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   },
                   "required": [
@@ -1274,7 +1287,8 @@
                     "jobId",
                     "attemptId",
                     "leaseToken",
-                    "leaseUntil"
+                    "leaseUntil",
+                    "timeoutSeconds"
                   ],
                   "additionalProperties": false
                 }
@@ -3585,6 +3599,118 @@
                     "desiredRevision": {
                       "type": "integer",
                       "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/worker/attempts/{attemptId}/inputs": {
+      "post": {
+        "operationId": "getWorkerInputs",
+        "summary": "Liens de téléchargement des entrées",
+        "security": [
+          {
+            "workerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "leaseToken": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "leaseToken"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "name",
+                          "position",
+                          "assetId",
+                          "contentType",
+                          "sizeBytes",
+                          "sha256",
+                          "url"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "assetId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "contentType": {
+                            "type": "string"
+                          },
+                          "sizeBytes": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "url": {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        }
+                      }
                     }
                   }
                 }

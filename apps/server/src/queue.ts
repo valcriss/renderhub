@@ -118,6 +118,9 @@ export function claimJob(prisma: PrismaClient, workerId: string) {
       data: { jobId: job.id, workerId, ordinal, leaseUntil, leaseHash: createHash('sha256').update(leaseToken).digest('hex') },
     });
     await tx.job.update({ where: { id: job.id }, data: { state: 'assigned' } });
+    const version = await tx.operationVersion.findUniqueOrThrow({
+      where: { operationId_version: { operationId: job.operationId, version: job.operationVersion } },
+    });
     await addOutboxEvent(tx, {
       type: 'job.status_changed', jobId: job.id, applicationId: job.applicationId,
       payload: { status: 'assigned', attempt: ordinal },
@@ -125,6 +128,8 @@ export function claimJob(prisma: PrismaClient, workerId: string) {
     return {
       jobId: job.id, attemptId: attempt.id, leaseToken, leaseUntil: leaseUntil.toISOString(),
       job: await jobRequest(tx, job),
+      // Enforced by the agent: the server only sees a lease being renewed.
+      timeoutSeconds: (version.definition as unknown as OperationDefinition).timeoutSeconds,
     };
   });
 }

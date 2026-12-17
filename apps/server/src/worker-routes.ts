@@ -4,10 +4,11 @@ import type { PrismaClient } from '@prisma/client';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { UploadRejected } from './assets.js';
-import { AttemptRejected, failAttempt, reportAttempt } from './attempts.js';
+import { abandonAttempts, AttemptRejected, failAttempt, reportAttempt } from './attempts.js';
+import { inputLinks } from './inputs.js';
 import { completeAttempt, OutputRejected, prepareOutput, verifyOutput, type OutputFile, type OutputStorage } from './outputs.js';
 import { problem } from './problem.js';
-import { claimJob } from './queue.js';
+import { claimJob, lockQueue } from './queue.js';
 import { PRODUCT_VERSION } from './version.js';
 
 type Schema = Record<string, unknown>;
@@ -25,7 +26,7 @@ function body<T>(schema: Schema) {
 class InvalidBody extends Error {}
 
 type Sync = {
-  version: string; appliedRevision: number; localAttempt?: object | null;
+  version: string; appliedRevision: number; localAttempt?: { attemptId: string } | null;
   inventory: { ready?: boolean; operations?: string[] } & Record<string, unknown>;
 };
 const readSync = body<Sync>(object(['version', 'appliedRevision', 'inventory'], {
@@ -38,7 +39,10 @@ const readSync = body<Sync>(object(['version', 'appliedRevision', 'inventory'], 
       operations: { type: 'array', maxItems: 500, items: { type: 'string', maxLength: 200 } },
     },
   },
-  localAttempt: { type: ['object', 'null'] },
+  localAttempt: {
+    type: ['object', 'null'], additionalProperties: false, required: ['attemptId'],
+    properties: { attemptId: { type: 'string', maxLength: 36 } },
+  },
 }));
 const readRenew = body<{ leaseToken: string; phase: 'assigned' | 'running' | 'uploading'; progress?: number | null }>(
   object(['leaseToken', 'phase'], {
@@ -79,8 +83,17 @@ export const workerRoutes: FastifyPluginAsync<{ prisma: PrismaClient; storage: O
     ({ workerId: request.worker!.workerId, attemptId: request.params.attemptId, leaseToken: token });
 
   app.post('/sync', { bodyLimit: 256 * 1024 }, async (request) => {
-    const { version, appliedRevision, inventory } = readSync(request);
+    const { version, appliedRevision, inventory, localAttempt } = readSync(request);
     const { workerId } = request.worker!;
+    // An attempt the agent does not know, and that nothing renews, is lost: the
+    // answer of the claim never arrived. No need to wait for the whole grace.
+    await prisma.$transaction(async (tx) => {
+      await lockQueue(tx);
+      const lost = await tx.attempt.findFirst({
+        where: { workerId, status: 'active', leaseUntil: { lt: new Date() } }, select: { id: true },
+      });
+      if (lost && lost.id !== localAttempt?.attemptId) await abandonAttempts(tx, workerId);
+    });
     const worker = await prisma.worker.update({
       where: { id: workerId },
       data: {
@@ -108,6 +121,9 @@ export const workerRoutes: FastifyPluginAsync<{ prisma: PrismaClient; storage: O
     const claimed = await claimJob(prisma, request.worker!.workerId);
     return claimed ?? reply.code(204).send();
   });
+
+  app.post<Attempt>('/attempts/:attemptId/inputs', async (request) =>
+    ({ items: await inputLinks(prisma, storage, proof(request, readProof(request).leaseToken)) }));
 
   app.post<Attempt>('/attempts/:attemptId/renew', async (request) => {
     const { leaseToken: token, ...report } = readRenew(request);
