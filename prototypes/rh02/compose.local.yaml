@@ -3,8 +3,12 @@ services:
     environment:
       # Plain HTTP on the loopback interface only.
       COOKIE_SECURE: 'false'
+      S3_ENDPOINT_PUBLIC: http://127.0.0.1:19000
     ports:
       - 127.0.0.1:13000:3000
+  rustfs:
+    ports:
+      - 127.0.0.1:19000:9000
   postgres:
     ports:
       - 127.0.0.1:15432:5432

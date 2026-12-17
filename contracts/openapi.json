@@ -647,6 +647,12 @@
                     },
                     "multipart": {
                       "type": "boolean"
+                    },
+                    "headers": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -678,10 +684,27 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
                   },
                   "contentType": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "image/png",
+                      "image/jpeg",
+                      "image/webp",
+                      "audio/wav",
+                      "audio/mpeg",
+                      "audio/ogg",
+                      "audio/flac",
+                      "video/mp4",
+                      "video/webm",
+                      "text/plain",
+                      "text/vtt",
+                      "application/x-subrip",
+                      "application/json"
+                    ]
                   },
                   "sizeBytes": {
                     "type": "integer",
@@ -742,7 +765,6 @@
           }
         },
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {

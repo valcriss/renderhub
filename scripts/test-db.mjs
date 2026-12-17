@@ -10,6 +10,8 @@ const compose = readFileSync('compose.yaml', 'utf8');
 const image = (service) => new RegExp(`image: (${service}:\\S+)`).exec(compose)[1];
 const name = `renderhub-testdb-${randomBytes(4).toString('hex')}`;
 const redisName = `${name}-redis`;
+const s3Name = `${name}-s3`;
+const s3Keys = { S3_ACCESS_KEY: randomBytes(12).toString('hex'), S3_SECRET_KEY: randomBytes(24).toString('hex') };
 const password = randomBytes(24).toString('hex');
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
 const node = (args, env) => execFileSync(process.execPath, args, { stdio: 'inherit', env: { ...process.env, ...env } });
@@ -25,6 +27,8 @@ const address = (container, port) => docker('port', container, `${port}/tcp`).sp
 try {
   run(name, 5432, 'postgres', '-e', `POSTGRES_PASSWORD=${password}`);
   run(redisName, 6379, 'redis');
+  run(s3Name, 9000, 'rustfs/rustfs', '-e', `RUSTFS_ACCESS_KEY=${s3Keys.S3_ACCESS_KEY}`, '-e', `RUSTFS_SECRET_KEY=${s3Keys.S3_SECRET_KEY}`,
+    '-e', 'RUSTFS_VOLUMES=/data', '-e', 'RUSTFS_CONSOLE_ENABLE=false');
   for (let tries = 0; ; tries += 1) {
     try {
       // TCP only: the temporary server used during initialisation listens on the socket alone.
@@ -35,7 +39,15 @@ try {
       await sleep(500);
     }
   }
+  const s3Endpoint = `http://${address(s3Name, 9000)}`;
+  for (let tries = 0; ; tries += 1) {
+    if ((await fetch(`${s3Endpoint}/health/ready`).catch(() => null))?.ok) break;
+    if (tries === 60) throw new Error('S3 storage is not ready');
+    await sleep(500);
+  }
   const env = {
+    S3_ENDPOINT: s3Endpoint,
+    ...s3Keys,
     DATABASE_URL: `postgresql://postgres:${password}@${address(name, 5432)}/postgres`,
     REDIS_URL: `redis://${address(redisName, 6379)}`,
     TSX_LOADER: tsx,
@@ -43,7 +55,7 @@ try {
   node([...prisma, 'migrate', 'deploy', '--schema', schema], env);
   // Fails if the migrations and the Prisma schema have drifted apart.
   node([...prisma, 'migrate', 'diff', '--from-url', env.DATABASE_URL, '--to-schema-datamodel', schema, '--exit-code'], env);
-  node(['--import', tsx, '--test', '--test-concurrency=1', '--test-force-exit', '--test-timeout=60000', 'tests/db/model.test.mjs', 'tests/db/auth.test.mjs', 'tests/db/applications.test.mjs', 'tests/db/operations.test.mjs', 'tests/db/jobs.test.mjs', 'tests/db/queue.test.mjs', 'tests/db/lifecycle.test.mjs', 'tests/db/leases.test.mjs'], env);
+  node(['--import', tsx, '--test', '--test-concurrency=1', '--test-force-exit', '--test-timeout=60000', 'tests/db/model.test.mjs', 'tests/db/auth.test.mjs', 'tests/db/applications.test.mjs', 'tests/db/operations.test.mjs', 'tests/db/jobs.test.mjs', 'tests/db/queue.test.mjs', 'tests/db/lifecycle.test.mjs', 'tests/db/leases.test.mjs', 'tests/db/assets.test.mjs'], env);
 } finally {
-  docker('rm', '-f', '-v', name, redisName);
+  docker('rm', '-f', '-v', name, redisName, s3Name);
 }

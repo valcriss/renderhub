@@ -373,7 +373,7 @@
       "AC-13"
     ],
     "acceptance": "Staging, URL signées scope, vérification, DB READY, listing.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-14",

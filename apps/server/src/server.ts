@@ -3,7 +3,9 @@ import { Redis } from 'ioredis';
 import { S3Client } from '@aws-sdk/client-s3';
 import { adminAuth } from './admin-auth.js';
 import { createApp } from './app.js';
+import { cleanStaging, DEFAULT_MAX_ASSET_BYTES } from './assets.js';
 import { clientApi } from './client-api.js';
+import { clientAssets } from './client-assets.js';
 import { clientJobs } from './client-jobs.js';
 import { clientOperations } from './client-operations.js';
 import { checkBucket, ensureBucket } from './storage.js';
@@ -19,13 +21,20 @@ const bucket = process.env.S3_BUCKET || 'renderhub';
 
 const prisma = new PrismaClient();
 const redis = new Redis(process.env.REDIS_URL!, { lazyConnect: true, maxRetriesPerRequest: 1 });
-const s3 = new S3Client({
-  endpoint: process.env.S3_ENDPOINT_INTERNAL!,
+const s3Client = (endpoint: string) => new S3Client({
+  endpoint,
   region: 'us-east-1',
   credentials: { accessKeyId: process.env.S3_ACCESS_KEY!, secretAccessKey: process.env.S3_SECRET_KEY! },
   forcePathStyle: true,
   requestChecksumCalculation: 'WHEN_REQUIRED',
 });
+const s3 = s3Client(process.env.S3_ENDPOINT_INTERNAL!);
+// Signed URLs carry the address that clients can reach, never the internal one.
+const signer = process.env.S3_ENDPOINT_PUBLIC ? s3Client(process.env.S3_ENDPOINT_PUBLIC) : null;
+const storage = { s3, signer, bucket };
+const maxBytes = Number(process.env.MAX_ASSET_BYTES || DEFAULT_MAX_ASSET_BYTES);
+// A single PUT and a single copy are limited to 5 GiB by S3.
+if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 5 * 1024 ** 3) throw new Error('Invalid MAX_ASSET_BYTES');
 
 const app = createApp(async () => {
   await Promise.all([
@@ -48,10 +57,13 @@ await app.register(clientApi, {
   routes: async (scope) => {
     await scope.register(clientOperations, { prisma });
     await scope.register(clientJobs, { prisma });
+    await scope.register(clientAssets, { prisma, storage, maxBytes });
   },
 });
 
-const stopSweeper = startSweeper(prisma, (error) => app.log.error({ err: error }, 'sweep failed'));
+const stopSweeper = startSweeper(
+  prisma, (error) => app.log.error({ err: error }, 'sweep failed'), 15_000, [() => cleanStaging(prisma, storage)],
+);
 
 async function shutdown() {
   await stopSweeper();
