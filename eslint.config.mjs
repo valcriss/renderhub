@@ -5,7 +5,7 @@ export default [
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['tests/**/*.mjs'],
-    languageOptions: { globals: { URL: 'readonly' } },
+    files: ['tests/**/*.mjs', 'prototypes/**/*.mjs'],
+    languageOptions: { globals: { URL: 'readonly', process: 'readonly', Buffer: 'readonly', fetch: 'readonly', console: 'readonly' } },
   },
 ];
