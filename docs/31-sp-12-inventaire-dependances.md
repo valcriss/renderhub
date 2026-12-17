@@ -4,7 +4,7 @@
 
 ## Code du dépôt
 
-`package-lock.json` contient 220 packages tiers avec une version, une URL du registre npm, une empreinte d'intégrité et une licence déclarée. `npm run audit:dependencies` vérifie la présence de ces quatre informations à chaque `npm run check`. Les licences déclarées se répartissent entre MIT (158), Apache-2.0 (40), ISC (8), BSD-2-Clause (5), BSD-3-Clause (6), BlueOak-1.0.0 (2) et 0BSD (1). `Cargo.lock` ne contient encore aucune crate tierce. Ce contrôle lit les métadonnées du lockfile. Il ne prouve ni l'origine de chaque archive, ni la compatibilité juridique d'une distribution.
+`package-lock.json` contient 220 packages tiers avec une version, une URL du registre npm, une empreinte d'intégrité et une licence déclarée. `npm run audit:dependencies` vérifie la présence de ces quatre informations à chaque `npm run check`. Les licences déclarées se répartissent entre MIT (158), Apache-2.0 (40), ISC (8), BSD-2-Clause (5), BSD-3-Clause (6), BlueOak-1.0.0 (2) et 0BSD (1). Depuis [RH-17](44-rh-17-validation.md), `Cargo.lock` contient les crates de l'agent ; le contrôle vérifie leur registre et leur empreinte, pas leur licence. Ce contrôle lit les métadonnées du lockfile. Il ne prouve ni l'origine de chaque archive, ni la compatibilité juridique d'une distribution.
 
 Le serveur utilise Prisma `6.12.0`. Prisma `7.10.1` a été écarté de ce premier socle après une alerte `npm audit` de sévérité élevée dans sa chaîne de dépendances de développement. `npm audit --audit-level=high` ne relève aucune vulnérabilité connue dans les dépendances actuellement installées. Ce choix de version sera revu avant la release.
 

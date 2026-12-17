@@ -1,6 +1,6 @@
 # RH-16 — enrôlement, identité et révocation des workers
 
-État : terminé côté serveur. L'agent qui consommera le jeton relève de RH-17.
+État : terminé côté serveur. L'agent qui consommera le jeton relève de RH-18.
 
 ## Réalisation du 17 décembre 2026
 
@@ -29,7 +29,7 @@ Ajouts au contrat : création d'un worker et révocation, absentes jusqu'ici.
 ## Limites et suites
 
 - La garde du credential worker existe, mais aucune route ne l'utilise en production avant RH-18.
-- Le stockage du credential côté Windows relève de RH-17.
+- Le stockage du credential côté Windows relève de RH-18.
 - Le protocole exige HTTPS, assuré par le reverse proxy.
 - L'inventaire envoyé à l'enrôlement est accepté mais pas conservé.
 - Le credential n'expire pas. La rotation passe par un nouvel enrôlement.

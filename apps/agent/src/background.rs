@@ -1,0 +1,142 @@
+//! The running agent: one instance per data directory, an optional tray icon, a clean stop.
+use crate::data::DataDir;
+use crate::store::Store;
+use crate::win::StopEvent;
+use crate::{VERSION, log};
+use std::error::Error;
+use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
+use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
+use windows_sys::Win32::System::Threading::INFINITE;
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
+    TranslateMessage,
+};
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Stopped,
+    AlreadyRunning,
+}
+
+struct Tray {
+    _icon: TrayIcon,
+    logs: MenuItem,
+    quit: MenuItem,
+}
+
+// An original mark drawn in code: a light square inside a dark one.
+fn icon() -> Result<Icon, Box<dyn Error>> {
+    const SIZE: u32 = 32;
+    let pixels = (0..SIZE * SIZE)
+        .flat_map(|index| {
+            let (x, y) = (index % SIZE, index / SIZE);
+            let inner = (10..22).contains(&x) && (10..22).contains(&y);
+            if inner {
+                [255, 196, 64, 255]
+            } else {
+                [36, 48, 72, 255]
+            }
+        })
+        .collect();
+    Ok(Icon::from_rgba(pixels, SIZE, SIZE)?)
+}
+
+fn tray() -> Result<Tray, Box<dyn Error>> {
+    let title = MenuItem::new(format!("RenderHub Agent {VERSION}"), false, None);
+    let state = MenuItem::new("Non enrôlé", false, None);
+    let logs = MenuItem::new("Ouvrir les journaux", true, None);
+    let quit = MenuItem::new("Quitter l'agent", true, None);
+    let menu = Menu::with_items(&[
+        &title,
+        &state,
+        &PredefinedMenuItem::separator(),
+        &logs,
+        &quit,
+    ])?;
+    let icon = TrayIconBuilder::new()
+        .with_menu(Box::new(menu))
+        .with_tooltip("RenderHub Agent")
+        .with_icon(icon()?)
+        .build()?;
+    Ok(Tray {
+        _icon: icon,
+        logs,
+        quit,
+    })
+}
+
+// The tray icon needs the message loop of the thread that created it.
+fn wait(stop: &StopEvent, tray: Option<&Tray>, data: &DataDir) -> std::io::Result<()> {
+    loop {
+        // SAFETY: one valid handle is given, and the count matches.
+        let woken =
+            unsafe { MsgWaitForMultipleObjects(1, &raw const stop.0, 0, INFINITE, QS_ALLINPUT) };
+        if woken == WAIT_OBJECT_0 {
+            return Ok(());
+        }
+        if woken != WAIT_OBJECT_0 + 1 {
+            return Err(std::io::Error::last_os_error());
+        }
+        // SAFETY: the message structure is filled by PeekMessageW before it is read.
+        unsafe {
+            let mut message = std::mem::zeroed();
+            while PeekMessageW(&raw mut message, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+                TranslateMessage(&raw const message);
+                DispatchMessageW(&raw const message);
+            }
+        }
+        let Some(tray) = tray else { continue };
+        while let Ok(event) = MenuEvent::receiver().try_recv() {
+            if event.id == *tray.quit.id() {
+                return Ok(());
+            }
+            if event.id == *tray.logs.id() {
+                let _ = std::process::Command::new("explorer")
+                    .arg(data.logs())
+                    .spawn();
+            }
+        }
+    }
+}
+
+pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
+    let Some(_instance) = data.lock()? else {
+        return Ok(Outcome::AlreadyRunning);
+    };
+    let stop = StopEvent::create(data.root())?;
+    let store = Store::open(&data.database())?;
+    log::write(
+        &data.logs(),
+        &format!(
+            "started version {VERSION}, installation {}",
+            store.installation_id()?
+        ),
+    );
+    let tray = if with_tray {
+        // The agent works without its icon.
+        tray()
+            .inspect_err(|error| log::write(&data.logs(), &format!("no tray icon: {error}")))
+            .ok()
+    } else {
+        None
+    };
+    wait(&stop, tray.as_ref(), data)?;
+    log::write(&data.logs(), "stopped");
+    Ok(Outcome::Stopped)
+}
+
+/// Asks the agent of this directory to stop. False when none was running.
+pub fn stop(data: &DataDir) -> std::io::Result<bool> {
+    if !data.is_running()? {
+        return Ok(false);
+    }
+    for _ in 0..100 {
+        StopEvent::signal(data.root());
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        if !data.is_running()? {
+            return Ok(true);
+        }
+    }
+    Err(std::io::Error::other("the agent did not stop"))
+}

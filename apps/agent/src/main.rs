@@ -1,3 +1,138 @@
-fn main() {
-    println!("renderhub-agent {}", env!("CARGO_PKG_VERSION"));
+//! Console command of the agent. It starts, stops and inspects the background process.
+use std::process::ExitCode;
+
+const USAGE: &str = "usage: renderhub-agent [--data-dir <path>] <command>
+  start                 start the agent in the background
+  run [--no-tray]       run it in this console
+  stop                  stop it
+  status                show its state
+  autostart enable|disable|status   start with your Windows session
+  version";
+
+#[cfg(windows)]
+fn main() -> ExitCode {
+    match windows::execute(std::env::args_os().skip(1).collect()) {
+        Ok(code) => code,
+        Err(error) => {
+            eprintln!("renderhub-agent: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn main() -> ExitCode {
+    eprintln!("the RenderHub agent only runs on Windows\n{USAGE}");
+    ExitCode::FAILURE
+}
+
+#[cfg(windows)]
+mod windows {
+    use super::USAGE;
+    use renderhub_agent::data::DataDir;
+    use renderhub_agent::store::Store;
+    use renderhub_agent::{VERSION, autostart, background};
+    use std::error::Error;
+    use std::ffi::OsString;
+    use std::os::windows::process::CommandExt;
+    use std::path::PathBuf;
+    use std::process::{Command, ExitCode, Stdio};
+    use std::time::Duration;
+
+    const DETACHED_PROCESS: u32 = 0x0000_0008;
+    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+
+    fn background_executable() -> std::io::Result<PathBuf> {
+        Ok(std::env::current_exe()?.with_file_name("renderhub-agentw.exe"))
+    }
+
+    fn start(data: &DataDir) -> Result<ExitCode, Box<dyn Error>> {
+        if data.is_running()? {
+            println!("already running");
+            return Ok(ExitCode::SUCCESS);
+        }
+        renderhub_agent::keep_standard_handles();
+        Command::new(background_executable()?)
+            .arg("--data-dir")
+            .arg(data.root())
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+            .spawn()?;
+        for _ in 0..100 {
+            std::thread::sleep(Duration::from_millis(100));
+            if data.is_running()? {
+                println!("started");
+                return Ok(ExitCode::SUCCESS);
+            }
+        }
+        Err("the agent did not start, see its log".into())
+    }
+
+    pub fn execute(mut arguments: Vec<OsString>) -> Result<ExitCode, Box<dyn Error>> {
+        let root = match arguments.iter().position(|value| value == "--data-dir") {
+            Some(index) if index + 1 < arguments.len() => {
+                let value = arguments.remove(index + 1);
+                arguments.remove(index);
+                PathBuf::from(value)
+            }
+            Some(_) => return Err("--data-dir needs a path".into()),
+            None => DataDir::default_root().ok_or("LOCALAPPDATA is not defined")?,
+        };
+        let words: Vec<&str> = arguments
+            .iter()
+            .filter_map(|value| value.to_str())
+            .collect();
+        if words == ["version"] {
+            println!("renderhub-agent {VERSION}");
+            return Ok(ExitCode::SUCCESS);
+        }
+        match words.as_slice() {
+            ["start"] => return start(&DataDir::open(&root)?),
+            ["run"] | ["run", "--no-tray"] => {
+                let data = DataDir::open(&root)?;
+                if background::run(&data, words.len() == 1)? == background::Outcome::AlreadyRunning
+                {
+                    eprintln!("another agent already runs on this data directory");
+                    return Ok(ExitCode::from(2));
+                }
+            }
+            ["stop"] => {
+                let stopped = background::stop(&DataDir::open(&root)?)?;
+                println!("{}", if stopped { "stopped" } else { "not running" });
+            }
+            ["status"] => {
+                let data = DataDir::open(&root)?;
+                let store = Store::open(&data.database())?;
+                println!("version: {VERSION}");
+                println!("data: {}", data.root().display());
+                println!("installation: {}", store.installation_id()?);
+                println!("running: {}", if data.is_running()? { "yes" } else { "no" });
+            }
+            ["autostart", "enable"] => {
+                let data = DataDir::open(&root)?;
+                let executable = background_executable()?;
+                if !executable.is_file() {
+                    return Err(format!("{} is missing", executable.display()).into());
+                }
+                let line = autostart::command(&executable, data.root());
+                autostart::enable(autostart::RUN_KEY, &line)?;
+                println!("enabled: {line}");
+            }
+            ["autostart", "disable"] => {
+                autostart::disable(autostart::RUN_KEY)?;
+                println!("disabled");
+            }
+            ["autostart", "status"] => match autostart::current(autostart::RUN_KEY)? {
+                Some(line) => println!("enabled: {line}"),
+                None => println!("disabled"),
+            },
+            _ => {
+                eprintln!("{USAGE}");
+                return Ok(ExitCode::from(64));
+            }
+        }
+        Ok(ExitCode::SUCCESS)
+    }
 }

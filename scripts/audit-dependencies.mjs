@@ -14,3 +14,11 @@ for (const [path, metadata] of packages) {
 }
 assert.deepEqual(missing, [], `Incomplete package-lock metadata:\n${missing.join('\n')}`);
 console.log(JSON.stringify({ thirdPartyPackages: packages.length, declaredLicenses: Object.fromEntries([...licenses].sort()) }));
+
+// Licences are not in Cargo.lock: see docs/44-rh-17-validation.md.
+const cargo = readFileSync(new URL('../Cargo.lock', import.meta.url), 'utf8').split(/\r?\n\r?\n/);
+const crates = cargo.filter((block) => block.includes('source = '));
+const unverifiable = crates.filter((block) =>
+  !block.includes('source = "registry+https://github.com/rust-lang/crates.io-index"') || !/checksum = "[a-f0-9]{64}"/.test(block));
+assert.deepEqual(unverifiable, [], 'Crates without the crates.io registry or a checksum');
+console.log(JSON.stringify({ lockedCrates: crates.length }));
