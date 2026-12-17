@@ -4,11 +4,15 @@
 
 ## Second candidat testé le 17 décembre 2026
 
-RustFS `1.0.7` a été testé depuis `rustfs/rustfs:1.0.7`, épinglé au digest `sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c`. La [publication officielle](https://github.com/rustfs/rustfs/releases/tag/1.0.7) propose un manifeste de provenance et une nomenclature de composants, qui restent à vérifier contre l'image Docker avant distribution. Le [dépôt indique Apache-2.0](https://github.com/rustfs/rustfs/blob/main/LICENSE).
+RustFS `1.0.7` a été testé depuis `rustfs/rustfs:1.0.7`, épinglé au digest `sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c`. La [publication officielle](https://github.com/rustfs/rustfs/releases/tag/1.0.7) propose un manifeste de provenance et une nomenclature de composants. La revue des composants de l'image complète reste à effectuer avant distribution.
+
+La revue de provenance du 17 décembre 2026 a établi les points suivants. Le [tag 1.0.7](https://github.com/rustfs/rustfs/releases/tag/1.0.7), son attestation `rustfs-1.0.7.provenance.json` et les métadonnées OCI de l'image indiquent le même commit `03c8a1733d57a6ffc3095f63f765d396f5d04a3a`. Le SHA-256 publié pour l'archive Linux x86_64 musl est `c90a40ba8cdc1468c71029a4d65fdd13449720183d3a8e00bc61ab09fcd448a5`, retrouvé après téléchargement. Le binaire extrait de cette archive et celui extrait de `/usr/bin/rustfs` dans l'image épinglée ont tous deux le SHA-256 `8943cca5bea1735dc924b52b3cdb5f4f62499dba092f0b74f43e80f5c395fba3`. La [licence du tag exact](https://github.com/rustfs/rustfs/blob/1.0.7/LICENSE) est Apache-2.0. Cette chaîne relie le binaire testé à l'archive publiée. Elle ne prouve pas l'absence de composants ou d'avis tiers dans les autres couches de l'image.
 
 Le même test S3 a réussi les URL signées, le rejet d'un mauvais SHA-256, le multipart de 11 MiB, la reprise entre deux processus et l'annulation d'un upload abandonné. Le SHA-256 téléchargé a été conservé après redémarrage, puis après copie à froid du volume Docker vers une nouvelle instance. `HeadObject` n'a pas renvoyé `ChecksumSHA256` après multipart. `npm run prototype:sp11` relance le test de reprise avec RustFS. `node prototypes/sp-11/run-resume-local.mjs rustfs smoke` relance le test de redémarrage et de restauration.
 
 Un bind mount depuis le système de fichiers Windows a échoué sur `CompleteMultipartUpload` avec `NoSuchKey`. Le même scénario a réussi sur un volume Docker nommé. La cause exacte de l'échec du bind mount n'est pas prouvée. Le déploiement cible est Linux et demande un test sur son système de fichiers réel. L'[inventaire des avis de sécurité du projet](https://github.com/rustfs/rustfs/security/advisories) doit être relu pour la version et l'image choisies. Ces essais ne constituent pas un audit de sécurité.
+
+L'API GitHub des avis publiés ne listait, le 17 décembre 2026, aucun intervalle de versions contenant `1.0.7`. Cette observation n'écarte pas un défaut non publié. Une nouvelle revue sera nécessaire au gel de l'image de distribution.
 
 ## Critères de décision
 

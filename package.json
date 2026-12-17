@@ -10,10 +10,11 @@
   ],
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "audit:dependencies": "node scripts/audit-dependencies.mjs",
     "prototype:sp11": "node prototypes/sp-11/run-resume-local.mjs rustfs",
     "typecheck": "tsc --build apps/server apps/web apps/mcp packages/contracts",
-    "lint": "eslint apps/server/src apps/web/src apps/mcp/src packages/contracts/src tests prototypes/sp-11",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "lint": "eslint apps/server/src apps/web/src apps/mcp/src packages/contracts/src tests prototypes/sp-11 scripts",
+    "check": "npm run typecheck && npm run lint && npm run audit:dependencies && npm test"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1192.0",
