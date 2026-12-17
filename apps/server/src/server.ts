@@ -9,6 +9,7 @@ import { clientApi } from './client-api.js';
 import { clientAssets } from './client-assets.js';
 import { clientJobs } from './client-jobs.js';
 import { clientOperations } from './client-operations.js';
+import { startNotifications } from './notifications.js';
 import { checkBucket, ensureBucket } from './storage.js';
 import { startSweeper } from './sweeper.js';
 import { redisThrottle } from './throttle.js';
@@ -69,8 +70,23 @@ const stopSweeper = startSweeper(
   prisma, (error) => app.log.error({ err: error }, 'sweep failed'), 15_000, [() => cleanStaging(prisma, storage), () => cleanOutputs(prisma, storage)],
 );
 
+// An absent Redis raises errors many times a second: one line is enough.
+let lastNotificationError = 0;
+const stopNotifications = startNotifications({
+  prisma,
+  redisUrl: process.env.REDIS_URL!,
+  // Nothing listens yet: the workers (RH-18) and webhooks will.
+  notify: async (event) => { app.log.debug({ eventId: event.id, type: event.type }, 'notification'); },
+  onError: (error) => {
+    if (Date.now() - lastNotificationError < 30_000) return;
+    lastNotificationError = Date.now();
+    app.log.error({ err: error }, 'notification failed');
+  },
+});
+
 async function shutdown() {
   await stopSweeper();
+  await stopNotifications();
   await app.close();
   await Promise.all([prisma.$disconnect(), redis.quit()]);
   s3.destroy();

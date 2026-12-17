@@ -261,6 +261,8 @@ model OutboxEvent {
   publishedAt     DateTime? @map("published_at") @db.Timestamptz(6)
   publishAttempts Int       @default(0) @map("publish_attempts")
   lastError       String?   @map("last_error") @db.VarChar(128)
+  // Set by the consumer: a published event without it may have been lost by Redis.
+  deliveredAt     DateTime? @map("delivered_at") @db.Timestamptz(6)
 
   job         Job         @relation(fields: [jobId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
   application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)

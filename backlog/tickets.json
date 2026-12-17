@@ -356,7 +356,7 @@
       "AC-25"
     ],
     "acceptance": "Redis reset/restart reconstruit notifications, DB vérité, pas de job dupliqué.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-13",
