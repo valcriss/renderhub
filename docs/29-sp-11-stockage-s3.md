@@ -37,7 +37,9 @@ SeaweedFS est le premier candidat à tester. Ce classement est une hypothèse de
 
 ## Reste à vérifier
 
-- Reprise d'un multipart interrompu entre deux processus et nettoyage des uploads abandonnés.
+- Reprise d'un multipart interrompu entre deux processus et nettoyage des uploads abandonnés. Le script `prototypes/sp-11/multipart-resume.mjs` prépare ce test, mais son exécution avec les variables de connexion a été refusée par le contrôle automatique de commande le 17 décembre 2026. La syntaxe, ESLint et les tests existants passent. Aucun résultat de reprise n'est revendiqué.
 - Sauvegarde et restauration en cohérence avec PostgreSQL, y compris les métadonnées et autorisations RenderHub.
 - URL signées accessibles depuis le PC Windows réel derrière le réseau et le reverse proxy prévu.
 - Provenance, licence et intégrité de l'image exacte avant une décision de distribution.
+
+Le conteneur lancé pour cette tentative a été arrêté. Les fichiers d'identifiants temporaires ont été vidés. Les données de test restent sous `%TEMP%\renderhub-sp11-resume` en raison du même refus de suppression récursive que précédemment.
