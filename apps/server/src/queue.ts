@@ -1,0 +1,115 @@
+import { createHash, randomBytes } from 'node:crypto';
+import type { Job, Prisma, PrismaClient } from '@prisma/client';
+import type { JobRequest, OperationDefinition } from './operation-contract.js';
+import { addOutboxEvent } from './outbox.js';
+import { PRODUCT_VERSION } from './version.js';
+
+export const OFFLINE_AFTER_MS = 60_000;
+export const LEASE_MS = 60_000;
+
+export type BlockReason =
+  | 'queue_paused' | 'no_worker' | 'no_worker_online' | 'version_mismatch'
+  | 'worker_not_ready' | 'operation_not_supported' | 'workers_busy';
+
+type Db = Prisma.TransactionClient;
+
+const loadWorkers = (db: Db, workerId?: string) => db.worker.findMany({
+  where: workerId ? { id: workerId } : {},
+  include: { attempts: { where: { status: 'active' }, select: { id: true } } },
+});
+type QueuedWorker = Awaited<ReturnType<typeof loadWorkers>>[number];
+
+const isPaused = async (db: Db) => (await db.queueSettings.findUniqueOrThrow({ where: { id: 1 } })).paused;
+
+// The oldest queued job. It alone may be reserved: nothing overtakes it.
+const findHead = (db: Db) => db.job.findFirst({ where: { state: 'queued' }, orderBy: { sequence: 'asc' } });
+
+/** Why none of these workers can take this job now, or null if one of them can. */
+export function blockReason(job: Pick<Job, 'operationId' | 'operationVersion'>, workers: QueuedWorker[], now = Date.now()): BlockReason | null {
+  const operation = `${job.operationId}@${job.operationVersion}`;
+  const steps: [BlockReason, (worker: QueuedWorker) => boolean][] = [
+    ['no_worker', () => true],
+    ['no_worker_online', (worker) => worker.lastSeenAt !== null && now - worker.lastSeenAt.getTime() < OFFLINE_AFTER_MS],
+    ['version_mismatch', (worker) => worker.version === PRODUCT_VERSION],
+    ['worker_not_ready', (worker) => worker.ready],
+    ['operation_not_supported', (worker) => worker.readyOperations.includes(operation)],
+    ['workers_busy', (worker) => worker.attempts.length === 0],
+  ];
+  let candidates = workers;
+  for (const [reason, eligible] of steps) {
+    candidates = candidates.filter(eligible);
+    if (candidates.length === 0) return reason;
+  }
+  return null;
+}
+
+export async function queueState(db: Db) {
+  const paused = await isPaused(db);
+  const head = await findHead(db);
+  const reason = paused ? 'queue_paused' as const : head ? blockReason(head, await loadWorkers(db)) : null;
+  // Waiting for a busy worker is the ordinary course of a queue, not a block.
+  return { paused, headId: head?.id ?? null, reason, blocked: reason !== null && reason !== 'workers_busy' };
+}
+
+// Reservations and pauses take turns, so that no reservation can commit after a
+// pause has been acknowledged.
+const lockQueue = (tx: Db) => tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext('renderhub.queue'))) AS "lock"`;
+
+export function setQueuePaused(prisma: PrismaClient, paused: boolean, record: (tx: Db) => Promise<unknown>) {
+  return prisma.$transaction(async (tx) => {
+    await lockQueue(tx);
+    const changed = await tx.queueSettings.updateMany({ where: { id: 1, paused: !paused }, data: { paused } });
+    if (changed.count > 0) await record(tx);
+  });
+}
+
+async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
+  const version = await tx.operationVersion.findUniqueOrThrow({
+    where: { operationId_version: { operationId: job.operationId, version: job.operationVersion } },
+  });
+  const declared = (version.definition as unknown as OperationDefinition).inputs;
+  const links = await tx.jobInput.findMany({ where: { jobId: job.id }, orderBy: [{ name: 'asc' }, { position: 'asc' }] });
+  const inputs: Record<string, string | string[]> = {};
+  for (const { name, multiple } of declared) {
+    const ids = links.filter((link) => link.name === name).map((link) => link.assetId);
+    if (ids.length > 0) inputs[name] = multiple ? ids : ids[0]!;
+  }
+  return {
+    operationId: job.operationId, version: job.operationVersion,
+    parameters: job.parameters as Record<string, unknown>, inputs,
+    ...(job.externalId !== null && { externalId: job.externalId }),
+  };
+}
+
+/**
+ * Reserves the head of the queue for a worker, or returns null. The caller must
+ * have authenticated the worker. The lease token is returned only here.
+ */
+export function claimJob(prisma: PrismaClient, workerId: string) {
+  return prisma.$transaction(async (tx) => {
+    await lockQueue(tx);
+    if (await isPaused(tx)) return null;
+    // Locks the head: a concurrent change of this job waits, or is seen.
+    const [locked] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id"::text AS "id" FROM "jobs" WHERE "state" = 'queued' ORDER BY "sequence" LIMIT 1 FOR UPDATE`;
+    if (!locked) return null;
+    const job = await tx.job.findUniqueOrThrow({ where: { id: locked.id } });
+    if (blockReason(job, await loadWorkers(tx, workerId)) !== null) return null;
+
+    const leaseToken = randomBytes(32).toString('base64url');
+    const leaseUntil = new Date(Date.now() + LEASE_MS);
+    const ordinal = await tx.attempt.count({ where: { jobId: job.id } }) + 1;
+    const attempt = await tx.attempt.create({
+      data: { jobId: job.id, workerId, ordinal, leaseUntil, leaseHash: createHash('sha256').update(leaseToken).digest('hex') },
+    });
+    await tx.job.update({ where: { id: job.id }, data: { state: 'assigned' } });
+    await addOutboxEvent(tx, {
+      type: 'job.status_changed', jobId: job.id, applicationId: job.applicationId,
+      payload: { status: 'assigned', attempt: ordinal },
+    });
+    return {
+      jobId: job.id, attemptId: attempt.id, leaseToken, leaseUntil: leaseUntil.toISOString(),
+      job: await jobRequest(tx, job),
+    };
+  });
+}

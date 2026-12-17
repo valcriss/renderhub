@@ -2469,7 +2469,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/admin/queue/resume": {
@@ -2495,7 +2505,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/admin/auth/login": {

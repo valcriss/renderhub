@@ -310,7 +310,7 @@
       "AC-08"
     ],
     "acceptance": "Une tâche par worker, ordre strict, block reason, doubles claims refusés.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-10",

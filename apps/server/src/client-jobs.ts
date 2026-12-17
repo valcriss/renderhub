@@ -3,6 +3,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { describeJobs, IdempotencyConflict, submitJob } from './jobs.js';
 import { RequestRejected } from './operations.js';
 import { findOwnedJob } from './ownership.js';
+import { queueState } from './queue.js';
 import { problem } from './problem.js';
 
 const BODY_LIMIT = 256 * 1024;
@@ -60,6 +61,12 @@ export const clientJobs: FastifyPluginAsync<{ prisma: PrismaClient }> = async (a
     });
     const page = found.slice(0, limit);
     return { items: await describeJobs(prisma, page), nextCursor: found.length > limit ? page.at(-1)!.id : null };
+  });
+
+  app.get('/queue', async (request) => {
+    const { paused, blocked } = await queueState(prisma);
+    const ownQueued = await prisma.job.count({ where: { applicationId: request.client!.applicationId, state: 'queued' } });
+    return { paused, ownQueued, blocked };
   });
 
   app.get<{ Params: { jobId: string } }>('/jobs/:jobId', async (request, reply) => {

@@ -91,6 +91,9 @@ model Worker {
   version    String?    @db.VarChar(64)
   lastSeenAt DateTime?  @map("last_seen_at") @db.Timestamptz(6)
   createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  // Filled by the worker synchronisation: whether it takes work, and on which "operationId@version".
+  ready           Boolean  @default(false)
+  readyOperations String[] @default([]) @map("ready_operations")
 
   attempts Attempt[]
 
@@ -301,4 +304,12 @@ model ApiKey {
 
   @@index([applicationId])
   @@map("api_keys")
+}
+
+/// A single row, created by its migration.
+model QueueSettings {
+  id     Int     @id @default(1)
+  paused Boolean @default(false)
+
+  @@map("queue_settings")
 }

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Job, Prisma, PrismaClient } from '@prisma/client';
 import { resolveJobRequest, RequestRejected } from './operations.js';
 import { addOutboxEvent } from './outbox.js';
+import { queueState } from './queue.js';
 
 const MAX_DEPTH = 32;
 
@@ -77,6 +78,13 @@ export async function describeJobs(prisma: PrismaClient, jobs: Job[]) {
     SELECT "id"::text AS "id", "position" FROM (
       SELECT "id", row_number() OVER (ORDER BY "sequence") AS "position" FROM "jobs" WHERE "state" = 'queued'
     ) AS "queue" WHERE "id"::text = ANY(${ids})`;
+  const queue = await queueState(prisma);
+  // Only the head has a reason of its own: the others wait behind it.
+  const blockedReason = (job: Job) => {
+    if (job.state !== 'queued') return null;
+    if (queue.paused || job.id === queue.headId) return queue.reason;
+    return queue.blocked ? 'queue_head_blocked' : null;
+  };
   const attempts = await prisma.attempt.groupBy({ by: ['jobId'], where: { jobId: { in: ids } }, _count: true });
   const outputs = await prisma.jobOutput.findMany({
     where: { jobId: { in: ids } }, include: { asset: true }, orderBy: [{ name: 'asc' }, { position: 'asc' }],
@@ -91,8 +99,7 @@ export async function describeJobs(prisma: PrismaClient, jobs: Job[]) {
       status: job.state,
       progress: job.progress,
       queuePosition: position === undefined ? null : Number(position),
-      // Set once workers exist and the queue can tell why it waits.
-      blockedReason: null,
+      blockedReason: blockedReason(job),
       attempt: attempts.find((entry) => entry.jobId === job.id)?._count ?? 0,
       createdAt: job.createdAt.toISOString(),
       updatedAt: job.updatedAt.toISOString(),
