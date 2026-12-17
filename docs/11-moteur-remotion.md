@@ -6,6 +6,8 @@ RenderHub interprète une composition JSON versionnée, jamais du code React cli
 ## Fonctionnalités validées
 Résolution et FPS, paysage/portrait/carré ; scènes, calques, images/vidéos, textes, polices autorisées, formes, graphiques animés, zoom/déplacement/fondu, transitions, voix off, musique, effets, sous-titres, volumes/opacité, prévisualisation, MP4. L'admin configure les profils. Pas de CSS/code/JS arbitraire, pas de requêtes externes générées par le JSON.
 
+La validation à la soumission est en place : voir [RH-33](52-rh-33-validation.md).
+
 ## Sémantique proposée
 - Timeline à base de frames entières (évite l'erreur cumulée en flottants). Chaque scène a durationFrames. Calques positionnés en coordonnées pixels de composition (left/top/width/height), zIndex, startFrame/endFrame relatifs à la scène. Ordonner sur zIndex, départager par ordre déclaré.
 - Image/vidéo : assetId, objectFit, trimStartFrame pour vidéo, opacité, animation. Les clips trop courts doivent préciser stop/loop/freeze ; défaut freeze proposé.

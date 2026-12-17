@@ -11,7 +11,7 @@ import { clientAssets } from './client-assets.js';
 import { clientJobs } from './client-jobs.js';
 import { clientOperations } from './client-operations.js';
 import { startNotifications } from './notifications.js';
-import { checkBucket, ensureBucket } from './storage.js';
+import { checkBucket, ensureBucket, objectReader } from './storage.js';
 import { startSweeper } from './sweeper.js';
 import { redisThrottle } from './throttle.js';
 import { workerApi, workerEnrollment } from './worker-api.js';
@@ -62,7 +62,7 @@ await app.register(clientApi, {
   prisma,
   routes: async (scope) => {
     await scope.register(clientOperations, { prisma });
-    await scope.register(clientJobs, { prisma });
+    await scope.register(clientJobs, { prisma, read: objectReader(storage) });
     await scope.register(clientAssets, { prisma, storage, maxBytes });
   },
 });

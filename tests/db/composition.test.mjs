@@ -1,0 +1,120 @@
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createApiKey } from '../../apps/server/src/api-keys.ts';
+import { clientApi } from '../../apps/server/src/client-api.ts';
+import { clientJobs } from '../../apps/server/src/client-jobs.ts';
+import { ensureBucket, objectReader } from '../../apps/server/src/storage.ts';
+
+const server = createRequire(new URL('../../apps/server/package.json', import.meta.url));
+const { PrismaClient } = server('@prisma/client');
+const { S3Client, PutObjectCommand } = server('@aws-sdk/client-s3');
+const Fastify = server('fastify');
+const prisma = new PrismaClient();
+const s3 = new S3Client({
+  endpoint: process.env.S3_ENDPOINT, region: 'us-east-1', forcePathStyle: true, requestChecksumCalculation: 'WHEN_REQUIRED',
+  credentials: { accessKeyId: process.env.S3_ACCESS_KEY, secretAccessKey: process.env.S3_SECRET_KEY },
+});
+const bucket = 'renderhub-test';
+let app;
+let operationId;
+
+before(async () => {
+  await ensureBucket(s3, bucket);
+  app = Fastify();
+  await app.register(clientApi, {
+    prefix: '/api', prisma,
+    routes: async (scope) => { await scope.register(clientJobs, { prisma, read: objectReader({ s3, bucket }) }); },
+  });
+  operationId = `remotion.${randomUUID()}`;
+  await prisma.operation.create({ data: { id: operationId, providerId: 'remotion' } });
+  const definition = {
+    parameterSchema: { type: 'object', additionalProperties: false, properties: {} },
+    inputs: [{ name: 'composition', mimeTypes: ['application/json'], required: true }],
+  };
+  await prisma.operationVersion.create({ data: { operationId, version: '1.0.0', definition, status: 'published' } });
+  await prisma.operation.update({ where: { id: operationId }, data: { defaultVersion: '1.0.0' } });
+});
+after(async () => {
+  await app.close();
+  s3.destroy();
+  await prisma.$disconnect();
+});
+
+async function createClient() {
+  const application = await prisma.application.create({ data: { name: randomUUID() } });
+  const { key, prefix, secretHash } = createApiKey();
+  await prisma.apiKey.create({ data: { applicationId: application.id, prefix, secretHash } });
+  const headers = { authorization: `Bearer ${key}` };
+  const asset = async (contentType, content = 'x') => {
+    const objectKey = randomUUID();
+    await s3.send(new PutObjectCommand({ Bucket: bucket, Key: objectKey, Body: content }));
+    return (await prisma.asset.create({
+      data: {
+        applicationId: application.id, objectKey, name: 'fictional', contentType,
+        sizeBytes: BigInt(Buffer.byteLength(content)), sha256: 'a'.repeat(64), state: 'ready',
+      },
+    })).id;
+  };
+  const post = (url, payload) => app.inject({
+    method: 'POST', url: `/api${url}`, headers: { ...headers, 'content-type': 'application/json' }, payload: payload ?? {},
+  });
+  return {
+    asset,
+    post,
+    composition: async (image, audio) => {
+      const composition = JSON.parse(readFileSync(new URL('../../examples/composition.json', import.meta.url), 'utf8'));
+      composition.scenes[0].layers[0].assetId = image;
+      composition.audioTracks[0].assetId = audio;
+      return asset('application/json', JSON.stringify(composition));
+    },
+    render: (id) => post('/jobs', { operationId, parameters: {}, inputs: { composition: id } }),
+  };
+}
+const inputsOf = async (jobId) => (await prisma.jobInput.findMany({ where: { jobId }, orderBy: { name: 'asc' } }))
+  .map(({ name, assetId }) => [name, assetId]);
+
+test('the assets of a composition become inputs of the job, also on a retry', async () => {
+  const client = await createClient();
+  const image = await client.asset('image/png');
+  const audio = await client.asset('audio/wav');
+  const composition = await client.composition(image, audio);
+  const answer = await client.render(composition);
+  assert.equal(answer.statusCode, 202, answer.body);
+  const expected = [[`asset:${image}`, image], [`asset:${audio}`, audio], ['composition', composition]]
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+  const { id } = answer.json();
+  assert.deepEqual(await inputsOf(id), expected);
+
+  await client.post(`/jobs/${id}/cancel`);
+  const retried = await client.post(`/jobs/${id}/retry`);
+  assert.equal(retried.statusCode, 202, retried.body);
+  assert.deepEqual(await inputsOf(retried.json().id), expected);
+});
+
+test('a composition cannot reach foreign, missing or mistyped assets', async () => {
+  const client = await createClient();
+  const other = await createClient();
+  const audio = await client.asset('audio/wav');
+  for (const [image, message] of [
+    [await other.asset('image/png'), 'asset is not available'],
+    [randomUUID(), 'asset is not available'],
+    ['logo', 'asset is not available'],
+    [await client.asset('video/mp4'), 'must be of type image'],
+  ]) {
+    const answer = await client.render(await client.composition(image, audio));
+    assert.equal(answer.statusCode, 422, answer.body);
+    assert.deepEqual(answer.json().fieldErrors, [{ path: '/inputs/composition/scenes/0/layers/0/assetId', message }]);
+  }
+});
+
+test('an invalid or oversized composition is refused with its place in the file', async () => {
+  const client = await createClient();
+  const broken = await client.render(await client.asset('application/json', '{"width":'));
+  assert.deepEqual(broken.json().fieldErrors, [{ path: '/inputs/composition', message: 'is not valid JSON' }]);
+  const huge = await client.render(await client.asset('application/json', ' '.repeat(2 * 1024 * 1024 + 1)));
+  assert.equal(huge.statusCode, 422);
+  assert.match(huge.json().fieldErrors[0].message, /must not exceed/);
+});

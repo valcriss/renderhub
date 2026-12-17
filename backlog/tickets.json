@@ -690,7 +690,7 @@
       "AC-20"
     ],
     "acceptance": "Scene timeline, assets ownership, transitions et limites, aucun code externe.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-34",

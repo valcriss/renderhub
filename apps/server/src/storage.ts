@@ -1,4 +1,4 @@
-import { CreateBucketCommand, HeadBucketCommand, type S3Client } from '@aws-sdk/client-s3';
+import { CreateBucketCommand, GetObjectCommand, HeadBucketCommand, type S3Client } from '@aws-sdk/client-s3';
 
 type BucketClient = Pick<S3Client, 'send'>;
 
@@ -20,3 +20,7 @@ export async function ensureBucket(s3: BucketClient, bucket: string): Promise<vo
     if ((error as { name?: string }).name !== 'BucketAlreadyOwnedByYou') throw error;
   }
 }
+
+/** For small files only: the whole object is held in memory. */
+export const objectReader = ({ s3, bucket }: { s3: S3Client; bucket: string }) => async (key: string) =>
+  (await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }))).Body!.transformToString('utf-8');

@@ -56,7 +56,7 @@ try {
   node([...prisma, 'migrate', 'deploy', '--schema', schema], env);
   // Fails if the migrations and the Prisma schema have drifted apart.
   node([...prisma, 'migrate', 'diff', '--from-url', env.DATABASE_URL, '--to-schema-datamodel', schema, '--exit-code'], env);
-  node(['--import', tsx, '--test', '--test-concurrency=1', '--test-force-exit', '--test-timeout=60000', 'tests/db/model.test.mjs', 'tests/db/auth.test.mjs', 'tests/db/applications.test.mjs', 'tests/db/operations.test.mjs', 'tests/db/jobs.test.mjs', 'tests/db/queue.test.mjs', 'tests/db/lifecycle.test.mjs', 'tests/db/leases.test.mjs', 'tests/db/assets.test.mjs', 'tests/db/outputs.test.mjs', 'tests/db/workers.test.mjs', 'tests/db/notifications.test.mjs', 'tests/db/worker-link.test.mjs', 'tests/db/catalog.test.mjs'], env);
+  node(['--import', tsx, '--test', '--test-concurrency=1', '--test-force-exit', '--test-timeout=60000', 'tests/db/model.test.mjs', 'tests/db/auth.test.mjs', 'tests/db/applications.test.mjs', 'tests/db/operations.test.mjs', 'tests/db/jobs.test.mjs', 'tests/db/queue.test.mjs', 'tests/db/lifecycle.test.mjs', 'tests/db/leases.test.mjs', 'tests/db/assets.test.mjs', 'tests/db/outputs.test.mjs', 'tests/db/workers.test.mjs', 'tests/db/notifications.test.mjs', 'tests/db/worker-link.test.mjs', 'tests/db/catalog.test.mjs', 'tests/db/composition.test.mjs'], env);
 } finally {
   docker('rm', '-f', '-v', name, redisName, s3Name);
 }

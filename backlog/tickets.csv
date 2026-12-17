@@ -45,7 +45,7 @@ RH-29,E07 Providers,Chatterbox synthèse/clonage autorisé,P1,RH-28;SP-08,AC-18,
 RH-30,E07 Providers,ElevenLabs optionnel côté serveur,P1,RH-09;RH-28;SP-08,AC-18,"Désactivé défaut, clé protégée, exécuteur logique un job, coût opt-in, pas de cloud auto.",todo
 RH-31,E07 Providers,Whisper et sous-titres,P1,RH-22;SP-14,AC-19,"Français, timestamps selon support, SRT/VTT, tests format/écoute.",todo
 RH-32,E07 Providers,FFmpeg opérations typées,P1,RH-22;SP-10;SP-14,AC-19;AC-20,"Convert/audio/frames/concat/resize avec args whitelist, ffprobe, NVENC si validé.",todo
-RH-33,E08 Remotion,Contrat JSON et validation sémantique,P0,RH-07,AC-06;AC-20,"Scene timeline, assets ownership, transitions et limites, aucun code externe.",todo
+RH-33,E08 Remotion,Contrat JSON et validation sémantique,P0,RH-07,AC-06;AC-20,"Scene timeline, assets ownership, transitions et limites, aucun code externe.",done
 RH-34,E08 Remotion,"Renderer composants, audio et sous-titres",P1,RH-33;RH-22;SP-09,AC-20,"Rendu images/vidéos/textes/shapes/charts, animations, mix, A/V sync.",todo
 RH-35,E08 Remotion,"Profils, cache, encodeur et benchmark",P1,RH-34;RH-32;SP-09;SP-10,AC-20,"Preview/standard/HQ, cache bounded, concurrency configurable, fallback, rapport 5 min.",todo
 RH-36,E09 Intégrations,Webhooks HMAC et polling,P1,RH-12;RH-05,AC-14,"Outbox, delivery/retry, signature stable, replay, URL contrôlée SSRF.",todo

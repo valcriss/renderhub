@@ -1,8 +1,9 @@
 import type { Prisma } from '@prisma/client';
 import {
-  checkJobRequest, resolveInputs, resolveParameters,
+  checkJobRequest, resolveInputs, resolveParameters, COMPOSITION_INPUT, COMPOSITION_PROVIDER,
   type FieldError, type JobRequest, type OperationDefinition,
 } from './operation-contract.js';
+import { MAX_COMPOSITION_BYTES, readComposition } from './composition.js';
 import { findOwnedAsset } from './ownership.js';
 
 export class RequestRejected extends Error {
@@ -11,12 +12,45 @@ export class RequestRejected extends Error {
   }
 }
 
+/** Reads a stored file as text. The caller has checked its owner and its size. */
+export type ReadObject = (objectKey: string) => Promise<string>;
+
+/** An asset of this application, locked until the job commits. */
+async function usableAsset(tx: Prisma.TransactionClient, applicationId: string, id: string) {
+  const found = await findOwnedAsset(tx, applicationId, id);
+  // Locked, then read again: a concurrent deletion waits for the job to commit.
+  if (found) await tx.$queryRaw`SELECT 1 FROM "assets" WHERE "id" = ${found.id}::uuid FOR SHARE`;
+  const asset = found && await findOwnedAsset(tx, applicationId, found.id);
+  return asset?.state === 'ready' ? asset : null;
+}
+
+/**
+ * The media a composition names become inputs of the job: the worker receives
+ * them like the others, and they cannot be deleted while the job needs them.
+ * Their input name is "asset:<id as written in the composition>".
+ */
+async function compositionInputs(tx: Prisma.TransactionClient, applicationId: string, objectKey: string, read: ReadObject) {
+  const base = `/inputs/${COMPOSITION_INPUT}`;
+  const composition = readComposition(await read(objectKey));
+  const errors = composition.errors.map(({ path, message }) => ({ path: `${base}${path}`, message }));
+  const inputs = new Map<string, { name: string; position: number; assetId: string }>();
+  for (const { assetId, kind, path } of composition.assets) {
+    const asset = await usableAsset(tx, applicationId, assetId);
+    if (!asset) errors.push({ path: `${base}${path}`, message: 'asset is not available' });
+    else if (!asset.contentType.startsWith(`${kind}/`)) errors.push({ path: `${base}${path}`, message: `must be of type ${kind}` });
+    else inputs.set(assetId, { name: `asset:${assetId}`, position: 0, assetId: asset.id });
+  }
+  return { errors, inputs: [...inputs.values()] };
+}
+
 /**
  * Validates a job request of an application and pins the version it will run.
  * Call it in the transaction that inserts the job: the lock makes a concurrent
  * disabling of the operation wait until that job is committed.
  */
-export async function resolveJobRequest(tx: Prisma.TransactionClient, applicationId: string, body: unknown) {
+export async function resolveJobRequest(
+  tx: Prisma.TransactionClient, applicationId: string, body: unknown, read?: ReadObject,
+) {
   const invalid = (errors: FieldError[]) => new RequestRejected('invalid_job', 'The request does not match the contract', errors);
   const shape = checkJobRequest(body);
   if (shape.length > 0) throw invalid(shape);
@@ -38,21 +72,31 @@ export async function resolveJobRequest(tx: Prisma.TransactionClient, applicatio
   const errors = [...parameters.errors, ...inputs.errors];
   if (errors.length > 0) throw invalid(errors);
 
+  let composition: { objectKey: string; sizeBytes: bigint } | undefined;
   for (const link of inputs.links) {
-    const found = await findOwnedAsset(tx, applicationId, link.assetId);
-    // Locked, then read again: a concurrent deletion waits for the job to commit.
-    if (found) await tx.$queryRaw`SELECT 1 FROM "assets" WHERE "id" = ${found.id}::uuid FOR SHARE`;
-    const asset = found && await findOwnedAsset(tx, applicationId, found.id);
+    const asset = await usableAsset(tx, applicationId, link.assetId);
     const path = `/inputs/${link.name}`;
-    if (asset?.state !== 'ready') errors.push({ path, message: 'asset is not available' });
+    if (!asset) errors.push({ path, message: 'asset is not available' });
     else if (!link.mimeTypes.includes(asset.contentType)) errors.push({ path, message: 'asset type is not accepted' });
+    else if (operation!.providerId === COMPOSITION_PROVIDER && link.name === COMPOSITION_INPUT) composition = asset;
   }
   if (errors.length > 0) throw invalid(errors);
+
+  const links = inputs.links.map(({ name, position, assetId }) => ({ name, position, assetId }));
+  if (composition) {
+    if (composition.sizeBytes > BigInt(MAX_COMPOSITION_BYTES)) {
+      throw invalid([{ path: `/inputs/${COMPOSITION_INPUT}`, message: `must not exceed ${MAX_COMPOSITION_BYTES} bytes` }]);
+    }
+    if (!read) throw new RequestRejected('storage_unavailable', 'Compositions cannot be read on this server');
+    const media = await compositionInputs(tx, applicationId, composition.objectKey, read);
+    if (media.errors.length > 0) throw invalid(media.errors);
+    links.push(...media.inputs);
+  }
 
   return {
     operationId: published.operationId,
     version: published.version,
     parameters: parameters.values,
-    inputs: inputs.links.map(({ name, position, assetId }) => ({ name, position, assetId })),
+    inputs: links,
   };
 }

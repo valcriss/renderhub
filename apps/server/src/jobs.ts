@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Job, Prisma, PrismaClient } from '@prisma/client';
-import { resolveJobRequest, RequestRejected } from './operations.js';
+import { resolveJobRequest, RequestRejected, type ReadObject } from './operations.js';
 import { JOB_ERRORS, type JobErrorCode } from './job-errors.js';
 import { addOutboxEvent } from './outbox.js';
 import { findOwnedJob } from './ownership.js';
@@ -56,9 +56,9 @@ async function once(
 
 /** Validates a request and writes the job, its inputs and its event, which commit together. */
 async function admit(
-  tx: Db, applicationId: string, body: unknown, extra: { idempotencyKey?: string; payloadHash?: string; retryOfJobId?: string },
+  tx: Db, applicationId: string, body: unknown, extra: { idempotencyKey?: string; payloadHash?: string; retryOfJobId?: string }, read?: ReadObject,
 ) {
-  const request = await resolveJobRequest(tx, applicationId, body);
+  const request = await resolveJobRequest(tx, applicationId, body, read);
   const job = await tx.job.create({
     data: {
       applicationId,
@@ -80,20 +80,23 @@ async function admit(
 }
 
 /** A replay still answers if the catalogue has changed since the first submission. */
-export const submitJob = (prisma: PrismaClient, applicationId: string, body: unknown, idempotencyKey?: string) =>
-  once(prisma, applicationId, body, idempotencyKey, (tx, idempotency) => admit(tx, applicationId, body, idempotency));
+export const submitJob = (
+  prisma: PrismaClient, applicationId: string, body: unknown, idempotencyKey?: string, read?: ReadObject,
+) => once(prisma, applicationId, body, idempotencyKey, (tx, idempotency) => admit(tx, applicationId, body, idempotency, read));
 
 export class WrongJobState extends Error {}
 const TERMINAL: Job['state'][] = ['completed', 'failed', 'cancelled'];
 
 /** A new job with the request of a finished one, checked again. Null if it is not this application's. */
-export async function retryJob(prisma: PrismaClient, applicationId: string, id: string, idempotencyKey?: string) {
+export async function retryJob(
+  prisma: PrismaClient, applicationId: string, id: string, idempotencyKey?: string, read?: ReadObject,
+) {
   const source = await findOwnedJob(prisma, applicationId, id);
   if (!source) return null;
   return once(prisma, applicationId, { retryOf: source.id }, idempotencyKey, async (tx, idempotency) => {
     const current = await tx.job.findUniqueOrThrow({ where: { id: source.id } });
     if (!TERMINAL.includes(current.state)) throw new WrongJobState();
-    return admit(tx, applicationId, await jobRequest(tx, current), { ...idempotency, retryOfJobId: current.id });
+    return admit(tx, applicationId, await jobRequest(tx, current), { ...idempotency, retryOfJobId: current.id }, read);
   });
 }
 

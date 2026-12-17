@@ -1,7 +1,7 @@
 import { JobState, type Job, type PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { cancelJob, describeJobs, IdempotencyConflict, retryJob, submitJob, WrongJobState } from './jobs.js';
-import { RequestRejected } from './operations.js';
+import { RequestRejected, type ReadObject } from './operations.js';
 import { findOwnedJob } from './ownership.js';
 import { queueState } from './queue.js';
 import { problem } from './problem.js';
@@ -12,7 +12,7 @@ const KEY = /^[\x21-\x7e]{1,255}$/;
 const notFound = (request: FastifyRequest, reply: FastifyReply) => problem(request, reply, 404, 'not_found', 'Not found');
 
 /** Must be registered inside the client scope, which authenticates every route. */
-export const clientJobs: FastifyPluginAsync<{ prisma: PrismaClient }> = async (app, { prisma }) => {
+export const clientJobs: FastifyPluginAsync<{ prisma: PrismaClient; read?: ReadObject }> = async (app, { prisma, read }) => {
   /** Answers 202 with the job that `act` returns, or says why it cannot. */
   const accept = async (request: FastifyRequest, reply: FastifyReply, act: (key: string | undefined) => Promise<Job | null>) => {
     const key = request.headers['idempotency-key'];
@@ -41,10 +41,10 @@ export const clientJobs: FastifyPluginAsync<{ prisma: PrismaClient }> = async (a
   // No body schema: Fastify would drop unknown fields and convert types, while
   // the job contract has to refuse them.
   app.post('/jobs', { bodyLimit: BODY_LIMIT }, (request, reply) =>
-    accept(request, reply, (key) => submitJob(prisma, request.client!.applicationId, request.body, key)));
+    accept(request, reply, (key) => submitJob(prisma, request.client!.applicationId, request.body, key, read)));
 
   app.post<{ Params: { jobId: string } }>('/jobs/:jobId/retry', (request, reply) =>
-    accept(request, reply, (key) => retryJob(prisma, request.client!.applicationId, request.params.jobId, key)));
+    accept(request, reply, (key) => retryJob(prisma, request.client!.applicationId, request.params.jobId, key, read)));
 
   app.post<{ Params: { jobId: string } }>('/jobs/:jobId/cancel', (request, reply) =>
     accept(request, reply, () => cancelJob(prisma, request.client!.applicationId, request.params.jobId)));

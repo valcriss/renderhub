@@ -44,6 +44,13 @@
           "layers": {
             "type": "array",
             "items": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "discriminator": {
+                "propertyName": "type"
+              },
               "oneOf": [
                 {
                   "type": "object",

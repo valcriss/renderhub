@@ -127,6 +127,17 @@ function checkParameterSchema(schema: Record<string, unknown>): FieldError[] {
 
 const duplicates = (values: string[]) => new Set(values).size !== values.length;
 
+/** A provider that renders compositions reads them from a declared input. */
+export const COMPOSITION_PROVIDER = 'remotion';
+export const COMPOSITION_INPUT = 'composition';
+
+export function checkCompositionInput(definition: OperationDefinition): FieldError[] {
+  if (definition.providerId !== COMPOSITION_PROVIDER) return [];
+  const input = definition.inputs.find((entry) => entry.name === COMPOSITION_INPUT);
+  return input?.required && !input.multiple && input.mimeTypes.join() === 'application/json' ? []
+    : [{ path: '/inputs', message: `must declare a required single "${COMPOSITION_INPUT}" input of type application/json` }];
+}
+
 /** Structure and safety of a manifest. It does not prove that the operation runs. */
 export function checkDefinition(manifest: unknown): FieldError[] {
   if (!operationContract(manifest)) return fieldErrors(operationContract.errors);
@@ -141,6 +152,7 @@ export function checkDefinition(manifest: unknown): FieldError[] {
       fail(`/${kind}`, 'MIME types must be exact, without wildcard or parameter');
     }
   }
+  errors.push(...checkCompositionInput(definition));
   errors.push(...checkParameterSchema(definition.parameterSchema));
   const properties = definition.parameterSchema.properties;
   const declared = new Set([...Object.keys(isObject(properties) ? properties : {}), ...definition.inputs.map((input) => input.name)]);
