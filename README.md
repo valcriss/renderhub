@@ -31,6 +31,6 @@ Version documentaire et version future du produit sont indépendantes. La premi�
 
 ## Développement initial
 
-`npm ci` installe les dépendances. `npm run check` vérifie TypeScript, ESLint, les métadonnées du lockfile et les contrats. Le workspace Rust se vérifie avec `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings` et `cargo fmt --all -- --check`.
+`npm ci` installe les dépendances. `npm run test:db` teste le modèle de données sur un PostgreSQL jetable (Docker requis, voir [RH-03](docs/33-rh-03-validation.md)). `npm run check` vérifie TypeScript, ESLint, les métadonnées du lockfile et les contrats. Le workspace Rust se vérifie avec `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings` et `cargo fmt --all -- --check`.
 
 `compose.yaml` attend les variables `POSTGRES_PASSWORD`, `S3_ACCESS_KEY` et `S3_SECRET_KEY`, sans valeurs par défaut. [.env.example](.env.example) en liste les noms. Créer des valeurs uniques hors Git avant `docker compose up -d --build`. Les trois services de données restent privés au réseau Docker. L'overlay [compose.local.yaml](prototypes/rh02/compose.local.yaml) sert seulement aux tests locaux et publie le serveur et PostgreSQL sur l'interface de boucle locale. Le serveur crée le bucket `S3_BUCKET` (`renderhub` par défaut) au démarrage. Le [rapport RH-02](docs/32-rh-02-validation.md) précise les preuves et limites actuelles.

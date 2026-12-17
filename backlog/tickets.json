@@ -219,7 +219,7 @@
       "AC-10"
     ],
     "acceptance": "Migrations Prisma, contraintes, index FIFO, tentatives/job inputs/outputs/outbox.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-04",

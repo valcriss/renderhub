@@ -16,3 +16,241 @@ model AdminAccount {
 
   @@map("admin_accounts")
 }
+
+// Partial indexes, CHECK constraints and triggers live in the SQL migrations.
+
+enum WorkerKind {
+  agent
+  server
+
+  @@map("worker_kind")
+}
+
+enum OperationVersionStatus {
+  draft
+  published
+  disabled
+
+  @@map("operation_version_status")
+}
+
+enum JobState {
+  queued
+  assigned
+  running
+  uploading
+  recovering
+  retrying
+  completed
+  failed
+  cancelled
+
+  @@map("job_state")
+}
+
+enum AttemptStatus {
+  active
+  succeeded
+  failed
+  cancelled
+  expired
+
+  @@map("attempt_status")
+}
+
+enum AssetState {
+  staging
+  ready
+  deleting
+  deleted
+
+  @@map("asset_state")
+}
+
+model Application {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique @db.VarChar(128)
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  jobs   Job[]
+  assets Asset[]
+  events OutboxEvent[]
+
+  @@map("applications")
+}
+
+model Worker {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind       WorkerKind @default(agent)
+  label      String     @db.VarChar(128)
+  version    String?    @db.VarChar(64)
+  lastSeenAt DateTime?  @map("last_seen_at") @db.Timestamptz(6)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  attempts Attempt[]
+
+  @@map("workers")
+}
+
+model Operation {
+  id             String  @id @db.VarChar(128)
+  providerId     String  @map("provider_id") @db.VarChar(128)
+  defaultVersion String? @map("default_version") @db.VarChar(64)
+  enabled        Boolean @default(true)
+
+  versions OperationVersion[] @relation("versions")
+  default  OperationVersion?  @relation("default", fields: [id, defaultVersion], references: [operationId, version], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([id, defaultVersion])
+  @@map("operations")
+}
+
+model OperationVersion {
+  operationId String                 @map("operation_id") @db.VarChar(128)
+  version     String                 @db.VarChar(64)
+  definition  Json
+  status      OperationVersionStatus @default(draft)
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  operation  Operation  @relation("versions", fields: [operationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  defaultFor Operation? @relation("default")
+  jobs       Job[]
+
+  @@id([operationId, version])
+  @@map("operation_versions")
+}
+
+model Job {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId    String    @map("application_id") @db.Uuid
+  operationId      String    @map("operation_id") @db.VarChar(128)
+  operationVersion String    @map("operation_version") @db.VarChar(64)
+  // Always assigned by the database, in commit order.
+  sequence         BigInt    @unique @default(autoincrement())
+  state            JobState  @default(queued)
+  parameters       Json
+  externalId       String?   @map("external_id") @db.VarChar(255)
+  idempotencyKey   String?   @map("idempotency_key") @db.VarChar(255)
+  payloadHash      String?   @map("payload_hash") @db.Char(64)
+  progress         Float?
+  cancelRequested  Boolean   @default(false) @map("cancel_requested")
+  errorCode        String?   @map("error_code") @db.VarChar(64)
+  errorMessage     String?   @map("error_message") @db.VarChar(1024)
+  retryOfJobId     String?   @map("retry_of_job_id") @db.Uuid
+  retryAt          DateTime? @map("retry_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  completedAt      DateTime? @map("completed_at") @db.Timestamptz(6)
+
+  application   Application      @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  operation     OperationVersion @relation(fields: [operationId, operationVersion], references: [operationId, version], onDelete: Restrict, onUpdate: Restrict)
+  retryOf       Job?             @relation("retry", fields: [retryOfJobId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
+  retries       Job[]            @relation("retry")
+  inputs        JobInput[]
+  outputs       JobOutput[]
+  attempts      Attempt[]
+  events        OutboxEvent[]
+  createdAssets Asset[]          @relation("origin")
+
+  @@unique([id, applicationId])
+  @@unique([applicationId, idempotencyKey])
+  @@index([state, sequence])
+  @@index([applicationId, createdAt, id])
+  @@map("jobs")
+}
+
+model Asset {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String     @map("application_id") @db.Uuid
+  originJobId   String?    @map("origin_job_id") @db.Uuid
+  objectKey     String     @unique @map("object_key") @db.VarChar(512)
+  name          String     @db.VarChar(255)
+  contentType   String     @map("content_type") @db.VarChar(127)
+  sizeBytes     BigInt     @map("size_bytes")
+  sha256        String     @db.Char(64)
+  metadata      Json       @default("{}")
+  state         AssetState @default(staging)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  originJob   Job?        @relation("origin", fields: [originJobId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
+  inputOf     JobInput[]
+  outputOf    JobOutput?
+
+  @@unique([id, applicationId])
+  @@index([applicationId, createdAt, id])
+  @@map("assets")
+}
+
+model JobInput {
+  jobId         String @map("job_id") @db.Uuid
+  applicationId String @map("application_id") @db.Uuid
+  name          String @db.VarChar(128)
+  position      Int    @default(0)
+  assetId       String @map("asset_id") @db.Uuid
+
+  job   Job   @relation(fields: [jobId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
+  asset Asset @relation(fields: [assetId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([jobId, name, position])
+  @@index([assetId])
+  @@map("job_inputs")
+}
+
+model Attempt {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jobId     String        @map("job_id") @db.Uuid
+  workerId  String        @map("worker_id") @db.Uuid
+  ordinal   Int
+  status    AttemptStatus @default(active)
+  leaseHash String        @map("lease_hash") @db.Char(64)
+  leaseUntil DateTime     @map("lease_until") @db.Timestamptz(6)
+  startedAt DateTime      @default(now()) @map("started_at") @db.Timestamptz(6)
+  endedAt   DateTime?     @map("ended_at") @db.Timestamptz(6)
+  errorCode String?       @map("error_code") @db.VarChar(64)
+
+  job     Job         @relation(fields: [jobId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  worker  Worker      @relation(fields: [workerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  outputs JobOutput[]
+
+  @@unique([jobId, ordinal])
+  @@unique([id, jobId])
+  @@map("attempts")
+}
+
+model JobOutput {
+  jobId         String @map("job_id") @db.Uuid
+  applicationId String @map("application_id") @db.Uuid
+  attemptId     String @map("attempt_id") @db.Uuid
+  name          String @db.VarChar(128)
+  position      Int    @default(0)
+  assetId       String @unique @map("asset_id") @db.Uuid
+
+  job     Job     @relation(fields: [jobId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
+  attempt Attempt @relation(fields: [attemptId, jobId], references: [id, jobId], onDelete: Restrict, onUpdate: Restrict)
+  asset   Asset   @relation(fields: [assetId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([assetId, applicationId])
+  @@id([jobId, name, position])
+  @@map("job_outputs")
+}
+
+model OutboxEvent {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type            String    @db.VarChar(64)
+  jobId           String    @map("job_id") @db.Uuid
+  applicationId   String    @map("application_id") @db.Uuid
+  payload         Json
+  occurredAt      DateTime  @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  availableAt     DateTime  @default(now()) @map("available_at") @db.Timestamptz(6)
+  publishedAt     DateTime? @map("published_at") @db.Timestamptz(6)
+  publishAttempts Int       @default(0) @map("publish_attempts")
+  lastError       String?   @map("last_error") @db.VarChar(128)
+
+  job         Job         @relation(fields: [jobId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([publishedAt, availableAt])
+  @@map("outbox_events")
+}

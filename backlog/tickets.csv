@@ -15,7 +15,7 @@ SP-13,E00 Phase 0,Prototype MSI et updater en session,P1,,AC-02;AC-22,"Installer
 SP-14,E00 Phase 0,Tester Whisper/FFmpeg français,P1,,AC-19,"Transcrire, aligner SRT/VTT et vérifier sorties médias.",todo
 RH-01,E01 Socle,Initialiser monorepo et contrats partagés,P0,,AC-01;AC-26,"Workspaces TS/Rust, lint et tests, version produit, validation schemas et AGENTS.md.",done
 RH-02,E01 Socle,Docker Compose autonome + migrations,P0,RH-01;SP-11,AC-01,"DB/Redis/S3 privés, seed admin, health/ready et volumes, démarrage clean.",done
-RH-03,E01 Socle,Modèle de données et outbox,P0,RH-02,AC-07;AC-08;AC-10,"Migrations Prisma, contraintes, index FIFO, tentatives/job inputs/outputs/outbox.",todo
+RH-03,E01 Socle,Modèle de données et outbox,P0,RH-02,AC-07;AC-08;AC-10,"Migrations Prisma, contraintes, index FIFO, tentatives/job inputs/outputs/outbox.",done
 RH-04,E02 Auth,"Admin unique, sessions et protection brute force",P0,RH-02,AC-01;AC-23,"Login/logout, hash, cookies et CSRF, audit, credentials sans secret log.",todo
 RH-05,E02 Auth,"Applications, clés API, isolation",P0,RH-03;RH-04,AC-13;AC-15,"Créer/révoquer clé, guard propriété par app testée, pas de fuite IDOR.",todo
 RH-06,E02 Auth,OAuth intégré et consentement,P0,RH-05;SP-05;SP-06,AC-15;AC-16,"Metadata, PKCE, DCR/client compatible, audience/scopes, refresh/révocation, lien app.",todo

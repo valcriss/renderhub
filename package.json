@@ -10,6 +10,7 @@
   ],
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "test:db": "node scripts/test-db.mjs",
     "audit:dependencies": "node scripts/audit-dependencies.mjs",
     "prototype:sp11": "node prototypes/sp-11/run-resume-local.mjs rustfs",
     "typecheck": "tsc --build apps/server apps/web apps/mcp packages/contracts",
