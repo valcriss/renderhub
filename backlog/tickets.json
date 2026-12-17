@@ -943,7 +943,7 @@
       "AC-26"
     ],
     "acceptance": "Checks TS/Rust, unit/integration, E2E mock, scan, build MSI/containers, pas de runner GPU.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-49",

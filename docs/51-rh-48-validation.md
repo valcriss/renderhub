@@ -1,6 +1,6 @@
 # RH-48 — intégration continue et packaging
 
-État : **à confirmer**. Les workflows sont écrits et leurs commandes essayées en local ; ils n'ont pas encore tourné sur GitHub.
+État : terminé. Les deux workflows ont réussi au premier passage, sur le commit `9f122f9` : [CI](https://github.com/valcriss/renderhub/actions/runs/50155888916) et [CodeQL](https://github.com/valcriss/renderhub/actions/runs/50155888972). Le MSI y a été construit, installé puis désinstallé sur une machine jetable.
 
 ## Contenu
 
@@ -20,7 +20,7 @@ Le MSI (`scripts/build-msi.ps1`) installe pour l'utilisateur courant, sans servi
 
 - `npm run test:compose-e2e` réussit ; `npm run check` réussit sous Windows et dans un conteneur Linux.
 - Licences : 125 crates permissives. `cargo audit` : aucune vulnérabilité connue.
-- MSI construit et extrait sans installation (`msiexec /a`) ; l'exécutable extrait annonce `0.1.0`. `scripts/test-msi.ps1` n'a **pas** été exécuté.
+- MSI construit et extrait sans installation (`msiexec /a`) ; l'exécutable extrait annonce `0.1.0`. `scripts/test-msi.ps1` n'a pas été exécuté sur ce PC, seulement sur la machine GitHub.
 
 ## Limites
 

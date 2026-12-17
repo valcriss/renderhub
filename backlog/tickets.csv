@@ -60,7 +60,7 @@ RH-44,E11 Maintenance,Logs natifs et audit,P1,RH-03;RH-18,AC-24,"Pino/tracing, h
 RH-45,E11 Maintenance,MSI et updater vérifié,P1,RH-17;SP-13,AC-02;AC-22,"Install, startup, version et signature, drain, rollback, pas de service.",todo
 RH-46,E11 Maintenance,Déploiement centralisé version unique,P1,RH-45;RH-18;RH-39,AC-22;AC-23,"Release manifest, cible workers, mismatch block, alert après rollback.",todo
 RH-47,E11 Maintenance,Backup/restore externe documenté,P1,RH-12;RH-13,AC-25,"Dump DB+S3 cohérents, secrets séparés, restauration et vérif file.",todo
-RH-48,E12 Qualité,CI automatisée sans GPU et packaging,P0,RH-01;RH-02,AC-26,"Checks TS/Rust, unit/integration, E2E mock, scan, build MSI/containers, pas de runner GPU.",todo
+RH-48,E12 Qualité,CI automatisée sans GPU et packaging,P0,RH-01;RH-02,AC-26,"Checks TS/Rust, unit/integration, E2E mock, scan, build MSI/containers, pas de runner GPU.",done
 RH-49,E12 Qualité,E2E mock et tests sécurité complets,P1,RH-23;RH-37;RH-40;RH-43;RH-44;RH-48,AC-03;AC-06;AC-07;AC-08;AC-09;AC-10;AC-11;AC-12;AC-13;AC-14;AC-15;AC-23;AC-24,"Scénarios doc 21 valides, isolation, replay, recovery, UI/playground.",todo
 RH-50,E12 Qualité,Manuel chaîne Le Budget de bout en bout,P1,RH-25;RH-26;RH-27;RH-29;RH-30;RH-31;RH-35;RH-38;RH-42;RH-46;RH-49,AC-17;AC-18;AC-19;AC-20;AC-21;AC-27,"Projet fictif client externe, image->clip, voix, transcription, Remotion, PC offline/reboot, résultat et temps mesurés.",todo
 RH-51,E12 Qualité,Release publique et documentation,P1,RH-47;RH-48;RH-50;SP-12,AC-25;AC-26;AC-27,"Recette signée, licences notices, Apache-2.0 code original, tag produit unique, GHCR/MSI, guide utilisateur.",todo
