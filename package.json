@@ -1,0 +1,21 @@
+{
+  "name": "renderhub",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/server",
+    "apps/web",
+    "apps/mcp",
+    "packages/contracts"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --build apps/server apps/mcp packages/contracts",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "typescript": "^7.0.2"
+  }
+}
