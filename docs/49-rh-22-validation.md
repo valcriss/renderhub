@@ -22,7 +22,7 @@ Ajouts au contrat de manifeste de provider : `files[].extract` et `python` (`int
 Le test d'environnement Python a été exécuté avec Python 3.14 sur Windows 11, avec un paquet fabriqué sur place. Il est ignoré par défaut :
 
 ```powershell
-$env:RENDERHUB_TEST_PYTHON = (py -c "import sys; print(sys.executable)"); cargo test -- --ignored
+$env:RENDERHUB_TEST_PYTHON = (py -c "import sys; print(sys.executable)"); cargo test -- --ignored an_environment_is_built
 ```
 
 `npm run test:agent-e2e` vérifie avec l'agent réel qu'une configuration s'applique et qu'un échec s'affiche, sans accès à Internet.

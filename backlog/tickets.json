@@ -551,7 +551,7 @@
       "AC-17"
     ],
     "acceptance": "API locale, mapping whitelist, T2I/I2I/inpaint/upscale préconfigurés et recette.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-25",

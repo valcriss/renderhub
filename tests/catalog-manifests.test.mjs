@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { checkManifest } from '../apps/server/src/catalog-contract.ts';
 import { checkDefinition } from '../apps/server/src/operation-contract.ts';
@@ -7,6 +8,18 @@ import { checkDefinition } from '../apps/server/src/operation-contract.ts';
 const folder = (path) => readdirSync(new URL(path, import.meta.url))
   .map((name) => [name, JSON.parse(readFileSync(new URL(`${path}${name}`, import.meta.url), 'utf8'))]);
 const models = folder('../catalog/comfyui/models/');
+
+test('the ComfyUI installation manifest is accepted and pins its requirements', () => {
+  const [[, provider]] = folder('../catalog/comfyui/providers/');
+  assert.deepEqual(checkManifest('provider', provider), []);
+  const file = readFileSync(new URL('../catalog/comfyui/requirements-0.49.0.txt', import.meta.url));
+  const pinned = provider.files.find((entry) => entry.relativePath === 'requirements.txt');
+  assert.equal(createHash('sha256').update(file).digest('hex'), pinned.sha256);
+  // Every wheel of the manifest is one the requirements accept.
+  for (const { relativePath, sha256 } of provider.files.filter((entry) => entry.relativePath.startsWith('wheels/'))) {
+    assert.ok(file.includes(`--hash=sha256:${sha256}`), relativePath);
+  }
+});
 
 test('the shipped operations and models are accepted as drafts', () => {
   for (const [name, model] of models) assert.deepEqual(checkManifest('model', model), [], name);

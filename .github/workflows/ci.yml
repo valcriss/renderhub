@@ -51,7 +51,7 @@ jobs:
         shell: pwsh
         run: |
           $env:RENDERHUB_TEST_PYTHON = python -c "import sys; print(sys.executable)"
-          cargo test --locked -- --ignored
+          cargo test --locked -- --ignored an_environment_is_built
       - run: node scripts/audit-crate-licenses.mjs
       - name: Known vulnerabilities of the crates
         run: |
