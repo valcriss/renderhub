@@ -16,6 +16,7 @@ services:
       MAX_ASSET_BYTES: ${MAX_ASSET_BYTES:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       TRUST_PROXY: ${TRUST_PROXY:-}
+      CATALOG_SOURCE_HOSTS: ${CATALOG_SOURCE_HOSTS:-}
     networks:
       - backend
     depends_on:

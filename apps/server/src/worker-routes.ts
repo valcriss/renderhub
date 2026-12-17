@@ -5,6 +5,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { UploadRejected } from './assets.js';
 import { abandonAttempts, AttemptRejected, failAttempt, reportAttempt } from './attempts.js';
+import { workerDeployment } from './catalog.js';
 import { inputLinks } from './inputs.js';
 import { completeAttempt, OutputRejected, prepareOutput, verifyOutput, type OutputFile, type OutputStorage } from './outputs.js';
 import { problem } from './problem.js';
@@ -29,6 +30,15 @@ type Sync = {
   version: string; appliedRevision: number; localAttempt?: { attemptId: string } | null;
   inventory: { ready?: boolean; operations?: string[] } & Record<string, unknown>;
 };
+// What the agent has, or tries to have. An error is a code: no path, no message.
+const reported = (name: string) => ({
+  type: 'array', maxItems: 500,
+  items: object([name, 'version', 'state'], {
+    [name]: { type: 'string', maxLength: 128 }, version: { type: 'string', maxLength: 64 },
+    state: { type: 'string', enum: ['installing', 'installed', 'failed'] },
+    error: { type: 'string', pattern: '^[A-Z0-9_]{1,64}$' },
+  }),
+});
 const readSync = body<Sync>(object(['version', 'appliedRevision', 'inventory'], {
   version: { type: 'string', maxLength: 64, pattern: '^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?$' },
   appliedRevision: { type: 'integer', minimum: 0, maximum: 2147483647 },
@@ -37,6 +47,10 @@ const readSync = body<Sync>(object(['version', 'appliedRevision', 'inventory'], 
     properties: {
       ready: { type: 'boolean' },
       operations: { type: 'array', maxItems: 500, items: { type: 'string', maxLength: 200 } },
+      memoryBytes: { type: ['integer', 'null'], minimum: 0 },
+      vramBytes: { type: ['integer', 'null'], minimum: 0 },
+      providers: reported('providerId'),
+      models: reported('modelId'),
     },
   },
   localAttempt: {
@@ -116,6 +130,9 @@ export const workerRoutes: FastifyPluginAsync<{ prisma: PrismaClient; storage: O
       requiredVersion: PRODUCT_VERSION,
     };
   });
+
+  app.get('/deployment', async (request) =>
+    workerDeployment(prisma, await prisma.worker.findUniqueOrThrow({ where: { id: request.worker!.workerId } })));
 
   app.post('/claim', async (request, reply) => {
     const claimed = await claimJob(prisma, request.worker!.workerId);

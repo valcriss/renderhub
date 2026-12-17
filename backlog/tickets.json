@@ -503,7 +503,7 @@
       "AC-05"
     ],
     "acceptance": "Admin configure versions, provenance hash, inventaire, compatibilité, brouillon/publish.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-22",

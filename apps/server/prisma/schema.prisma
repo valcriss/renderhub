@@ -70,6 +70,35 @@ enum AssetState {
   @@map("asset_state")
 }
 
+enum CatalogKind {
+  provider
+  model
+
+  @@map("catalog_kind")
+}
+
+enum CatalogStatus {
+  draft
+  approved
+  deprecated
+
+  @@map("catalog_status")
+}
+
+/// A provider or model manifest. Immutable once approved (trigger of the migration).
+model CatalogManifest {
+  kind       CatalogKind
+  id         String        @db.VarChar(128)
+  version    String        @db.VarChar(64)
+  definition Json
+  status     CatalogStatus @default(draft)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  approvedAt DateTime?     @map("approved_at") @db.Timestamptz(6)
+
+  @@id([kind, id, version])
+  @@map("catalog_manifests")
+}
+
 model Application {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String   @unique @db.VarChar(128)

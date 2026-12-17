@@ -1,10 +1,22 @@
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { auditAdmin } from './audit.js';
+import { checkConfig, deploymentStatus, lockCatalog, type DesiredConfig } from './catalog.js';
 import { problem } from './problem.js';
 import { createEnrollment, ENROLLMENT_SECONDS, revokeWorker } from './worker-identity.js';
 
 const params = { type: 'object', properties: { workerId: { type: 'string', format: 'uuid' } } } as const;
+const ref = (name: string) => ({
+  type: 'array', maxItems: 200,
+  items: {
+    type: 'object', additionalProperties: false, required: [name, 'version'],
+    properties: { [name]: { type: 'string', maxLength: 128 }, version: { type: 'string', maxLength: 64 } },
+  },
+});
+const desiredConfig = {
+  type: 'object', additionalProperties: false, required: ['providers', 'models'],
+  properties: { providers: ref('providerId'), models: ref('modelId') },
+};
 const label = { type: 'string', maxLength: 128, pattern: '^\\S(.*\\S)?$' } as const;
 const notFound = (request: FastifyRequest, reply: FastifyReply) => problem(request, reply, 404, 'not_found', 'Not found');
 
@@ -50,20 +62,36 @@ export const adminWorkers: FastifyPluginAsync<{ prisma: PrismaClient }> = async 
     return enrollment ? reply.code(201).send(enrollment) : notFound(request, reply);
   });
 
-  // What the configuration contains belongs to the catalogue of RH-21 and RH-22.
-  app.put<{ Params: { workerId: string }; Body: Record<string, unknown> }>('/workers/:workerId/config', {
-    bodyLimit: 65_536, schema: { params, body: { type: 'object' } },
+  app.put<{ Params: { workerId: string }; Body: DesiredConfig }>('/workers/:workerId/config', {
+    bodyLimit: 65_536, schema: { params, body: desiredConfig },
   }, async (request, reply) => {
     const { workerId } = request.params;
-    const desiredRevision = await prisma.$transaction(async (tx) => {
-      const changed = await tx.worker.updateMany({
-        where: { id: workerId }, data: { desiredConfig: request.body as object, desiredRevision: { increment: 1 } },
+    const outcome = await prisma.$transaction(async (tx) => {
+      await lockCatalog(tx);
+      // Locked: two changes of one worker cannot both be checked against the same configuration.
+      await tx.$queryRaw`SELECT 1 FROM "workers" WHERE "id" = ${workerId}::uuid FOR UPDATE`;
+      const worker = await tx.worker.findUnique({ where: { id: workerId } });
+      if (!worker) return null;
+      const errors = await checkConfig(tx, worker, request.body);
+      if (errors.length > 0) return { errors };
+      const changed = await tx.worker.update({
+        where: { id: workerId }, data: { desiredConfig: request.body, desiredRevision: { increment: 1 } },
       });
-      if (changed.count === 0) return null;
       await auditAdmin(tx, 'worker.config_changed', request, workerId);
-      return (await tx.worker.findUniqueOrThrow({ where: { id: workerId } })).desiredRevision;
+      return { desiredRevision: changed.desiredRevision };
     });
-    return desiredRevision === null ? notFound(request, reply) : { desiredRevision };
+    if (!outcome) return notFound(request, reply);
+    if ('errors' in outcome) {
+      return problem(request, reply, 422, 'invalid_config', 'This configuration cannot be applied', outcome.errors);
+    }
+    return outcome;
+  });
+
+  app.get<{ Params: { workerId: string } }>('/workers/:workerId/deployment', {
+    schema: { params },
+  }, async (request, reply) => {
+    const worker = await prisma.worker.findUnique({ where: { id: request.params.workerId } });
+    return worker ? deploymentStatus(prisma, worker) : notFound(request, reply);
   });
 
   app.delete<{ Params: { workerId: string } }>('/workers/:workerId/credential', {
