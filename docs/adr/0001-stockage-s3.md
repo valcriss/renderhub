@@ -19,7 +19,7 @@ Utiliser RustFS `1.0.7` comme premier stockage S3 embarqué du MVP. Épingler l'
 
 ## Limites et suites
 
-- Tester RustFS sur un hôte Linux et un volume persistant réel dans `RH-02`. Un bind mount de Windows a échoué sur le multipart, tandis que le volume Docker a réussi.
+- RustFS a été testé sur un hôte Linux avec volume Docker nommé, multipart compris ([RH-02](../32-rh-02-validation.md)). Un bind mount de Windows a échoué sur le multipart, tandis que le volume Docker a réussi.
 - Valider l'accès aux URL signées depuis le worker Windows via le réseau de déploiement dans `RH-12` et `RH-13`.
 - Définir et tester la sauvegarde cohérente PostgreSQL et S3 dans `RH-47`. Le prototype SP-11 vérifie seulement une copie du stockage arrêtée.
 - Revoir les avis de sécurité, la nomenclature de composants et la licence de l'image complète avant toute release.

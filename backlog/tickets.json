@@ -203,7 +203,7 @@
       "AC-01"
     ],
     "acceptance": "DB/Redis/S3 privés, seed admin, health/ready et volumes, démarrage clean.",
-    "status": "in_progress"
+    "status": "done"
   },
   {
     "id": "RH-03",

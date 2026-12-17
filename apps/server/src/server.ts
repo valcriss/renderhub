@@ -1,12 +1,15 @@
 import { PrismaClient } from '@prisma/client';
 import { Redis } from 'ioredis';
-import { ListBucketsCommand, S3Client } from '@aws-sdk/client-s3';
+import { S3Client } from '@aws-sdk/client-s3';
 import { createApp } from './app.js';
+import { checkBucket, ensureBucket } from './storage.js';
 
 const required = ['DATABASE_URL', 'REDIS_URL', 'S3_ENDPOINT_INTERNAL', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const;
 for (const name of required) {
   if (!process.env[name]) throw new Error(`Missing ${name}`);
 }
+
+const bucket = process.env.S3_BUCKET || 'renderhub';
 
 const prisma = new PrismaClient();
 const redis = new Redis(process.env.REDIS_URL!, { lazyConnect: true, maxRetriesPerRequest: 1 });
@@ -22,7 +25,7 @@ const app = createApp(async () => {
   await Promise.all([
       prisma.$queryRaw`SELECT 1`,
       redis.ping(),
-      s3.send(new ListBucketsCommand({})),
+      checkBucket(s3, bucket),
   ]);
 }, true);
 
@@ -34,4 +37,5 @@ async function shutdown() {
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);
 
+await ensureBucket(s3, bucket);
 await app.listen({ host: '0.0.0.0', port: Number(process.env.PORT ?? '3000') });
