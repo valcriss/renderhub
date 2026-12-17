@@ -1414,31 +1414,61 @@
                       "maxLength": 128,
                       "pattern": "^[A-Za-z0-9._:-]+$"
                     },
-                    "uploadUrl": {
-                      "type": "string",
-                      "format": "uri"
+                    "verified": {
+                      "type": "boolean"
+                    },
+                    "multipart": {
+                      "type": "boolean"
                     },
                     "expiresAt": {
                       "type": "string",
                       "format": "date-time"
                     },
-                    "method": {
-                      "type": "string",
-                      "enum": [
-                        "PUT",
-                        "POST"
-                      ]
-                    },
-                    "multipart": {
-                      "type": "boolean"
+                    "parts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "partNumber": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "offset": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "length": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "headers": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "partNumber",
+                          "offset",
+                          "length",
+                          "url",
+                          "headers"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
                     "uploadId",
-                    "expiresAt",
-                    "multipart"
+                    "verified",
+                    "parts"
                   ],
-                  "additionalProperties": true
+                  "additionalProperties": false
                 }
               }
             }
@@ -1566,27 +1596,6 @@
                 "properties": {
                   "leaseToken": {
                     "type": "string"
-                  },
-                  "parts": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "partNumber": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 10000
-                        },
-                        "etag": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "partNumber",
-                        "etag"
-                      ],
-                      "additionalProperties": false
-                    }
                   }
                 },
                 "required": [
@@ -1632,7 +1641,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobStatus"
+                  "type": "object",
+                  "properties": {
+                    "completed": {
+                      "type": "boolean"
+                    },
+                    "cancelRequested": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "completed",
+                    "cancelRequested"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -1657,37 +1679,10 @@
                 "properties": {
                   "leaseToken": {
                     "type": "string"
-                  },
-                  "uploads": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 128,
-                          "pattern": "^[A-Za-z0-9._:-]+$"
-                        },
-                        "uploadId": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 128,
-                          "pattern": "^[A-Za-z0-9._:-]+$"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "uploadId"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "minItems": 1
                   }
                 },
                 "required": [
-                  "leaseToken",
-                  "uploads"
+                  "leaseToken"
                 ],
                 "additionalProperties": false
               }
@@ -1699,14 +1694,6 @@
             "name": "attemptId",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": false,
             "schema": {
               "type": "string"
             }

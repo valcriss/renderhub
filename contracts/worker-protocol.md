@@ -8,7 +8,7 @@
 5. Récupérer inputs de la tentative via liens signés fournis par résolution serveur (endpoint d'accès/renouvellement à finaliser avec S3). Préparer workspace durable.
 6. POST /worker/attempts/{id}/renew avec preuve bail + phase ; WSS job.progress indicatif, renouvellement REST durable.
 7. Si config.changed, resync (ne pas réinstaller pendant job). Si job.cancel, synchroniser puis arrêt. Si déconnexion, poursuivre uniquement tentative autorisée pendant grâce et conserver outputs localement ; ne pas claim.
-8. Upload outputs avec init/complete par attempt. Les URLs multipart et renouvellement sont à finaliser avec prototype S3. POST attempt/complete avec liste uploads vérifiés. Serveur commit atomique, retour JobStatus completed.
+8. Upload outputs par attempt. L'init rend les URLs signées des parties manquantes. La rappeler avec le même fichier reprend l'envoi et renouvelle les URLs. Le complete d'un upload assemble et vérifie (le serveur relit la liste des parties). POST attempt/complete publie tous les uploads vérifiés de la tentative en une transaction. Voir [RH-14](../docs/42-rh-14-validation.md).
 9. Si réponse perdue, resync/GET état synchronisé ; ne supprimer local qu'après confirmation durable. Ancienne tentative refusée (409).
 10. En cas d'erreur, POST attempt/fail avec code et retryable indicatif (serveur décide selon politique).
 

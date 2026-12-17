@@ -38,7 +38,8 @@ export const clientAssets: FastifyPluginAsync<{ prisma: PrismaClient; storage: A
 
     app.post<{ Params: { uploadId: string } }>('/assets/uploads/:uploadId/complete', async (request, reply) => {
       const asset = await findOwnedAsset(prisma, request.client!.applicationId, request.params.uploadId);
-      if (!asset) return notFound(request, reply);
+      // The files of workers are completed with their attempt, never by a client.
+      if (!asset || asset.originJobId) return notFound(request, reply);
       try {
         const completed = await completeUpload(prisma, storage, asset);
         return completed ? assetView(completed) : notFound(request, reply);
@@ -80,6 +81,8 @@ export const clientAssets: FastifyPluginAsync<{ prisma: PrismaClient; storage: A
 
     app.get<{ Params: { assetId: string } }>('/assets/:assetId', async (request, reply) => {
       const asset = await findOwnedAsset(prisma, request.client!.applicationId, request.params.assetId);
-      return asset && asset.state !== 'deleted' ? assetView(asset) : notFound(request, reply);
+      // An output only exists for its application once its job has committed it.
+      const visible = asset && asset.state !== 'deleted' && !(asset.originJobId && asset.state !== 'ready');
+      return visible ? assetView(asset) : notFound(request, reply);
     });
   };

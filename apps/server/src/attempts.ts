@@ -18,13 +18,15 @@ async function lockJobOfAttempt(tx: Db, jobId: string, attemptId: string) {
 }
 
 // Fencing: every mutation by a worker passes here.
-async function lockAttempt(tx: Db, workerId: string, attemptId: string, leaseToken: string) {
+export async function lockAttempt(tx: Db, workerId: string, attemptId: string, leaseToken: string, allowSucceeded = false) {
   const found = uuid.test(attemptId) ? await tx.attempt.findUnique({ where: { id: attemptId } }) : null;
   const proof = createHash('sha256').update(leaseToken).digest('hex');
   if (!found || found.workerId !== workerId || !timingSafeEqual(Buffer.from(proof), Buffer.from(found.leaseHash))) {
     throw new AttemptRejected();
   }
   const attempt = await lockJobOfAttempt(tx, found.jobId, attemptId);
+  // Lets a worker whose final answer was lost ask again.
+  if (allowSucceeded && attempt.status === 'succeeded') return attempt;
   // Refused as soon as the grace is over, whether or not the sweep has run.
   if (attempt.status !== 'active' || attempt.leaseUntil.getTime() + GRACE_MS < Date.now()) throw new AttemptRejected();
   return attempt;

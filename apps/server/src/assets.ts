@@ -21,8 +21,8 @@ export class UploadRejected extends Error {
   }
 }
 
-const stagingKey = (assetId: string) => `staging/${assetId}`;
-const remove = (storage: AssetStorage, key: string) =>
+export const stagingKey = (assetId: string) => `staging/${assetId}`;
+export const remove = (storage: AssetStorage, key: string) =>
   storage.s3.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: key }));
 
 export function assetView(asset: Asset) {
@@ -66,6 +66,32 @@ async function inspect(storage: AssetStorage, key: string) {
 }
 
 /**
+ * Copies the staging object to a key no signed URL can reach, then checks that
+ * copy against the declaration. Returns its key; the caller decides to keep it.
+ */
+export async function verifiedCopy(storage: AssetStorage, asset: Asset): Promise<string> {
+  // One key per completion: two of them never overwrite each other.
+  const objectKey = `assets/${asset.id}/${randomUUID()}`;
+  await storage.s3.send(new CopyObjectCommand({
+    Bucket: storage.bucket, Key: objectKey, CopySource: `${storage.bucket}/${stagingKey(asset.id)}`,
+  }));
+  let valid = false;
+  try {
+    const found = await inspect(storage, objectKey);
+    if (BigInt(found.size) !== asset.sizeBytes || found.sha256 !== asset.sha256) {
+      throw new UploadRejected('checksum_mismatch', 'The content differs from the declared SHA-256');
+    }
+    if (!looksLike(asset.contentType, found.head)) {
+      throw new UploadRejected('type_mismatch', 'The content does not match the declared type');
+    }
+    valid = true;
+    return objectKey;
+  } finally {
+    if (!valid) await remove(storage, objectKey);
+  }
+}
+
+/**
  * Verifies the uploaded bytes and makes the asset READY. The verified object is
  * a copy that no signed URL can reach: the client cannot change it afterwards.
  * Null if the asset is gone.
@@ -87,18 +113,9 @@ export async function completeUpload(prisma: PrismaClient, storage: AssetStorage
   if (BigInt(head.ContentLength ?? -1) !== asset.sizeBytes) {
     throw new UploadRejected('size_mismatch', 'The size differs from the declared one');
   }
-  // One key per completion: two of them never overwrite each other.
-  const objectKey = `assets/${asset.id}/${randomUUID()}`;
-  await storage.s3.send(new CopyObjectCommand({ Bucket: storage.bucket, Key: objectKey, CopySource: `${storage.bucket}/${source}` }));
+  const objectKey = await verifiedCopy(storage, asset);
   let kept = false;
   try {
-    const found = await inspect(storage, objectKey);
-    if (BigInt(found.size) !== asset.sizeBytes || found.sha256 !== asset.sha256) {
-      throw new UploadRejected('checksum_mismatch', 'The content differs from the declared SHA-256');
-    }
-    if (!looksLike(asset.contentType, found.head)) {
-      throw new UploadRejected('type_mismatch', 'The content does not match the declared type');
-    }
     const promoted = await prisma.asset.updateMany({ where: { id: asset.id, state: 'staging' }, data: { state: 'ready', objectKey } });
     kept = promoted.count === 1;
   } finally {

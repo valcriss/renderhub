@@ -3,6 +3,7 @@ import { Redis } from 'ioredis';
 import { S3Client } from '@aws-sdk/client-s3';
 import { adminAuth } from './admin-auth.js';
 import { createApp } from './app.js';
+import { cleanOutputs } from './outputs.js';
 import { cleanStaging, DEFAULT_MAX_ASSET_BYTES } from './assets.js';
 import { clientApi } from './client-api.js';
 import { clientAssets } from './client-assets.js';
@@ -62,7 +63,7 @@ await app.register(clientApi, {
 });
 
 const stopSweeper = startSweeper(
-  prisma, (error) => app.log.error({ err: error }, 'sweep failed'), 15_000, [() => cleanStaging(prisma, storage)],
+  prisma, (error) => app.log.error({ err: error }, 'sweep failed'), 15_000, [() => cleanStaging(prisma, storage), () => cleanOutputs(prisma, storage)],
 );
 
 async function shutdown() {

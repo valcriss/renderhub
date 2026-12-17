@@ -389,7 +389,7 @@
       "AC-12"
     ],
     "acceptance": "Reprise multipart, upload attempt-scoped, commit atomique, cleanup staging.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-15",

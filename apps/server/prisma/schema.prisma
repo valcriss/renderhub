@@ -184,6 +184,7 @@ model Asset {
   originJob   Job?        @relation("origin", fields: [originJobId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
   inputOf     JobInput[]
   outputOf    JobOutput?
+  upload      WorkerUpload?
 
   @@unique([id, applicationId])
   @@index([applicationId, createdAt, id])
@@ -220,6 +221,7 @@ model Attempt {
   job     Job         @relation(fields: [jobId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   worker  Worker      @relation(fields: [workerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   outputs JobOutput[]
+  uploads WorkerUpload[]
 
   @@unique([jobId, ordinal])
   @@unique([id, jobId])
@@ -312,4 +314,19 @@ model QueueSettings {
   paused Boolean @default(false)
 
   @@map("queue_settings")
+}
+
+/// A file a worker sends for one attempt. Its asset stays in staging until the commit.
+model WorkerUpload {
+  assetId     String    @id @map("asset_id") @db.Uuid
+  attemptId   String    @map("attempt_id") @db.Uuid
+  outputName  String    @map("output_name") @db.VarChar(128)
+  multipartId String?   @map("multipart_id") @db.VarChar(1024)
+  verifiedAt  DateTime? @map("verified_at") @db.Timestamptz(6)
+
+  asset   Asset   @relation(fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([attemptId])
+  @@map("worker_uploads")
 }

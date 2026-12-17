@@ -26,7 +26,7 @@ RH-10,E03 Jobs,"Machine d'états, annulation, retry",P0,RH-09,AC-11,"Transitions
 RH-11,E03 Jobs,"Baux, fencing et recovery",P0,RH-10,AC-09;AC-10;AC-11,"Grace, renew, expiration, commit tardif refusé ; tests perte réseau.",done
 RH-12,E03 Jobs,Réconciliation BullMQ/outbox et reboot,P0,RH-11,AC-07;AC-10;AC-25,"Redis reset/restart reconstruit notifications, DB vérité, pas de job dupliqué.",todo
 RH-13,E04 Assets,"Import, stockage permanent et checksum",P0,RH-03;RH-05;SP-11,AC-12;AC-13,"Staging, URL signées scope, vérification, DB READY, listing.",done
-RH-14,E04 Assets,Uploads workers et commit outputs,P0,RH-11;RH-13,AC-10;AC-12,"Reprise multipart, upload attempt-scoped, commit atomique, cleanup staging.",todo
+RH-14,E04 Assets,Uploads workers et commit outputs,P0,RH-11;RH-13,AC-10;AC-12,"Reprise multipart, upload attempt-scoped, commit atomique, cleanup staging.",done
 RH-15,E04 Assets,"Preview, download, réutilisation et suppression",P1,RH-13;RH-14,AC-12;AC-13,"Liens temporaires, références protégées, tombstone, IDOR testé.",todo
 RH-16,E05 Agent,Enrollment/token et identité worker,P0,RH-03;RH-04,AC-03,"Jeton usage unique, TTL, identité réfutable, révocation et test replay.",todo
 RH-17,E05 Agent,"Core Rust, SQLite, fond Windows et tray",P0,RH-01;SP-01,AC-02;AC-09,"Singleton, open-session startup, close UI continue, pas de service, stockage durable.",todo
