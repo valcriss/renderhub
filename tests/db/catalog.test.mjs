@@ -83,6 +83,9 @@ test('a manifest is imported as a draft, from approved sources only', async () =
   await refused('provider', provider(id, { approved: true }));
   await refused('provider', provider(id, { source: 'https://downloads.example.invalid/engine' }));
   await refused('model', model(id, 'mock', { status: 'approved' }));
+  await refused('provider', provider(id, { files: [{ ...file('engine.exe'), extract: true }] }));
+  await refused('provider', provider(id, { python: { interpreter: '../python.exe' } }));
+  await refused('provider', provider(id, { python: { interpreter: 'python.exe', requirements: 'requirements.lock' } }));
   await refused('model', model(id, 'mock', { license: ' ' }));
   await refused('model', model(id, 'mock', { files: [{ ...file(), sha256: 'short' }] }));
   await refused('model', model(id, 'mock', { files: [file('../outside')] }));

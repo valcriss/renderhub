@@ -48,6 +48,9 @@
           "sizeBytes": {
             "type": "integer",
             "minimum": 1
+          },
+          "extract": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -92,6 +95,46 @@
     },
     "approved": {
       "type": "boolean"
+    },
+    "python": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interpreter"
+      ],
+      "dependentRequired": {
+        "requirements": [
+          "wheels"
+        ],
+        "wheels": [
+          "requirements"
+        ]
+      },
+      "properties": {
+        "interpreter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "requirements": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "wheels": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "imports": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.]{0,127}$"
+          }
+        }
+      }
     }
   },
   "required": [

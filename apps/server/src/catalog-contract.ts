@@ -4,10 +4,11 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { FieldError } from './operation-contract.js';
 
 export type CatalogKind = 'provider' | 'model';
-export type ManifestFile = { url: string; relativePath: string; sha256: string; sizeBytes: number };
+export type ManifestFile = { url: string; relativePath: string; sha256: string; sizeBytes: number; extract?: boolean };
 export type ProviderManifest = {
   providerId: string; version: string; adapter: string; platform: 'windows-x64' | 'server-linux';
   files: ManifestFile[]; dependencies: { name: string; version: string }[]; license: string; source: string;
+  python?: { interpreter: string; requirements?: string; wheels?: string; imports?: string[] };
 };
 export type ModelManifest = {
   id: string; providerId: string; version: string; files: ManifestFile[]; license: string; licenseEvidence: string;
@@ -73,6 +74,18 @@ export function checkManifest(kind: CatalogKind, body: unknown, hosts = sourceHo
     const key = file.relativePath.toLowerCase();
     if (seen.has(key)) errors.push({ path: `${path}/relativePath`, message: 'is used twice' });
     seen.add(key);
+    // Only what the agent knows how to unpack.
+    if (file.extract && !/\.(zip|tar\.gz)$/i.test(file.relativePath)) {
+      errors.push({ path: `${path}/extract`, message: 'only a .zip or .tar.gz file can be extracted' });
+    }
   });
+  if (kind === 'provider') {
+    for (const field of ['interpreter', 'requirements', 'wheels'] as const) {
+      const value = manifest.python?.[field];
+      if (value !== undefined && !safeRelativePath(value)) {
+        errors.push({ path: `/python/${field}`, message: 'is not a safe path' });
+      }
+    }
+  }
   return errors;
 }

@@ -6,6 +6,7 @@ use crate::{VERSION, credential, log};
 use futures_util::{SinkExt, StreamExt};
 use reqwest::{Client, StatusCode, Url};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::error::Error;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -63,7 +64,16 @@ pub struct Shared {
     /// Hints of the server, which wake the executor before its next poll.
     pub work_hint: Arc<Notify>,
     pub cancel_hint: Arc<Notify>,
+    /// The wanted configuration changed.
+    pub config_hint: Arc<Notify>,
+    /// Something worth telling the server at once.
+    pub sync_hint: Arc<Notify>,
+    installs: Arc<Mutex<BTreeMap<InstallKey, Option<InstallFailure>>>>,
 }
+
+use crate::installer::Failure as InstallFailure;
+/// Kind, identifier and version of an item being installed or failed.
+pub type InstallKey = (crate::installer::Kind, String, String);
 
 impl Default for Shared {
     fn default() -> Self {
@@ -71,6 +81,9 @@ impl Default for Shared {
             state: Arc::new(Mutex::new(State::NotEnrolled)),
             work_hint: Arc::default(),
             cancel_hint: Arc::default(),
+            config_hint: Arc::default(),
+            sync_hint: Arc::default(),
+            installs: Arc::default(),
         }
     }
 }
@@ -83,6 +96,33 @@ impl Shared {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    fn locked(&self) -> std::sync::MutexGuard<'_, BTreeMap<InstallKey, Option<InstallFailure>>> {
+        self.installs
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// `None` while installing.
+    pub fn installs(&self) -> Vec<(InstallKey, Option<InstallFailure>)> {
+        self.locked().clone().into_iter().collect()
+    }
+
+    pub(crate) fn install_failure(&self, key: &InstallKey) -> Option<InstallFailure> {
+        self.locked().get(key).copied().flatten()
+    }
+
+    pub(crate) fn set_install(&self, key: InstallKey, failure: Option<InstallFailure>) {
+        self.locked().insert(key, failure);
+    }
+
+    pub(crate) fn clear_install(&self, key: &InstallKey) {
+        self.locked().remove(key);
+    }
+
+    pub(crate) fn forget_installs(&self) {
+        self.locked().clear();
+    }
+
     fn set(&self, data: &DataDir, store: &Store, state: State) {
         let mut current = self
             .state
@@ -91,6 +131,10 @@ impl Shared {
         if *current != state {
             log::write(&data.logs(), &format!("link {}", state.code()));
             *current = state;
+            if state == State::Online {
+                // The configuration may have changed while away.
+                self.config_hint.notify_one();
+            }
         }
         // A locked database only delays what `status` shows.
         let _ = store.set("link", state.code());
@@ -185,15 +229,19 @@ struct Session<'a> {
 impl Session<'_> {
     /// Says what this agent is, and receives what is wanted of it.
     async fn sync(&self) -> Result<State, Failure> {
+        use crate::installer::{Kind, report};
+        let mut inventory = crate::system::inventory(self.operations);
+        inventory["providers"] = json!(report(self.data, self.shared, Kind::Provider));
+        inventory["models"] = json!(report(self.data, self.shared, Kind::Model));
+        let applied = self.store.get("applied_revision")?;
         let answer = self
             .client
             .post(endpoint(&self.server, "/api/v1/worker/sync"))
             .bearer_auth(&self.secret)
             .json(&json!({
                 "version": VERSION,
-                // Nothing applies a configuration yet.
-                "appliedRevision": 0,
-                "inventory": crate::system::inventory(self.operations),
+                "appliedRevision": applied.and_then(|value| value.parse::<u64>().ok()).unwrap_or(0),
+                "inventory": inventory,
                 // Lets the server drop at once an attempt whose claim never arrived.
                 "localAttempt": crate::workspace::pending(self.data)
                     .first()
@@ -206,7 +254,11 @@ impl Session<'_> {
         }
         let body: Value = answer.error_for_status()?.json().await?;
         if let Some(revision) = body["desiredRevision"].as_u64() {
-            self.store.set("desired_revision", &revision.to_string())?;
+            let revision = revision.to_string();
+            if self.store.get("desired_revision")?.as_ref() != Some(&revision) {
+                self.store.set("desired_revision", &revision)?;
+                self.shared.config_hint.notify_one();
+            }
         }
         let state = if body["requiredVersion"].as_str() == Some(VERSION) {
             State::Online
@@ -238,16 +290,21 @@ impl Session<'_> {
                     if heard.elapsed() > SILENT {
                         return Err("the server is silent".into());
                     }
+                    let applied = self.store.get("applied_revision")?;
+                    let applied = applied.and_then(|value| value.parse::<u64>().ok()).unwrap_or(0);
                     let message = json!({
                         "type": "worker.heartbeat",
                         "eventId": uuid::Uuid::new_v4().to_string(),
                         "timestamp": log::now(),
-                        "payload": { "version": VERSION, "appliedRevision": 0, "workerState": if self.operations.is_empty() { "degraded" } else { "ready" } },
+                        "payload": { "version": VERSION, "appliedRevision": applied, "workerState": if self.operations.is_empty() { "degraded" } else { "ready" } },
                     });
                     socket.send(Message::text(message.to_string())).await?;
                     socket.send(Message::Ping(Vec::new().into())).await?;
                 }
                 _ = resync.tick() => self.shared.set(self.data, self.store, self.sync().await?),
+                () = self.shared.sync_hint.notified() => {
+                    self.shared.set(self.data, self.store, self.sync().await?);
+                }
                 received = socket.next() => match received {
                     None => return Err("connection closed".into()),
                     Some(Err(error)) => return Err(error.into()),

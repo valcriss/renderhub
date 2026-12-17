@@ -96,3 +96,24 @@ impl Drop for StopEvent {
         unsafe { CloseHandle(self.0) };
     }
 }
+
+/// Bytes this user can still write on the volume of `directory`.
+pub fn free_space(directory: &std::path::Path) -> std::io::Result<u64> {
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let path = wide(&*directory.to_string_lossy());
+    let mut free = 0;
+    // SAFETY: the path is null terminated and only the first counter is asked.
+    let ok = unsafe {
+        GetDiskFreeSpaceExW(
+            path.as_ptr(),
+            &raw mut free,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    if ok == 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Ok(free)
+    }
+}

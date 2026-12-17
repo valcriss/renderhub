@@ -53,14 +53,14 @@ fn fail(code: &'static str) -> End {
     })
 }
 
-struct Api {
+pub(crate) struct Api {
     client: Client,
     server: Url,
     secret: String,
 }
 
 impl Api {
-    fn load(data: &DataDir, store: &Store) -> Option<Self> {
+    pub(crate) fn load(data: &DataDir, store: &Store) -> Option<Self> {
         let secret = credential::load(&link::credential_path(data)).ok()??;
         let server = link::server_url(&store.get("server_url").ok()??).ok()?;
         Some(Self {
@@ -68,6 +68,17 @@ impl Api {
             server,
             secret,
         })
+    }
+
+    /// The manifests of what this computer should have.
+    pub(crate) async fn deployment(&self) -> Result<Value, ()> {
+        let url = link::endpoint(&self.server, "/api/v1/worker/deployment");
+        let request = self.client.get(url).bearer_auth(&self.secret);
+        let answer = request
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status);
+        answer.map_err(|_| ())?.json().await.map_err(|_| ())
     }
 
     async fn post(
@@ -121,11 +132,11 @@ fn transfer_client() -> Result<Client, reqwest::Error> {
         .build()
 }
 
-fn hex(digest: &[u8]) -> String {
+pub(crate) fn hex(digest: &[u8]) -> String {
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn describe(path: &Path) -> std::io::Result<(u64, String)> {
+pub(crate) fn describe(path: &Path) -> std::io::Result<(u64, String)> {
     let mut file = std::fs::File::open(path)?;
     let mut hash = Sha256::new();
     let mut buffer = vec![0; 1 << 20];

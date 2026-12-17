@@ -9,6 +9,8 @@ pub mod data;
 #[cfg(windows)]
 pub mod executor;
 #[cfg(windows)]
+pub mod installer;
+#[cfg(windows)]
 pub mod link;
 pub mod log;
 #[cfg(all(windows, feature = "mock-provider"))]

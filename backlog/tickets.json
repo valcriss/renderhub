@@ -517,7 +517,7 @@
       "AC-05"
     ],
     "acceptance": "Staging, venv isolé, hash, vérification, activation/rollback, aucun téléchargement sur job.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-23",

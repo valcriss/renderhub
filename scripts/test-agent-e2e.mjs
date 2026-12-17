@@ -13,6 +13,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const secret = () => randomBytes(24).toString('hex');
 const env = {
   ...process.env, POSTGRES_PASSWORD: secret(), S3_ACCESS_KEY: randomBytes(12).toString('hex'), S3_SECRET_KEY: secret(),
+  // A reserved name that never resolves: downloads fail without leaving this computer.
+  CATALOG_SOURCE_HOSTS: 'example.invalid',
 };
 const project = ['compose', '-p', 'renderhub-agent-e2e', '-f', 'compose.yaml', '-f', 'prototypes/rh02/compose.local.yaml'];
 const run = (command, args, options = {}) =>
@@ -111,6 +113,38 @@ async function prepare() {
 async function scenarios() {
   const sha256 = (content) => createHash('sha256').update(content).digest('hex');
   const output = async (done) => send('GET', `/assets/${done.outputs[0].assetId}`);
+
+  await step('the wanted configuration is installed, or its failure shown', async () => {
+    const publish = async (kind, manifest) => {
+      await send('POST', `/admin/${kind}s`, manifest, admin);
+      await send('POST', `/admin/${kind}s/${manifest.id ?? manifest.providerId}/versions/1.0.0/publish`, { licenseAccepted: true }, admin);
+    };
+    await publish('provider', {
+      providerId: 'fictional', version: '1.0.0', adapter: 'mock', platform: 'windows-x64', files: [], dependencies: [],
+      license: 'Apache-2.0', source: 'https://example.invalid/engine', approved: false,
+    });
+    await publish('model', {
+      id: 'unreachable', providerId: 'fictional', version: '1.0.0', license: 'Apache-2.0', licenseEvidence: 'Fictional',
+      status: 'draft',
+      files: [{ url: 'https://example.invalid/w.bin', relativePath: 'w.bin', sha256: 'a'.repeat(64), sizeBytes: 10 }],
+    });
+    const [worker] = (await send('GET', '/admin/workers', undefined, admin)).items;
+    const configure = (models) => send('PUT', `/admin/workers/${worker.id}/config`,
+      { providers: [{ providerId: 'fictional', version: '1.0.0' }], models }, admin);
+    const view = () => send('GET', `/admin/workers/${worker.id}/deployment`, undefined, admin);
+
+    await configure([{ modelId: 'unreachable', version: '1.0.0' }]);
+    const failed = await until('failure shown', async () => {
+      const shown = await view();
+      return shown.models[0].state === 'failed' && shown;
+    });
+    assert.equal(failed.models[0].error, 'DOWNLOAD_FAILED');
+    assert.equal(failed.providers[0].state, 'installed');
+    assert.equal(failed.appliedRevision, 0);
+
+    await configure([]);
+    await until('revision applied', async () => (await view()).appliedRevision === 2);
+  });
 
   await step('an input is downloaded and the output published', async () => {
     const content = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), randomBytes(56)]);

@@ -1,6 +1,7 @@
 //! The running agent: one instance per data directory, an optional tray icon, a clean stop.
 use crate::data::DataDir;
 use crate::executor;
+use crate::installer;
 use crate::link::{self, Shared};
 use crate::provider::Provider;
 use crate::store::Store;
@@ -165,6 +166,11 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
                     result = link::maintain(&data, &shared, &operations) => {
                         if let Err(error) = result {
                             log::write(&data.logs(), &format!("link abandoned: {error}"));
+                        }
+                    }
+                    result = installer::run(&data, &shared) => {
+                        if let Err(error) = result {
+                            log::write(&data.logs(), &format!("installer abandoned: {error}"));
                         }
                     }
                     result = executor::run(&data, &shared, provider.as_deref()) => {
