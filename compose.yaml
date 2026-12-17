@@ -17,6 +17,7 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       TRUST_PROXY: ${TRUST_PROXY:-}
       CATALOG_SOURCE_HOSTS: ${CATALOG_SOURCE_HOSTS:-}
+      ALLOW_TEST_PROVIDER: ${ALLOW_TEST_PROVIDER:-}
     networks:
       - backend
     depends_on:

@@ -3,6 +3,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { auditAdmin } from './audit.js';
 import { checkDefinition, type OperationDefinition } from './operation-contract.js';
 import { problem } from './problem.js';
+import { testProviderErrors } from './test-provider.js';
 
 const BODY_LIMIT = 256 * 1024;
 const operationId = { type: 'string', maxLength: 128, pattern: '^[A-Za-z0-9._:-]+$' } as const;
@@ -25,6 +26,7 @@ const findVersion = (tx: Prisma.TransactionClient, { operationId, version }: Ver
 function readManifest(body: unknown) {
   const errors = checkDefinition(body);
   const manifest = body as OperationDefinition & { status: string };
+  if (errors.length === 0) errors.push(...testProviderErrors(manifest));
   if (errors.length === 0 && manifest.status !== 'draft') errors.push({ path: '/status', message: 'must be draft' });
   if (errors.length > 0) return { errors, definition: null };
   const definition: OperationDefinition & { status?: string } = { ...manifest };
@@ -108,7 +110,8 @@ export const adminOperations: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
       const existing = await findVersion(tx, target);
       if (!existing) return null;
       // Checked again: the rules may have become stricter since the import.
-      const errors = checkDefinition({ ...(existing.definition as object), status: existing.status });
+      const stored = existing.definition as { providerId?: unknown };
+      const errors = [...checkDefinition({ ...stored, status: existing.status }), ...testProviderErrors(stored)];
       if (errors.length === 0 && existing.status !== 'published') {
         await tx.operationVersion.update({ where: { operationId_version: target }, data: { status: 'published' } });
         await auditAdmin(tx, 'operation.version_published', request, `${target.operationId}@${target.version}`);

@@ -5,6 +5,7 @@ import { checkManifest, type CatalogKind, type ModelManifest } from './catalog-c
 import { lockCatalog } from './catalog.js';
 import type { FieldError } from './operation-contract.js';
 import { problem } from './problem.js';
+import { testProviderErrors } from './test-provider.js';
 
 const BODY_LIMIT = 256 * 1024;
 const params = {
@@ -30,6 +31,7 @@ const view = (row: CatalogManifest) => ({ ...(row.definition as object), ...stat
 /** The stored definition is the manifest without its status. */
 function readManifest(kind: CatalogKind, body: unknown) {
   const errors = checkManifest(kind, body);
+  if (errors.length === 0) errors.push(...testProviderErrors(body as Record<string, unknown>));
   if (errors.length > 0) return { errors, definition: null };
   const definition: Record<string, unknown> = { ...(body as Record<string, unknown>) };
   delete definition.status;
@@ -136,7 +138,9 @@ export const adminCatalog: FastifyPluginAsync<{ prisma: PrismaClient }> = async 
         if (existing.status === 'approved') return [];
         // Checked again: the approved sources may have changed since the import.
         const draft = { ...(existing.definition as object), ...(kind === 'provider' ? { approved: false } : { status: 'draft' }) };
-        const errors = [...checkManifest(kind, draft), ...await missingDependencies(tx, existing)];
+        const errors = [
+          ...checkManifest(kind, draft), ...testProviderErrors(draft as Record<string, unknown>), ...await missingDependencies(tx, existing),
+        ];
         if (errors.length > 0) return errors;
         await tx.catalogManifest.update({
           where: { kind_id_version: { kind, ...target } }, data: { status: 'approved', approvedAt: new Date() },

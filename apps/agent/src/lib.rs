@@ -1,4 +1,9 @@
 //! Core of the RenderHub agent: a background program of the user's session, never a service.
+
+// The test engine can never reach a released binary.
+#[cfg(all(feature = "mock-provider", not(debug_assertions)))]
+compile_error!("mock-provider is for tests: it cannot be built in release");
+
 #[cfg(windows)]
 pub mod autostart;
 #[cfg(windows)]
@@ -27,3 +32,9 @@ pub mod workspace;
 pub use win::{hide_input, keep_standard_handles};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Shown beside the version, so that a test build is never taken for a normal one.
+pub const BUILD_NOTE: &str = if cfg!(feature = "mock-provider") {
+    " (test engine)"
+} else {
+    ""
+};

@@ -51,6 +51,7 @@ try {
     DATABASE_URL: `postgresql://postgres:${password}@${address(name, 5432)}/postgres`,
     REDIS_URL: `redis://${address(redisName, 6379)}`,
     TSX_LOADER: tsx,
+    ALLOW_TEST_PROVIDER: 'true',
   };
   node([...prisma, 'migrate', 'deploy', '--schema', schema], env);
   // Fails if the migrations and the Prisma schema have drifted apart.

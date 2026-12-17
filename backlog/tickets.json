@@ -534,7 +534,7 @@
       "AC-11"
     ],
     "acceptance": "Outputs déterministes, simulated disconnect/OOM/failure, interdit production.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-24",

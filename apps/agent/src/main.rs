@@ -32,7 +32,7 @@ mod windows {
     use super::USAGE;
     use renderhub_agent::data::DataDir;
     use renderhub_agent::store::Store;
-    use renderhub_agent::{VERSION, autostart, background, link};
+    use renderhub_agent::{BUILD_NOTE, VERSION, autostart, background, link};
     use std::error::Error;
     use std::ffi::OsString;
     use std::io::IsTerminal;
@@ -109,7 +109,7 @@ mod windows {
             .filter_map(|value| value.to_str())
             .collect();
         if words == ["version"] {
-            println!("renderhub-agent {VERSION}");
+            println!("renderhub-agent {VERSION}{BUILD_NOTE}");
             return Ok(ExitCode::SUCCESS);
         }
         match words.as_slice() {
@@ -141,7 +141,7 @@ mod windows {
             ["status"] => {
                 let data = DataDir::open(&root)?;
                 let store = Store::open(&data.database())?;
-                println!("version: {VERSION}");
+                println!("version: {VERSION}{BUILD_NOTE}");
                 println!("data: {}", data.root().display());
                 println!("installation: {}", store.installation_id()?);
                 let running = data.is_running()?;

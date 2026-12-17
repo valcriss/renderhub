@@ -15,6 +15,7 @@ const env = {
   ...process.env, POSTGRES_PASSWORD: secret(), S3_ACCESS_KEY: randomBytes(12).toString('hex'), S3_SECRET_KEY: secret(),
   // A reserved name that never resolves: downloads fail without leaving this computer.
   CATALOG_SOURCE_HOSTS: 'example.invalid',
+  ALLOW_TEST_PROVIDER: 'true',
 };
 const project = ['compose', '-p', 'renderhub-agent-e2e', '-f', 'compose.yaml', '-f', 'prototypes/rh02/compose.local.yaml'];
 const run = (command, args, options = {}) =>
@@ -23,7 +24,8 @@ const compose = (...args) => run('docker', [...project, ...args]);
 
 // A separate target directory: the test engine never replaces the normal build.
 const target = resolve(root, 'target/e2e');
-const agentExe = join(target, 'release', 'renderhub-agent.exe');
+// A debug build: the test engine cannot be compiled in release.
+const agentExe = join(target, 'debug', 'renderhub-agent.exe');
 const data = mkdtempSync(join(tmpdir(), 'renderhub-e2e-'));
 const agentArgs = (...args) => ['--data-dir', data, ...args];
 const agentLog = () => (existsSync(join(data, 'logs', 'agent.log')) ? readFileSync(join(data, 'logs', 'agent.log'), 'utf8') : '');
@@ -58,8 +60,8 @@ async function killAgent() {
   agent = null;
 }
 
-const submit = (parameters, inputs) => send('POST', '/jobs', { operationId: 'mock.render', version: '1.0.0', parameters, ...(inputs && { inputs }) },
-  { ...client, 'idempotency-key': randomUUID() });
+const submit = (parameters, inputs, operationId = 'mock.render', key = randomUUID()) => send('POST', '/jobs',
+  { operationId, version: '1.0.0', parameters, ...(inputs && { inputs }) }, { ...client, 'idempotency-key': key });
 const job = (id) => send('GET', `/jobs/${id}`);
 const reaches = (id, status, seconds) => until(`job ${status}`, async () => {
   const found = await job(id);
@@ -74,7 +76,7 @@ async function step(name, body) {
 }
 
 async function prepare() {
-  run('cargo', ['build', '--release', '--features', 'renderhub-agent/mock-provider', '--target-dir', target], { stdio: 'ignore' });
+  run('cargo', ['build', '--features', 'renderhub-agent/mock-provider', '--target-dir', target], { stdio: 'ignore' });
   compose('up', '-d', '--build', '--wait');
   const password = secret();
   run('docker', [...project, 'exec', '-T', '-e', 'ADMIN_EMAIL=admin@example.invalid', 'server',
@@ -87,22 +89,27 @@ async function prepare() {
 
   const application = await send('POST', '/admin/applications', { name: 'e2e' }, admin);
   client = { authorization: `Bearer ${(await send('POST', `/admin/applications/${application.id}/keys`, undefined, admin)).key}` };
-  await send('POST', '/admin/operations', {
-    id: 'mock.render', providerId: 'mock', version: '1.0.0', displayName: 'Fictional render', status: 'draft',
-    parameterSchema: {
-      type: 'object', additionalProperties: false,
-      properties: {
-        durationMs: { type: 'integer', minimum: 0, maximum: 600000 },
-        sizeBytes: { type: 'integer', minimum: 8, maximum: 134217728 },
-        fail: { type: 'boolean' },
+  const operation = async (id, output, mimeType) => {
+    await send('POST', '/admin/operations', {
+      id, providerId: 'mock', version: '1.0.0', displayName: 'Fictional render', status: 'draft',
+      parameterSchema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          durationMs: { type: 'integer', minimum: 0, maximum: 600000 },
+          sizeBytes: { type: 'integer', minimum: 8, maximum: 134217728 },
+          fault: { type: 'string', enum: ['crash', 'oom', 'invalid', 'unavailable', 'hang'] },
+        },
       },
-    },
-    inputs: [{ name: 'source', mimeTypes: ['image/png'], required: false }],
-    outputs: [{ name: 'image', mimeTypes: ['image/png'], required: true }],
-    dependencies: [{ modelId: 'mock-model', version: '1.0.0' }], requirements: { gpuRequired: false },
-    timeoutSeconds: 600, workflowAssetId: 'workflow-mock',
-  }, admin);
-  await send('POST', '/admin/operations/mock.render/versions/1.0.0/publish', undefined, admin);
+      inputs: [{ name: 'source', mimeTypes: ['image/png'], required: false }],
+      outputs: [{ name: output, mimeTypes: [mimeType], required: true }],
+      dependencies: [{ modelId: 'mock-model', version: '1.0.0' }], requirements: { gpuRequired: false },
+      timeoutSeconds: 600, workflowAssetId: 'workflow-mock',
+    }, admin);
+    await send('POST', `/admin/operations/${id}/versions/1.0.0/publish`, undefined, admin);
+  };
+  await operation('mock.render', 'image', 'image/png');
+  await operation('mock.audio', 'audio', 'audio/wav');
+  await operation('mock.video', 'video', 'video/mp4');
 
   const worker = await send('POST', '/admin/workers', { label: 'PC fictif' }, admin);
   const { token } = await send('POST', `/admin/workers/${worker.id}/enrollment`, undefined, admin);
@@ -152,9 +159,18 @@ async function scenarios() {
       { name: 'source.png', contentType: 'image/png', sizeBytes: content.length, sha256: sha256(content) });
     assert.ok((await fetch(upload.uploadUrl, { method: 'PUT', headers: upload.headers, body: content })).ok);
     await send('POST', `/assets/uploads/${upload.uploadId}/complete`);
-    const done = await reaches((await submit({ sizeBytes: 200 }, { source: upload.uploadId })).id, 'completed');
-    const expected = Buffer.concat([content.subarray(0, 8), Buffer.alloc(192, content)]);
-    assert.equal((await output(done)).sha256, sha256(expected));
+    const render = async (inputs) => output(await reaches((await submit({ sizeBytes: 200 }, inputs)).id, 'completed'));
+    const [first, again, without] = [await render({ source: upload.uploadId }), await render({ source: upload.uploadId }), await render()];
+    assert.equal(first.sizeBytes, 200);
+    assert.equal(again.sha256, first.sha256);
+    assert.notEqual(without.sha256, first.sha256);
+  });
+
+  await step('audio and video outputs are accepted', async () => {
+    for (const operationId of ['mock.audio', 'mock.video']) {
+      const done = await reaches((await submit({ sizeBytes: 300 }, undefined, operationId)).id, 'completed');
+      assert.equal((await output(done)).sizeBytes, 300);
+    }
   });
 
   await step('a large output is sent in parts', async () => {
@@ -171,10 +187,26 @@ async function scenarios() {
     await until('agent stopped it', async () => agentLog().includes(': cancelled'), 20);
   });
 
-  await step('a failing engine leaves the job to be retried', async () => {
-    const { id } = await submit({ fail: true });
-    await reaches(id, 'retrying');
-    await send('POST', `/jobs/${id}/cancel`);
+  await step('engine failures are classified, retried or final', async () => {
+    for (const [fault, code] of [['crash', 'PROVIDER_CRASH'], ['oom', 'RESOURCE_EXHAUSTED'], ['unavailable', 'PROVIDER_UNAVAILABLE']]) {
+      const { id } = await submit({ fault });
+      await reaches(id, 'retrying');
+      await until(code, async () => agentLog().includes(`failed: ${code}`), 10);
+      await send('POST', `/jobs/${id}/cancel`);
+    }
+    const { id } = await submit({ fault: 'invalid' });
+    const failed = await reaches(id, 'failed');
+    assert.equal(failed.error.code, 'VALIDATION_ERROR');
+  });
+
+  await step('a job waits for an absent worker and is accepted once', async () => {
+    await killAgent();
+    const key = randomUUID();
+    const first = await submit({ sizeBytes: 100 }, undefined, 'mock.render', key);
+    assert.equal((await submit({ sizeBytes: 100 }, undefined, 'mock.render', key)).id, first.id);
+    assert.equal((await job(first.id)).status, 'queued');
+    startAgent();
+    await reaches(first.id, 'completed');
   });
 
   await step('a result computed while the server is away is delivered afterwards', async () => {

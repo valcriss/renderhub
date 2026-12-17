@@ -35,7 +35,7 @@ RH-19,E05 Agent,"Exécution jobs, workspace et reprise locale",P0,RH-18;RH-14;RH
 RH-20,E05 Agent,"Ressources, planification et pause",P1,RH-18;RH-19,AC-21,"Métriques NVML, RAM/disk, horaires zone, drain/stop, pas de concurrence locale.",todo
 RH-21,E06 Catalogue,Manifestes providers et modèle desired state,P0,RH-18;RH-07;SP-12,AC-04;AC-05,"Admin configure versions, provenance hash, inventaire, compatibilité, brouillon/publish.",done
 RH-22,E06 Catalogue,Installateur providers et modèles préalables,P0,RH-21,AC-05,"Staging, venv isolé, hash, vérification, activation/rollback, aucun téléchargement sur job.",done
-RH-23,E06 Catalogue,Provider mock test-only,P0,RH-19;RH-21,AC-07;AC-10;AC-11,"Outputs déterministes, simulated disconnect/OOM/failure, interdit production.",todo
+RH-23,E06 Catalogue,Provider mock test-only,P0,RH-19;RH-21,AC-07;AC-10;AC-11,"Outputs déterministes, simulated disconnect/OOM/failure, interdit production.",done
 RH-24,E07 Providers,ComfyUI adaptateur et image workflows,P0,RH-22;SP-12,AC-05;AC-06;AC-17,"API locale, mapping whitelist, T2I/I2I/inpaint/upscale préconfigurés et recette.",todo
 RH-25,E07 Providers,Wan TI2V workflows vidéo,P0,RH-24;SP-02,AC-17,"I2V/T2V versions exactes, 8 Go benchmark manuel, operation publiée seulement si OK.",todo
 RH-26,E07 Providers,LTX-Video,P1,RH-24;SP-03,AC-17,"Intégration, manifestes, limitations visibles, tests réels.",todo

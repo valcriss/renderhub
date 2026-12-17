@@ -206,3 +206,25 @@ test('the worker receives the manifests and its real state is shown', async () =
   assert.equal(shown.operations[0].ready, true);
   assert.equal(shown.unexpected.models.length, 1);
 });
+
+test('the test provider is refused unless the server allows it', async () => {
+  const id = name();
+  assert.equal(await status('POST', '/admin/providers', provider(id, { adapter: 'mock' })), 201);
+  delete process.env.ALLOW_TEST_PROVIDER;
+  try {
+    assert.equal(await status('POST', '/admin/providers', provider(name(), { adapter: 'mock' })), 422);
+    assert.equal(await status('POST', '/admin/models', model(name(), 'mock')), 422);
+    // Imported while it was allowed: publication is refused too.
+    assert.equal(await publish('provider', id), 422);
+    const operation = await call('POST', '/admin/operations', {
+      id: 'mock.fictional', providerId: 'mock', version: '1.0.0', displayName: 'Fictional', status: 'draft',
+      parameterSchema: { type: 'object', additionalProperties: false, properties: {} }, inputs: [],
+      outputs: [{ name: 'image', mimeTypes: ['image/png'], required: true }],
+      dependencies: [], requirements: { gpuRequired: false }, timeoutSeconds: 60, workflowAssetId: 'workflow-mock',
+    });
+    assert.equal(operation.statusCode, 422, operation.body);
+    assert.deepEqual(operation.json().fieldErrors.map((error) => error.path), ['/providerId']);
+  } finally {
+    process.env.ALLOW_TEST_PROVIDER = 'true';
+  }
+});
