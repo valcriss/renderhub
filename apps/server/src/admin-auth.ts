@@ -4,6 +4,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { adminApplications } from './admin-applications.js';
 import { adminOperations } from './admin-operations.js';
 import { adminQueue } from './admin-queue.js';
+import { adminWorkers } from './admin-workers.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { problem, problemErrorHandler } from './problem.js';
 import type { Throttle } from './throttle.js';
@@ -137,4 +138,5 @@ export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { pri
   await app.register(adminApplications, { prisma });
   await app.register(adminOperations, { prisma });
   await app.register(adminQueue, { prisma });
+  await app.register(adminWorkers, { prisma });
 };

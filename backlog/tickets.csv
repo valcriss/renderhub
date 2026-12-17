@@ -28,7 +28,7 @@ RH-12,E03 Jobs,Réconciliation BullMQ/outbox et reboot,P0,RH-11,AC-07;AC-10;AC-2
 RH-13,E04 Assets,"Import, stockage permanent et checksum",P0,RH-03;RH-05;SP-11,AC-12;AC-13,"Staging, URL signées scope, vérification, DB READY, listing.",done
 RH-14,E04 Assets,Uploads workers et commit outputs,P0,RH-11;RH-13,AC-10;AC-12,"Reprise multipart, upload attempt-scoped, commit atomique, cleanup staging.",done
 RH-15,E04 Assets,"Preview, download, réutilisation et suppression",P1,RH-13;RH-14,AC-12;AC-13,"Liens temporaires, références protégées, tombstone, IDOR testé.",todo
-RH-16,E05 Agent,Enrollment/token et identité worker,P0,RH-03;RH-04,AC-03,"Jeton usage unique, TTL, identité réfutable, révocation et test replay.",todo
+RH-16,E05 Agent,Enrollment/token et identité worker,P0,RH-03;RH-04,AC-03,"Jeton usage unique, TTL, identité réfutable, révocation et test replay.",done
 RH-17,E05 Agent,"Core Rust, SQLite, fond Windows et tray",P0,RH-01;SP-01,AC-02;AC-09,"Singleton, open-session startup, close UI continue, pas de service, stockage durable.",todo
 RH-18,E05 Agent,"REST/WSS, heartbeat et sync",P0,RH-16;RH-17;RH-09,AC-04;AC-09,"Connexion sortante, reconnection, desired/actual et inventaire, message non durable.",todo
 RH-19,E05 Agent,"Exécution jobs, workspace et reprise locale",P0,RH-18;RH-14;RH-11,AC-08;AC-10;AC-11,"Processus unique, output conservé, cancel, récupération transfert, fencing.",todo

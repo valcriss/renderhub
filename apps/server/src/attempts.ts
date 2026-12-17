@@ -91,6 +91,15 @@ async function endAttempt(
   await event(tx, job, 'job.failed', { code });
 }
 
+/** Ends as lost whatever a worker was doing, when it loses its identity. */
+export async function abandonAttempts(tx: Db, workerId: string) {
+  const held = await tx.attempt.findMany({ where: { workerId, status: 'active' }, select: { id: true, jobId: true } });
+  for (const { id, jobId } of held) {
+    const { status, job } = await lockJobOfAttempt(tx, jobId, id);
+    if (status === 'active') await endAttempt(tx, job, id, 'expired', { code: 'LEASE_EXPIRED', retryable: true });
+  }
+}
+
 export function failAttempt(
   prisma: PrismaClient, workerId: string, attemptId: string, leaseToken: string,
   failure: { code: string; retryable: boolean },

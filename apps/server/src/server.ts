@@ -12,6 +12,7 @@ import { clientOperations } from './client-operations.js';
 import { checkBucket, ensureBucket } from './storage.js';
 import { startSweeper } from './sweeper.js';
 import { redisThrottle } from './throttle.js';
+import { workerEnrollment } from './worker-api.js';
 
 const required = ['DATABASE_URL', 'REDIS_URL', 'S3_ENDPOINT_INTERNAL', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const;
 for (const name of required) {
@@ -61,6 +62,8 @@ await app.register(clientApi, {
     await scope.register(clientAssets, { prisma, storage, maxBytes });
   },
 });
+
+await app.register(workerEnrollment, { prefix: '/api/v1/worker', prisma, throttle: redisThrottle(redis) });
 
 const stopSweeper = startSweeper(
   prisma, (error) => app.log.error({ err: error }, 'sweep failed'), 15_000, [() => cleanStaging(prisma, storage), () => cleanOutputs(prisma, storage)],

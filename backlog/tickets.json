@@ -420,7 +420,7 @@
       "AC-03"
     ],
     "acceptance": "Jeton usage unique, TTL, identité réfutable, révocation et test replay.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-17",
