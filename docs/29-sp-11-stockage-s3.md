@@ -1,6 +1,6 @@
 # SP-11 — évaluation du stockage S3 embarqué
 
-État : prototype partiel exécuté. Aucune solution n'est encore approuvée pour le MVP.
+État : prototype fonctionnel exécuté. La version 4.47 testée est exclue comme choix de distribution. Aucune solution n'est encore approuvée pour le MVP.
 
 ## Critères de décision
 
@@ -37,10 +37,18 @@ SeaweedFS est le premier candidat à tester. Ce classement est une hypothèse de
 - `node prototypes/sp-11/run-resume-local.mjs` a réussi le test multipart entre deux processus. Le premier téléverse 5 MiB et s'arrête. Le second retrouve cette partie via `ListParts`, téléverse les 6 MiB restants, termine l'upload et compare le SHA-256 des 11 MiB téléchargés. Un upload abandonné a été supprimé par `AbortMultipartUpload` puis absent de `ListMultipartUploads`. Le lanceur crée ses identifiants dans un dossier temporaire unique et le supprime après arrêt du conteneur.
 - La première version du lanceur annonçait le nom du conteneur à SeaweedFS. Sur le réseau Docker utilisé, ce nom n'était pas résolu et les écritures échouaient. L'adresse locale `127.0.0.1` fonctionne pour ce conteneur mononœud. Cette configuration ne prouve rien pour un déploiement distribué.
 
+## Revue de provenance, licence et sécurité du 17 décembre 2026
+
+- La [publication officielle 4.47](https://github.com/seaweedfs/seaweedfs/releases/tag/4.47) indique le commit source `c507336`, qui correspond au préfixe annoncé par le binaire testé. L'image Docker utilisée est fixée au digest indiqué ci-dessus. Ce rapprochement ne constitue pas une attestation cryptographique reliant l'image au code source.
+- La [licence du tag 4.47](https://github.com/seaweedfs/seaweedfs/blob/4.47/LICENSE) est Apache-2.0 au niveau du dépôt. Un [signalement sur les ressources tierces incluses](https://github.com/seaweedfs/seaweedfs/issues/11336) a conduit à une [correction fusionnée après la publication 4.47](https://github.com/seaweedfs/seaweedfs/pull/11364). La redistribution de l'image 4.47 exige donc une revue des avis tiers de cette version exacte.
+- L'[avis GHSA-8rrx-349w-6396](https://github.com/seaweedfs/seaweedfs/security/advisories/GHSA-8rrx-349w-6396) vise explicitement l'image 4.47. Il décrit une élévation de droits depuis une identité S3 limitée aux écritures d'objets vers la configuration du bucket. L'avis ne désigne aucune version corrigée. La version 4.47 ne doit pas servir de baseline de production RenderHub. Une version suivante demandera un nouveau test de sécurité et de compatibilité.
+- L'architecture RenderHub prévoit que les clients reçoivent des URL signées, sans identifiants S3. Cela réduit l'exposition au scénario de l'avis, mais ne remplace pas une version corrigée et vérifiée.
+
 ## Reste à vérifier
 
 - Sauvegarde et restauration en cohérence avec PostgreSQL, y compris les métadonnées et autorisations RenderHub.
 - URL signées accessibles depuis le PC Windows réel derrière le réseau et le reverse proxy prévu.
 - Provenance, licence et intégrité de l'image exacte avant une décision de distribution.
+- Vérification de l'avis de sécurité sur une nouvelle version candidate, avec identités S3 à droits limités. Le tag 4.47 ne sera pas repris tel quel dans le Compose MVP.
 
 Le conteneur lancé pour la tentative manuelle antérieure a été arrêté. Ses fichiers d'identifiants temporaires ont été vidés. Ses données de test restent sous `%TEMP%\renderhub-sp11-resume` en raison du refus de suppression récursive de cette tentative. Un lancement interrompu du nouveau script a aussi laissé `%TEMP%\renderhub-sp11-20sgtt`. Son conteneur a été arrêté et ses fichiers d'identifiants vidés. Le lanceur automatisé ultérieur a nettoyé son propre dossier temporaire. Un gestionnaire SIGINT/SIGTERM a été ajouté après cet incident, sans test de signal dédié.
