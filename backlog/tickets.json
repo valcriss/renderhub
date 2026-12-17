@@ -46,7 +46,7 @@
       "AC-17"
     ],
     "acceptance": "Tester intégration et clip de 5 s ou plus, mesurer, valider dépendances/licence.",
-    "status": "todo"
+    "status": "cancelled"
   },
   {
     "id": "SP-05",
@@ -150,7 +150,7 @@
       "AC-26"
     ],
     "acceptance": "Produire fichier inventaire exact versions/poids/voix/code et décisions usage/redistribution.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-13",
@@ -571,17 +571,16 @@
   {
     "id": "RH-26",
     "epic": "E07 Providers",
-    "title": "LTX-Video et FramePack",
+    "title": "LTX-Video",
     "priority": "P1",
     "dependsOn": [
       "RH-24",
-      "SP-03",
-      "SP-04"
+      "SP-03"
     ],
     "acceptanceCriteriaIds": [
       "AC-17"
     ],
-    "acceptance": "Intégration des deux candidats, manifestes, limitations visibles, tests réels.",
+    "acceptance": "Intégration, manifestes, limitations visibles, tests réels.",
     "status": "todo"
   },
   {

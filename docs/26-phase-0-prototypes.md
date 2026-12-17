@@ -7,7 +7,7 @@ Les résultats sont **à obtenir**, pas des benchmarks existants. Relever Window
 | SP-01 | P0 | Agent fond Windows, CUDA/ComfyUI/FFmpeg/Chromium en session normale puis verrouillée ; fermeture UI, écran éteint, veille/réveil, logout, reboot/relogin. Vérifier aucun service/port entrant ; jobs suspendus sans session, pas de promesse de calcul pendant veille. |
 | SP-02 | P0 | Wan 2.2 TI2V 5B dans ComfyUI : clips 3-5s I2V/T2V, commencer 480p puis 720p si possible ; mesurer temps, pic VRAM/RAM, offload, qualité, stabilité et licence. |
 | SP-03 | P0 | LTX-Video 2B : même entrée et résolution comparable, I2V/T2V selon version, vérifier qualité et temps sur 8 Go. |
-| SP-04 | P0 | FramePack : workflow/extension ComfyUI ou adaptateur approuvé, animation image, mesurer clip 5s puis plus long si compatible ; vérifier licence/runtimes. |
+| SP-04 | — | Annulé : FramePack écarté pour sa licence ([ADR 0002](adr/0002-moteurs-et-licences.md)). |
 | SP-05 | P0 | MCP OAuth réel ChatGPT : discovery, DCR ou client documenté, PKCE S256, consentement vers application, tool list, submit_job mock, GET puis révocation/refresh ; tester disponibilité sur compte utilisateur. |
 | SP-06 | P0 | Même test Claude ; CLI Codex/Claude en complément si possible, clés et OAuth selon client. |
 | SP-07 | P1 | Kokoro TTS français, plusieurs voix, test répétabilité, temps, montants et pourcentages, licence exact model/voice. |
@@ -37,7 +37,6 @@ Vérifier exigences exactes clients et version SDK, DCR/CIMD, metadata, PKCE, to
 - https://docs.comfy.org/
 - https://github.com/Wan-Video/Wan2.2
 - https://github.com/Lightricks/LTX-Video
-- https://github.com/lllyasviel/FramePack
 - https://github.com/hexgrad/kokoro
 - https://github.com/resemble-ai/chatterbox
 - https://github.com/openai/whisper

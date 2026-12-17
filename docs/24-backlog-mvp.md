@@ -1,6 +1,6 @@
 # Backlog MVP
 
-65 tickets, dont 14 prototypes. Importables via backlog/tickets.json et tickets.csv. Les IDs sont locaux, pas des issues GitHub créées. Priorités P0 socle/risques bloquants, P1 périmètre MVP. RH-01 à RH-05, RH-07 à RH-14, RH-16, RH-18, RH-19 et SP-11 sont terminés ; les autres tickets restent à faire.
+65 tickets, dont 14 prototypes. Importables via backlog/tickets.json et tickets.csv. Les IDs sont locaux, pas des issues GitHub créées. Priorités P0 socle/risques bloquants, P1 périmètre MVP. RH-01 à RH-05, RH-07 à RH-14, RH-16, RH-18, RH-19, SP-11 et SP-12 sont terminés ; les autres tickets restent à faire.
 
 ## Ordre suggéré
 1. Spikes P0 + socle en parallèle logique ; documenter les décisions avant dépendances irréversibles.
@@ -14,7 +14,7 @@
 | SP-01 | E00 Phase 0 | Exécution Windows en session verrouillée | P0 | — | AC-02, AC-09 |
 | SP-02 | E00 Phase 0 | Benchmark Wan 2.2 TI2V 5B 8 Go | P0 | — | AC-17 |
 | SP-03 | E00 Phase 0 | Benchmark LTX-Video 2B 8 Go | P0 | — | AC-17 |
-| SP-04 | E00 Phase 0 | Benchmark FramePack 8 Go | P0 | — | AC-17 |
+| SP-04 | E00 Phase 0 | Benchmark FramePack 8 Go (annulé, ADR 0002) | P0 | — | AC-17 |
 | SP-05 | E00 Phase 0 | Prototype OAuth MCP ChatGPT | P0 | — | AC-16 |
 | SP-06 | E00 Phase 0 | Prototype OAuth MCP Claude | P0 | — | AC-16 |
 | SP-07 | E00 Phase 0 | Évaluer Kokoro en français | P1 | — | AC-18 |
@@ -50,7 +50,7 @@
 | RH-23 | E06 Catalogue | Provider mock test-only | P0 | RH-19, RH-21 | AC-07, AC-10, AC-11 |
 | RH-24 | E07 Providers | ComfyUI adaptateur et image workflows | P0 | RH-22, SP-12 | AC-05, AC-06, AC-17 |
 | RH-25 | E07 Providers | Wan TI2V workflows vidéo | P0 | RH-24, SP-02 | AC-17 |
-| RH-26 | E07 Providers | LTX-Video et FramePack | P1 | RH-24, SP-03, SP-04 | AC-17 |
+| RH-26 | E07 Providers | LTX-Video | P1 | RH-24, SP-03 | AC-17 |
 | RH-27 | E07 Providers | Interpolation et transformations d'image/vidéo | P1 | RH-24 | AC-17, AC-19 |
 | RH-28 | E07 Providers | Profils de voix et Kokoro | P0 | RH-22, RH-13, SP-07 | AC-18 |
 | RH-29 | E07 Providers | Chatterbox synthèse/clonage autorisé | P1 | RH-28, SP-08 | AC-18 |

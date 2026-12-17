@@ -13,7 +13,6 @@ Identifiant, provider(s), version exacte, origine URL approuvée, liste des fich
 | Image | FLUX Schnell quantifié | Quantification et dépendances à vérifier |
 | Vidéo | Wan 2.2 TI2V 5B | Offloading et RAM, 480p/720p à mesurer |
 | Vidéo | LTX-Video 2B | Workflow et variante exacte à tester |
-| Vidéo | FramePack | Intégration ComfyUI/custom nodes et licence à vérifier |
 | Upscale/interpolation | Real-ESRGAN / RIFE | Qualité, versions, compatibilité à mesurer |
 | Voix | Kokoro, Chatterbox Multilingual et voix autorisées | Français et licence poids/voix |
 | Transcription | Whisper (variante à sélectionner) | Qualité française, VRAM et horodatage |

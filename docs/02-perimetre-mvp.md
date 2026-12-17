@@ -9,7 +9,7 @@
 | Catalogue | Opérations versionnées et prédéfinies, import workflow ComfyUI API administrateur, manifestes extensibles |
 | Providers | ComfyUI, Kokoro, Chatterbox, Whisper, FFmpeg, Remotion, ElevenLabs optionnel |
 | Modèles | Préinstallation centralisée, intégrité, provenance, dépendances, tests compatibilité et licences |
-| Vidéo IA | Wan 2.2 TI2V 5B, LTX-Video 2B, FramePack : candidats initiaux à valider |
+| Vidéo IA | Wan 2.2 TI2V 5B, LTX-Video 2B 0.9.8 : candidats à valider |
 | Voix | Profils vocaux, synthèse française, clonage autorisé, alternative payante facultative |
 | Remotion | JSON déclaratif versionné, preview/standard/HQ, cache, benchmark, NVENC si disponible |
 | Assets | Stockage permanent, import, métadonnées, preview, download, réutilisation, suppression contrôlée |
