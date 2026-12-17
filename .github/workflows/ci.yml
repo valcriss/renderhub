@@ -1,0 +1,65 @@
+# Hosted runners only: no GPU and no personal machine. Nothing is published.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server, contracts and containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.13.0
+      - run: npm ci
+      - run: npm exec -w @renderhub/server -- prisma generate
+      - run: npm run check
+      - run: npm audit --audit-level=high
+      - run: npm run test:db
+      # Builds the container image, then drives it with a simulated worker.
+      - run: npm run test:compose-e2e
+
+  agent:
+    name: Windows agent and MSI
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.13.0
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - run: npm run check:agent
+      - name: Python environment test
+        shell: pwsh
+        run: |
+          $env:RENDERHUB_TEST_PYTHON = python -c "import sys; print(sys.executable)"
+          cargo test --locked -- --ignored
+      - run: node scripts/audit-crate-licenses.mjs
+      - name: Known vulnerabilities of the crates
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit
+      - name: Build and try the MSI
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          $msi = ./scripts/build-msi.ps1 | Select-Object -Last 1
+          ./scripts/test-msi.ps1 -Msi $msi

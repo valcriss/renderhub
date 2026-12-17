@@ -1,0 +1,24 @@
+<!--
+  Unsigned development package, built by WiX 5 (scripts/build-msi.ps1). Installs
+  for the current user only: no administrator right and no service. Signature,
+  notices and updates come with RH-45 and RH-51.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="RenderHub Agent" Manufacturer="RenderHub" Version="$(Version)"
+           UpgradeCode="6d0d9c0e-3f55-4e0b-9a3b-0c9c7f1f2a61" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A more recent RenderHub Agent is installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="RenderHub Agent" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Agent">
+      <Component Directory="INSTALLFOLDER"><File Source="$(Bin)\renderhub-agent.exe" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="$(Bin)\renderhub-agentw.exe" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="LICENSE" Name="LICENSE.txt" /></Component>
+    </Feature>
+  </Package>
+</Wix>
