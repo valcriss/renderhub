@@ -1,6 +1,7 @@
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { createApiKey } from './api-keys.js';
+import { auditAdmin as audit } from './audit.js';
 import { problem } from './problem.js';
 
 const id = { type: 'string', format: 'uuid' } as const;
@@ -15,9 +16,6 @@ const prismaCode = (error: unknown) => (error as { code?: unknown }).code;
 
 /** Must be registered inside the administration scope, which authenticates every route. */
 export const adminApplications: FastifyPluginAsync<{ prisma: PrismaClient }> = async (app, { prisma }) => {
-  const audit = (tx: Prisma.TransactionClient, type: string, request: FastifyRequest, targetId: string) =>
-    tx.auditEvent.create({ data: { type, targetId, adminId: request.admin!.adminId, ip: request.ip.slice(0, 64) } });
-
   app.get('/applications', async () => ({ items: await prisma.application.findMany({ orderBy: { createdAt: 'asc' } }) }));
 
   app.post<{ Body: { name: string } }>('/applications', {

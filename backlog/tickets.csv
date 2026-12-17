@@ -19,7 +19,7 @@ RH-03,E01 Socle,Modèle de données et outbox,P0,RH-02,AC-07;AC-08;AC-10,"Migrat
 RH-04,E02 Auth,"Admin unique, sessions et protection brute force",P0,RH-02,AC-01;AC-23,"Login/logout, hash, cookies et CSRF, audit, credentials sans secret log.",done
 RH-05,E02 Auth,"Applications, clés API, isolation",P0,RH-03;RH-04,AC-13;AC-15,"Créer/révoquer clé, guard propriété par app testée, pas de fuite IDOR.",done
 RH-06,E02 Auth,OAuth intégré et consentement,P0,RH-05;SP-05;SP-06,AC-15;AC-16,"Metadata, PKCE, DCR/client compatible, audience/scopes, refresh/révocation, lien app.",todo
-RH-07,E03 Jobs,Catalogue d'opérations et validation contrat,P0,RH-03;RH-05,AC-06,"Versions immuables, défaut explicite, inputs et params validés ; API découverte.",todo
+RH-07,E03 Jobs,Catalogue d'opérations et validation contrat,P0,RH-03;RH-05,AC-06,"Versions immuables, défaut explicite, inputs et params validés ; API découverte.",done
 RH-08,E03 Jobs,Soumission asynchrone/idempotence,P0,RH-07,AC-07,"202 + ID durable même offline, transaction outbox, replay identique, conflit 409.",todo
 RH-09,E03 Jobs,Reservation atomique FIFO et occupation,P0,RH-08,AC-08,"Une tâche par worker, ordre strict, block reason, doubles claims refusés.",todo
 RH-10,E03 Jobs,"Machine d'états, annulation, retry",P0,RH-09,AC-11,"Transitions autorisées, erreurs typées, retry automatique borné et manuel nouveau ID.",todo

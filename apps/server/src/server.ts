@@ -3,6 +3,8 @@ import { Redis } from 'ioredis';
 import { S3Client } from '@aws-sdk/client-s3';
 import { adminAuth } from './admin-auth.js';
 import { createApp } from './app.js';
+import { clientApi } from './client-api.js';
+import { clientOperations } from './client-operations.js';
 import { checkBucket, ensureBucket } from './storage.js';
 import { redisThrottle } from './throttle.js';
 
@@ -36,6 +38,12 @@ await app.register(adminAuth, {
   prisma,
   throttle: redisThrottle(redis),
   secureCookie: process.env.COOKIE_SECURE !== 'false',
+});
+
+await app.register(clientApi, {
+  prefix: '/api/v1',
+  prisma,
+  routes: async (scope) => { await scope.register(clientOperations, { prisma }); },
 });
 
 async function shutdown() {

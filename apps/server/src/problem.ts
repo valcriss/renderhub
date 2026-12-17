@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
-export function problem(request: FastifyRequest, reply: FastifyReply, status: number, code: string, title: string) {
-  return reply.code(status).type('application/problem+json').send({ status, code, title, requestId: request.id });
+export function problem(request: FastifyRequest, reply: FastifyReply, status: number, code: string, title: string, fieldErrors?: { path: string; message: string }[]) {
+  return reply.code(status).type('application/problem+json').send({ status, code, title, requestId: request.id, ...(fieldErrors && { fieldErrors }) });
 }
 
 export function problemErrorHandler(error: { statusCode?: number }, request: FastifyRequest, reply: FastifyReply) {

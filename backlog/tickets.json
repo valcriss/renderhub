@@ -282,7 +282,7 @@
       "AC-06"
     ],
     "acceptance": "Versions immuables, défaut explicite, inputs et params validés ; API découverte.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-08",

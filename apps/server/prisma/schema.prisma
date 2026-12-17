@@ -279,7 +279,7 @@ model AuditEvent {
   type       String   @db.VarChar(64)
   adminId    Int?     @map("admin_id")
   ip         String?  @db.VarChar(64)
-  targetId   String?  @map("target_id") @db.Uuid
+  targetId   String?  @map("target_id") @db.VarChar(200)
   occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
 
   admin AdminAccount? @relation(fields: [adminId], references: [id], onDelete: SetNull)

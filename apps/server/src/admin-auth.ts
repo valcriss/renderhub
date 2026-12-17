@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { adminApplications } from './admin-applications.js';
+import { adminOperations } from './admin-operations.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { problem, problemErrorHandler } from './problem.js';
 import type { Throttle } from './throttle.js';
@@ -133,4 +134,5 @@ export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { pri
 
   // Registered here so that the session and CSRF hook above applies.
   await app.register(adminApplications, { prisma });
+  await app.register(adminOperations, { prisma });
 };

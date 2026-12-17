@@ -1,0 +1,184 @@
+// Pure validation of operation manifests and job requests. No database, no local import.
+import { readFileSync } from 'node:fs';
+import { Ajv2020, type ErrorObject } from 'ajv/dist/2020.js';
+
+export type FieldError = { path: string; message: string };
+export type OperationInput = { name: string; mimeTypes: string[]; required: boolean; multiple?: boolean };
+export type OperationDefinition = {
+  id: string;
+  providerId: string;
+  version: string;
+  displayName: string;
+  description?: string;
+  parameterSchema: Record<string, unknown>;
+  inputs: OperationInput[];
+  outputs: OperationInput[];
+  dependencies: { modelId: string; version: string }[];
+  requirements: Record<string, unknown>;
+  timeoutSeconds: number;
+  mapping?: { parameter: string; nodeId: string; input: string }[];
+  workflowAssetId?: string;
+};
+export type JobRequest = {
+  operationId: string;
+  version?: string;
+  externalId?: string;
+  parameters: Record<string, unknown>;
+  inputs?: Record<string, string | string[]>;
+};
+
+const contract = (name: string) =>
+  JSON.parse(readFileSync(new URL(`../../../contracts/${name}.schema.json`, import.meta.url), 'utf8')) as object;
+const contracts = new Ajv2020({ strict: false, allErrors: true });
+const operationContract = contracts.compile(contract('operation'));
+const jobContract = contracts.compile(contract('job-submit'));
+
+const fieldErrors = (errors: ErrorObject[] | null | undefined, base = ''): FieldError[] =>
+  (errors ?? []).map(({ instancePath, message, params }) => {
+    // The offending key is the useful part of an additionalProperties error.
+    const extra = (params as { additionalProperty?: string }).additionalProperty;
+    return { path: `${base}${instancePath}${extra ? `/${extra}` : ''}`, message: message ?? 'is invalid' };
+  });
+
+// Administrator schemas are limited to these keywords: no $ref, no composition,
+// nothing that opens an object to undeclared keys.
+const COMMON = ['type', 'title', 'description', 'default', 'enum', 'const'];
+const KEYWORDS: Record<string, string[]> = {
+  object: ['properties', 'required', 'additionalProperties'],
+  array: ['items', 'minItems', 'maxItems', 'uniqueItems'],
+  string: ['minLength', 'maxLength', 'pattern'],
+  number: ['minimum', 'maximum', 'multipleOf'],
+  integer: ['minimum', 'maximum', 'multipleOf'],
+  boolean: [],
+};
+const PROPERTY_NAME = /^[A-Za-z0-9._:-]{1,128}$/;
+const RESERVED = new Set(['__proto__', 'constructor', 'prototype']);
+const MAX_DEPTH = 8;
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const parameterValidator = (schema: object) =>
+  // A new instance each time: Ajv caches compiled schemas by object identity.
+  new Ajv2020({ strict: true, useDefaults: true, allErrors: true, validateSchema: false }).compile(schema);
+
+function checkNode(node: unknown, path: string, depth: number, property: boolean, errors: FieldError[]) {
+  const fail = (message: string, at = path) => errors.push({ path: at, message });
+  if (!isObject(node)) return void fail('must be a schema object');
+  if (depth > MAX_DEPTH) return void fail(`must not nest more than ${MAX_DEPTH} levels`);
+  const type = node.type;
+  const allowed = typeof type === 'string' && Object.hasOwn(KEYWORDS, type) ? KEYWORDS[type] : undefined;
+  if (!allowed) return void fail('must declare a single supported type', `${path}/type`);
+  for (const key of Object.keys(node)) {
+    if (!COMMON.includes(key) && !allowed.includes(key)) fail('keyword is not allowed', `${path}/${key}`);
+  }
+  if ('default' in node && !property) fail('is only allowed on a property', `${path}/default`);
+  const closed = 'enum' in node || 'const' in node;
+  if ((type === 'number' || type === 'integer') && !closed
+      && (typeof node.minimum !== 'number' || typeof node.maximum !== 'number')) {
+    fail('must declare minimum and maximum');
+  }
+  if (type === 'string' && !closed && typeof node.maxLength !== 'number') fail('must declare maxLength');
+  if (type === 'array') {
+    if (typeof node.maxItems !== 'number') fail('must declare maxItems');
+    checkNode(node.items, `${path}/items`, depth + 1, false, errors);
+  }
+  if (type === 'object') {
+    if (node.additionalProperties !== false) fail('must be false', `${path}/additionalProperties`);
+    const properties = node.properties ?? {};
+    if (!isObject(properties)) return void fail('must be an object', `${path}/properties`);
+    for (const [name, child] of Object.entries(properties)) {
+      if (!PROPERTY_NAME.test(name) || RESERVED.has(name)) fail('property name is not allowed', `${path}/properties/${name}`);
+      checkNode(child, `${path}/properties/${name}`, depth + 1, true, errors);
+    }
+    const required = node.required ?? [];
+    if (!Array.isArray(required) || required.some((name) => typeof name !== 'string' || !Object.hasOwn(properties, name))) {
+      fail('must list declared properties', `${path}/required`);
+    }
+  }
+}
+
+/** A default that the schema refuses would make every request that omits the value fail. */
+function checkDefaults(node: Record<string, unknown>, path: string, errors: FieldError[]) {
+  if ('default' in node) {
+    const { default: value, ...schema } = node;
+    if (!parameterValidator(schema)(structuredClone(value))) errors.push({ path: `${path}/default`, message: 'does not satisfy its own schema' });
+  }
+  for (const [name, child] of Object.entries((node.properties ?? {}) as Record<string, Record<string, unknown>>)) {
+    checkDefaults(child, `${path}/properties/${name}`, errors);
+  }
+  if (isObject(node.items)) checkDefaults(node.items, `${path}/items`, errors);
+}
+
+function checkParameterSchema(schema: Record<string, unknown>): FieldError[] {
+  const errors: FieldError[] = [];
+  const base = '/parameterSchema';
+  if (schema.type !== 'object') return [{ path: `${base}/type`, message: 'must be object' }];
+  checkNode(schema, base, 0, false, errors);
+  if (errors.length > 0) return errors;
+  try {
+    parameterValidator(schema);
+    checkDefaults(schema, base, errors);
+  } catch (error) {
+    errors.push({ path: base, message: (error as Error).message });
+  }
+  return errors;
+}
+
+const duplicates = (values: string[]) => new Set(values).size !== values.length;
+
+/** Structure and safety of a manifest. It does not prove that the operation runs. */
+export function checkDefinition(manifest: unknown): FieldError[] {
+  if (!operationContract(manifest)) return fieldErrors(operationContract.errors);
+  const definition = manifest as OperationDefinition;
+  const errors: FieldError[] = [];
+  const fail = (path: string, message: string) => errors.push({ path, message });
+  if (!definition.id.startsWith(`${definition.providerId}.`)) fail('/id', 'must start with the provider id and a dot');
+  if (definition.version.length > 64) fail('/version', 'must not exceed 64 characters');
+  for (const kind of ['inputs', 'outputs'] as const) {
+    if (duplicates(definition[kind].map((entry) => entry.name))) fail(`/${kind}`, 'names must be unique');
+    if (definition[kind].some((entry) => entry.mimeTypes.some((type) => !/^[a-z]+\/[a-z0-9.+-]+$/.test(type)))) {
+      fail(`/${kind}`, 'MIME types must be exact, without wildcard or parameter');
+    }
+  }
+  errors.push(...checkParameterSchema(definition.parameterSchema));
+  const properties = definition.parameterSchema.properties;
+  const declared = new Set([...Object.keys(isObject(properties) ? properties : {}), ...definition.inputs.map((input) => input.name)]);
+  const mapping = definition.mapping ?? [];
+  if (mapping.some((entry) => !declared.has(entry.parameter))) fail('/mapping', 'must only map declared parameters and inputs');
+  if (duplicates(mapping.map((entry) => JSON.stringify([entry.nodeId, entry.input])))) fail('/mapping', 'must not write a node input twice');
+  return errors;
+}
+
+export function checkJobRequest(body: unknown): FieldError[] {
+  return jobContract(body) ? [] : fieldErrors(jobContract.errors);
+}
+
+/** Validates without coercion or removal, and returns a copy with the defaults applied. */
+export function resolveParameters(schema: Record<string, unknown>, parameters: Record<string, unknown>) {
+  const validate = parameterValidator(schema);
+  const values = structuredClone(parameters);
+  return { values, errors: validate(values) ? [] : fieldErrors(validate.errors, '/parameters') };
+}
+
+export function resolveInputs(declared: OperationInput[], given: Record<string, string | string[]>) {
+  const errors: FieldError[] = [];
+  const links: { name: string; position: number; assetId: string; mimeTypes: string[] }[] = [];
+  for (const name of Object.keys(given)) {
+    if (!declared.some((input) => input.name === name)) errors.push({ path: `/inputs/${name}`, message: 'is not an input of this operation' });
+  }
+  for (const { name, required, multiple, mimeTypes } of declared) {
+    const value = Object.hasOwn(given, name) ? given[name] : undefined;
+    const path = `/inputs/${name}`;
+    if (value === undefined) {
+      if (required) errors.push({ path, message: 'is required' });
+    } else if (Array.isArray(value) && !multiple) {
+      errors.push({ path, message: 'accepts a single asset' });
+    } else {
+      const ids = Array.isArray(value) ? value : [value];
+      if (ids.length > 100) errors.push({ path, message: 'accepts at most 100 assets' });
+      else links.push(...ids.map((assetId, position) => ({ name, position, assetId, mimeTypes })));
+    }
+  }
+  return { links, errors };
+}

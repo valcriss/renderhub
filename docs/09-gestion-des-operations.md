@@ -13,5 +13,7 @@ Draft -> contrôle structurel -> tests -> published -> deprecated/disabled. Dés
 - Outputs typés et nommés. Le serveur refuse publication si un output requis manque.
 - Les profils de ressources sont des conditions d'admission, pas des limites de sandbox.
 
+Mots-clés acceptés et règles appliquées : voir [RH-07](36-rh-07-validation.md).
+
 ## Découverte
 GET /api/v1/operations et GET /api/v1/operations/{id}?version=... exposent description, contrat, assets attendus, versions, état de compatibilité global et raisons. Le Playground génère champs de texte, numériques, enum, booléens, asset picker et éditeur JSON pour les objets complexes depuis le même contrat. Contrats et exemple d'opération dans contracts/ et examples/.
