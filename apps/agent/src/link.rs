@@ -1,0 +1,375 @@
+//! The outbound link with the server: enrollment, synchronisation and the persistent
+//! connection. The agent never listens on a port.
+use crate::data::DataDir;
+use crate::store::Store;
+use crate::{VERSION, credential, log};
+use futures_util::{SinkExt, StreamExt};
+use reqwest::{Client, StatusCode, Url};
+use serde_json::{Value, json};
+use std::error::Error;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::time::{Instant, sleep, timeout};
+use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+use tokio_tungstenite::tungstenite::{Message, protocol::frame::coding::CloseCode};
+
+const HEARTBEAT: Duration = Duration::from_secs(15);
+const RESYNC: Duration = Duration::from_secs(60);
+const SILENT: Duration = Duration::from_secs(45);
+const TIMEOUT: Duration = Duration::from_secs(30);
+
+type Failure = Box<dyn Error + Send + Sync>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum State {
+    NotEnrolled,
+    Connecting,
+    Online,
+    Offline,
+    Refused,
+    VersionMismatch,
+}
+
+impl State {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::NotEnrolled => "not_enrolled",
+            Self::Connecting => "connecting",
+            Self::Online => "online",
+            Self::Offline => "offline",
+            Self::Refused => "refused",
+            Self::VersionMismatch => "version_mismatch",
+        }
+    }
+
+    /// Shown in the tray menu.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::NotEnrolled => "Non enrôlé",
+            Self::Connecting => "Connexion…",
+            Self::Online => "Connecté",
+            Self::Offline => "Hors ligne",
+            Self::Refused => "Identifiant refusé",
+            Self::VersionMismatch => "Version à mettre à jour",
+        }
+    }
+}
+
+/// What the tray reads, also kept in the database for `status`.
+#[derive(Clone)]
+pub struct Shared(Arc<Mutex<State>>);
+
+impl Default for Shared {
+    fn default() -> Self {
+        Self(Arc::new(Mutex::new(State::NotEnrolled)))
+    }
+}
+
+impl Shared {
+    pub fn get(&self) -> State {
+        *self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn set(&self, data: &DataDir, store: &Store, state: State) {
+        let mut current = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if *current != state {
+            log::write(&data.logs(), &format!("link {}", state.code()));
+            *current = state;
+        }
+        // A locked database only delays what `status` shows.
+        let _ = store.set("link", state.code());
+    }
+}
+
+/// HTTPS only: plain HTTP is accepted for a server on this computer, for development.
+pub fn server_url(input: &str) -> Result<Url, &'static str> {
+    let url = Url::parse(input.trim()).map_err(|_| "this is not a URL")?;
+    let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
+    if url.scheme() != "https" && !(url.scheme() == "http" && local) {
+        return Err("the server URL must use https");
+    }
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return Err("the server URL must not carry credentials, a query or a fragment");
+    }
+    Ok(url)
+}
+
+fn endpoint(server: &Url, path: &str) -> String {
+    format!("{}{path}", server.as_str().trim_end_matches('/'))
+}
+
+fn client() -> Result<Client, reqwest::Error> {
+    // A redirection is never followed: it could carry the token or the credential elsewhere.
+    Client::builder()
+        .timeout(TIMEOUT)
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+}
+
+fn credential_path(data: &DataDir) -> std::path::PathBuf {
+    data.root().join("config").join("credential.bin")
+}
+
+/// Exchanges a single-use token for the credential of this installation.
+pub async fn enroll(data: &DataDir, server: &Url, token: &str) -> Result<String, Failure> {
+    let store = Store::open(&data.database())?;
+    let answer = client()?
+        .post(endpoint(server, "/api/v1/worker/enroll"))
+        .json(&json!({
+            "enrollmentToken": token,
+            "version": VERSION,
+            "installationId": store.installation_id()?,
+            "os": crate::system::description(),
+            "inventory": crate::system::inventory(),
+        }))
+        .send()
+        .await?;
+    match answer.status() {
+        StatusCode::CREATED => {}
+        StatusCode::UNAUTHORIZED => return Err("the token is unknown, used or expired".into()),
+        status => return Err(format!("the server answered {status}").into()),
+    }
+    let body: Value = answer.json().await?;
+    let (Some(worker), Some(secret)) = (body["workerId"].as_str(), body["credential"].as_str())
+    else {
+        return Err("unexpected answer of the server".into());
+    };
+    store.set("server_url", server.as_str())?;
+    store.set("worker_id", worker)?;
+    credential::save(&credential_path(data), secret)?;
+    log::write(&data.logs(), &format!("enrolled as worker {worker}"));
+    Ok(worker.to_owned())
+}
+
+#[derive(Debug)]
+struct Refused;
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("the server refused the credential")
+    }
+}
+
+impl Error for Refused {}
+
+struct Session<'a> {
+    data: &'a DataDir,
+    store: &'a Store,
+    shared: &'a Shared,
+    client: Client,
+    server: Url,
+    secret: String,
+}
+
+impl Session<'_> {
+    /// Says what this agent is, and receives what is wanted of it.
+    async fn sync(&self) -> Result<State, Failure> {
+        let answer = self
+            .client
+            .post(endpoint(&self.server, "/api/v1/worker/sync"))
+            .bearer_auth(&self.secret)
+            .json(&json!({
+                "version": VERSION,
+                // Nothing applies a configuration yet.
+                "appliedRevision": 0,
+                "inventory": crate::system::inventory(),
+                "localAttempt": null,
+            }))
+            .send()
+            .await?;
+        if answer.status() == StatusCode::UNAUTHORIZED {
+            return Err(Refused.into());
+        }
+        let body: Value = answer.error_for_status()?.json().await?;
+        if let Some(revision) = body["desiredRevision"].as_u64() {
+            self.store.set("desired_revision", &revision.to_string())?;
+        }
+        let state = if body["requiredVersion"].as_str() == Some(VERSION) {
+            State::Online
+        } else {
+            State::VersionMismatch
+        };
+        Ok(state)
+    }
+
+    /// Returns only with the reason why the connection ended.
+    async fn run(&self) -> Result<(), Failure> {
+        let state = self.sync().await?;
+        let mut url = endpoint(&self.server, "/ws/workers");
+        url.replace_range(..4, "ws");
+        let mut request = url.into_client_request()?;
+        let mut authorization: tokio_tungstenite::tungstenite::http::HeaderValue =
+            format!("Bearer {}", self.secret).parse()?;
+        authorization.set_sensitive(true);
+        request.headers_mut().insert("authorization", authorization);
+        let (mut socket, _) = timeout(TIMEOUT, tokio_tungstenite::connect_async(request)).await??;
+        self.shared.set(self.data, self.store, state);
+
+        let mut heartbeat = tokio::time::interval(HEARTBEAT);
+        let mut resync = tokio::time::interval_at(Instant::now() + RESYNC, RESYNC);
+        let mut heard = Instant::now();
+        loop {
+            tokio::select! {
+                _ = heartbeat.tick() => {
+                    if heard.elapsed() > SILENT {
+                        return Err("the server is silent".into());
+                    }
+                    let message = json!({
+                        "type": "worker.heartbeat",
+                        "eventId": uuid::Uuid::new_v4().to_string(),
+                        "timestamp": log::now(),
+                        "payload": { "version": VERSION, "appliedRevision": 0, "workerState": "degraded" },
+                    });
+                    socket.send(Message::text(message.to_string())).await?;
+                    socket.send(Message::Ping(Vec::new().into())).await?;
+                }
+                _ = resync.tick() => self.shared.set(self.data, self.store, self.sync().await?),
+                received = socket.next() => match received {
+                    None => return Err("connection closed".into()),
+                    Some(Err(error)) => return Err(error.into()),
+                    Some(Ok(Message::Close(frame))) => {
+                        return Err(match frame {
+                            Some(frame) if frame.code == CloseCode::from(4401) => Refused.into(),
+                            _ => "connection closed by the server".into(),
+                        });
+                    }
+                    Some(Ok(message)) => {
+                        heard = Instant::now();
+                        let Message::Text(text) = message else { continue };
+                        let kind = serde_json::from_str::<Value>(&text)
+                            .ok()
+                            .and_then(|value| value["type"].as_str().map(str::to_owned));
+                        // Other hints concern the execution of jobs, which comes with RH-19.
+                        if matches!(kind.as_deref(), Some("config.changed" | "worker.sync_required")) {
+                            self.shared.set(self.data, self.store, self.sync().await?);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Exponential, from 1 s to 1 min, spread by up to 20 % either way.
+fn backoff(failures: u32) -> Duration {
+    let base = Duration::from_secs(1 << failures.min(6)).min(Duration::from_secs(60));
+    let random = u32::from(uuid::Uuid::new_v4().as_bytes()[0]);
+    base * (80 + random * 40 / 255) / 100
+}
+
+fn changed_at(path: &std::path::Path) -> Option<std::time::SystemTime> {
+    std::fs::metadata(path)
+        .and_then(|file| file.modified())
+        .ok()
+}
+
+/// Keeps the link up for as long as the agent runs.
+pub async fn maintain(data: &DataDir, shared: &Shared) -> Result<(), Failure> {
+    let store = Store::open(&data.database())?;
+    let client = client()?;
+    let path = credential_path(data);
+    let mut failures = 0;
+    loop {
+        // Read again each time: an enrollment can happen while the agent runs.
+        let used = changed_at(&path);
+        let secret = credential::load(&path).inspect_err(|error| {
+            log::write(&data.logs(), &format!("unreadable credential: {error}"));
+        });
+        let server = store
+            .get("server_url")?
+            .and_then(|url| server_url(&url).ok());
+        let (Ok(Some(secret)), Some(server)) = (secret, server) else {
+            shared.set(data, &store, State::NotEnrolled);
+            sleep(Duration::from_secs(5)).await;
+            continue;
+        };
+        if shared.get() != State::Offline {
+            shared.set(data, &store, State::Connecting);
+        }
+        let session = Session {
+            data,
+            store: &store,
+            shared,
+            client: client.clone(),
+            server,
+            secret,
+        };
+        let started = Instant::now();
+        let Err(error) = session.run().await else {
+            continue;
+        };
+        if error.is::<Refused>() {
+            shared.set(data, &store, State::Refused);
+            // Only a new enrollment helps; the long delay covers a server restored meanwhile.
+            for _ in 0..60 {
+                sleep(Duration::from_secs(5)).await;
+                if changed_at(&path) != used {
+                    break;
+                }
+            }
+            continue;
+        }
+        if shared.get() != State::Offline {
+            log::write(&data.logs(), &format!("link lost: {error}"));
+        }
+        shared.set(data, &store, State::Offline);
+        if started.elapsed() > RESYNC {
+            failures = 0;
+        }
+        sleep(backoff(failures)).await;
+        failures += 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_https_leaves_this_computer() {
+        for accepted in [
+            "https://renderhub.example",
+            "https://renderhub.example:8443/hub/",
+            "http://127.0.0.1:13000",
+            "http://localhost",
+            "http://[::1]:3000",
+        ] {
+            assert!(server_url(accepted).is_ok(), "{accepted}");
+        }
+        for refused in [
+            "http://renderhub.example",
+            "http://127.0.0.1.example",
+            "ftp://renderhub.example",
+            "https://user:pass@renderhub.example",
+            "https://renderhub.example/?token=x",
+            "renderhub.example",
+        ] {
+            assert!(server_url(refused).is_err(), "{refused}");
+        }
+        let server = server_url("https://renderhub.example/hub/").unwrap();
+        assert_eq!(
+            endpoint(&server, "/ws/workers"),
+            "https://renderhub.example/hub/ws/workers"
+        );
+    }
+
+    #[test]
+    fn reconnections_spread_out_and_stay_bounded() {
+        for failures in 0..20 {
+            let delay = backoff(failures);
+            let base = (1 << failures.min(6)).min(60);
+            assert!(delay >= Duration::from_secs(base) * 8 / 10);
+            assert!(delay <= Duration::from_secs(base) * 12 / 10);
+        }
+    }
+}

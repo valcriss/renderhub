@@ -6,7 +6,8 @@ use windows_sys::Win32::Foundation::{
     CloseHandle, HANDLE, HANDLE_FLAG_INHERIT, SetHandleInformation,
 };
 use windows_sys::Win32::System::Console::{
-    GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+    ENABLE_ECHO_INPUT, GetConsoleMode, GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE,
+    STD_OUTPUT_HANDLE, SetConsoleMode,
 };
 use windows_sys::Win32::System::Threading::{
     CreateEventW, EVENT_MODIFY_STATE, OpenEventW, SetEvent,
@@ -22,6 +23,33 @@ pub fn keep_standard_handles() {
     for which in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
         // SAFETY: a missing or invalid handle only makes the call fail.
         unsafe { SetHandleInformation(GetStdHandle(which), HANDLE_FLAG_INHERIT, 0) };
+    }
+}
+
+/// Restores the console when dropped.
+pub struct HiddenInput(Option<(HANDLE, u32)>);
+
+/// Stops the console from showing what is typed. Does nothing without a console.
+pub fn hide_input() -> HiddenInput {
+    let mut mode = 0;
+    // SAFETY: both calls only fail on a handle that is not a console.
+    unsafe {
+        let input = GetStdHandle(STD_INPUT_HANDLE);
+        if GetConsoleMode(input, &raw mut mode) == 0
+            || SetConsoleMode(input, mode & !ENABLE_ECHO_INPUT) == 0
+        {
+            return HiddenInput(None);
+        }
+        HiddenInput(Some((input, mode)))
+    }
+}
+
+impl Drop for HiddenInput {
+    fn drop(&mut self) {
+        if let Some((input, mode)) = self.0 {
+            // SAFETY: the handle and the mode come from the same console.
+            unsafe { SetConsoleMode(input, mode) };
+        }
     }
 }
 

@@ -1357,8 +1357,7 @@
                     "enum": [
                       "assigned",
                       "running",
-                      "uploading",
-                      "recovering"
+                      "uploading"
                     ]
                   },
                   "progress": {
@@ -1711,15 +1710,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobStatus"
-                }
-              }
-            }
+          "204": {
+            "description": "Attempt ended"
           },
           "default": {
             "description": "Error",
@@ -2034,6 +2026,18 @@
                               "null"
                             ],
                             "format": "date-time"
+                          },
+                          "desiredRevision": {
+                            "type": "integer"
+                          },
+                          "appliedRevision": {
+                            "type": "integer"
+                          },
+                          "inventory": {
+                            "type": [
+                              "object",
+                              "null"
+                            ]
                           }
                         }
                       }
@@ -3523,6 +3527,69 @@
         "responses": {
           "204": {
             "description": "Revoked"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/workers/{workerId}/config": {
+      "put": {
+        "operationId": "setWorkerConfig",
+        "summary": "Définir la configuration souhaitée",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "desiredRevision"
+                  ],
+                  "properties": {
+                    "desiredRevision": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",

@@ -5,6 +5,7 @@ const USAGE: &str = "usage: renderhub-agent [--data-dir <path>] <command>
   start                 start the agent in the background
   run [--no-tray]       run it in this console
   stop                  stop it
+  enroll <server URL>   link this computer; the token is asked for
   status                show its state
   autostart enable|disable|status   start with your Windows session
   version";
@@ -31,9 +32,10 @@ mod windows {
     use super::USAGE;
     use renderhub_agent::data::DataDir;
     use renderhub_agent::store::Store;
-    use renderhub_agent::{VERSION, autostart, background};
+    use renderhub_agent::{VERSION, autostart, background, link};
     use std::error::Error;
     use std::ffi::OsString;
+    use std::io::IsTerminal;
     use std::os::windows::process::CommandExt;
     use std::path::PathBuf;
     use std::process::{Command, ExitCode, Stdio};
@@ -70,6 +72,28 @@ mod windows {
         Err("the agent did not start, see its log".into())
     }
 
+    /// From the standard input, never from the arguments: those are visible to others.
+    fn read_token() -> Result<String, Box<dyn Error>> {
+        let console = std::io::stdin().is_terminal();
+        if console {
+            eprint!("Enrollment token: ");
+        }
+        let echo = renderhub_agent::hide_input();
+        let mut token = String::new();
+        let read = std::io::stdin().read_line(&mut token);
+        drop(echo);
+        if console {
+            eprintln!();
+        }
+        read?;
+        // PowerShell can put a byte order mark before piped text.
+        let token = token.trim_start_matches('\u{feff}').trim();
+        if token.is_empty() {
+            return Err("no token given".into());
+        }
+        Ok(token.to_owned())
+    }
+
     pub fn execute(mut arguments: Vec<OsString>) -> Result<ExitCode, Box<dyn Error>> {
         let root = match arguments.iter().position(|value| value == "--data-dir") {
             Some(index) if index + 1 < arguments.len() => {
@@ -102,13 +126,34 @@ mod windows {
                 let stopped = background::stop(&DataDir::open(&root)?)?;
                 println!("{}", if stopped { "stopped" } else { "not running" });
             }
+            ["enroll", server] => {
+                let server = link::server_url(server)?;
+                let data = DataDir::open(&root)?;
+                let token = read_token()?;
+                let runtime = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()?;
+                let worker = runtime
+                    .block_on(link::enroll(&data, &server, &token))
+                    .map_err(|error| error.to_string())?;
+                println!("enrolled as worker {worker}");
+            }
             ["status"] => {
                 let data = DataDir::open(&root)?;
                 let store = Store::open(&data.database())?;
                 println!("version: {VERSION}");
                 println!("data: {}", data.root().display());
                 println!("installation: {}", store.installation_id()?);
-                println!("running: {}", if data.is_running()? { "yes" } else { "no" });
+                let running = data.is_running()?;
+                println!("running: {}", if running { "yes" } else { "no" });
+                if let Some(server) = store.get("server_url")? {
+                    println!("server: {server}");
+                    println!("worker: {}", store.get("worker_id")?.unwrap_or_default());
+                }
+                // Written by the running agent: stale once it has stopped.
+                if running && let Some(state) = store.get("link")? {
+                    println!("link: {state}");
+                }
             }
             ["autostart", "enable"] => {
                 let data = DataDir::open(&root)?;

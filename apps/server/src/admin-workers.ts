@@ -15,6 +15,7 @@ export const adminWorkers: FastifyPluginAsync<{ prisma: PrismaClient }> = async 
       orderBy: { createdAt: 'asc' },
       select: {
         id: true, kind: true, label: true, version: true, os: true, ready: true, lastSeenAt: true, createdAt: true,
+        desiredRevision: true, appliedRevision: true, inventory: true,
         credentials: { where: { revokedAt: null }, select: { createdAt: true } },
       },
     });
@@ -47,6 +48,22 @@ export const adminWorkers: FastifyPluginAsync<{ prisma: PrismaClient }> = async 
     const enrollment = await createEnrollment(prisma, workerId, ttlSeconds,
       (tx) => auditAdmin(tx, 'worker.enrollment_created', request, workerId));
     return enrollment ? reply.code(201).send(enrollment) : notFound(request, reply);
+  });
+
+  // What the configuration contains belongs to the catalogue of RH-21 and RH-22.
+  app.put<{ Params: { workerId: string }; Body: Record<string, unknown> }>('/workers/:workerId/config', {
+    bodyLimit: 65_536, schema: { params, body: { type: 'object' } },
+  }, async (request, reply) => {
+    const { workerId } = request.params;
+    const desiredRevision = await prisma.$transaction(async (tx) => {
+      const changed = await tx.worker.updateMany({
+        where: { id: workerId }, data: { desiredConfig: request.body as object, desiredRevision: { increment: 1 } },
+      });
+      if (changed.count === 0) return null;
+      await auditAdmin(tx, 'worker.config_changed', request, workerId);
+      return (await tx.worker.findUniqueOrThrow({ where: { id: workerId } })).desiredRevision;
+    });
+    return desiredRevision === null ? notFound(request, reply) : { desiredRevision };
   });
 
   app.delete<{ Params: { workerId: string } }>('/workers/:workerId/credential', {

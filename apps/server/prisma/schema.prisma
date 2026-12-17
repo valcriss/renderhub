@@ -97,6 +97,11 @@ model Worker {
   // Declared by the agent when it enrolls.
   installationId  String?  @map("installation_id") @db.VarChar(128)
   os              String?  @db.VarChar(128)
+  // What the administrator wants, and what the agent says it applied and has.
+  desiredRevision Int      @default(0) @map("desired_revision")
+  desiredConfig   Json     @default("{}") @map("desired_config")
+  appliedRevision Int      @default(0) @map("applied_revision")
+  inventory       Json?
 
   attempts    Attempt[]
   enrollments EnrollmentToken[]

@@ -3,7 +3,7 @@
 ## Séquence
 1. POST /worker/enroll avec jeton temporaire, inventaire et version ; réponse credential distinct.
 2. POST /worker/sync avec version, appliedRevision, inventory et localAttempt. Retour desiredConfig, activeAttempt, requiredVersion.
-3. Connexion WSS /ws/workers, Authorization worker credential ; rejet révoqué. Heartbeat et notifications worker-event.schema.json.
+3. Connexion WSS /ws/workers, Authorization worker credential ; rejet révoqué. Heartbeat et notifications worker-event.schema.json. Fermetures : 4000 remplacée, 4400 message illisible, 4401 révoquée, 4429 trop de messages (120 par 15 s) ; 64 Kio par message. Voir [RH-18](../docs/46-rh-18-validation.md).
 4. Si ready et notification job.available (ou resync périodique), POST /worker/claim. 204 si aucune tâche. Retour jobId, attemptId, leaseToken, leaseUntil, job résolu.
 5. Récupérer inputs de la tentative via liens signés fournis par résolution serveur (endpoint d'accès/renouvellement à finaliser avec S3). Préparer workspace durable.
 6. POST /worker/attempts/{id}/renew avec preuve bail + phase ; WSS job.progress indicatif, renouvellement REST durable.

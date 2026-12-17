@@ -7,7 +7,7 @@ import type { Throttle } from './throttle.js';
 import { enrollWorker } from './worker-identity.js';
 
 declare module 'fastify' {
-  interface FastifyRequest { worker: { workerId: string } | null }
+  interface FastifyRequest { worker: { workerId: string } | null; workerCredential: string | null }
 }
 
 type Enrollment = { enrollmentToken: string; version: string; installationId: string; os: string; inventory?: object };
@@ -50,6 +50,7 @@ export type WorkerApiOptions = { prisma: PrismaClient; routes: FastifyPluginAsyn
 /** Scope of enrolled workers: every route in `routes` requires a valid worker credential. */
 export const workerApi: FastifyPluginAsync<WorkerApiOptions> = async (app, { prisma, routes }) => {
   app.decorateRequest('worker', null);
+  app.decorateRequest('workerCredential', null);
   app.setErrorHandler(problemErrorHandler);
   app.addHook('onRequest', async (request, reply) => {
     reply.header('cache-control', 'no-store');
@@ -61,6 +62,7 @@ export const workerApi: FastifyPluginAsync<WorkerApiOptions> = async (app, { pri
       return problem(request, reply, 401, 'unauthenticated', 'Authentication required');
     }
     request.worker = { workerId: found.workerId };
+    request.workerCredential = found.prefix;
   });
   await app.register(routes);
 };

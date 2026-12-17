@@ -1,13 +1,13 @@
 //! The running agent: one instance per data directory, an optional tray icon, a clean stop.
 use crate::data::DataDir;
+use crate::link::{self, Shared};
 use crate::store::Store;
 use crate::win::StopEvent;
 use crate::{VERSION, log};
 use std::error::Error;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
-use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
-use windows_sys::Win32::System::Threading::INFINITE;
+use windows_sys::Win32::Foundation::{WAIT_OBJECT_0, WAIT_TIMEOUT};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
     TranslateMessage,
@@ -21,6 +21,7 @@ pub enum Outcome {
 
 struct Tray {
     _icon: TrayIcon,
+    state: MenuItem,
     logs: MenuItem,
     quit: MenuItem,
 }
@@ -44,7 +45,7 @@ fn icon() -> Result<Icon, Box<dyn Error>> {
 
 fn tray() -> Result<Tray, Box<dyn Error>> {
     let title = MenuItem::new(format!("RenderHub Agent {VERSION}"), false, None);
-    let state = MenuItem::new("Non enrôlé", false, None);
+    let state = MenuItem::new(link::State::NotEnrolled.label(), false, None);
     let logs = MenuItem::new("Ouvrir les journaux", true, None);
     let quit = MenuItem::new("Quitter l'agent", true, None);
     let menu = Menu::with_items(&[
@@ -61,19 +62,35 @@ fn tray() -> Result<Tray, Box<dyn Error>> {
         .build()?;
     Ok(Tray {
         _icon: icon,
+        state,
         logs,
         quit,
     })
 }
 
 // The tray icon needs the message loop of the thread that created it.
-fn wait(stop: &StopEvent, tray: Option<&Tray>, data: &DataDir) -> std::io::Result<()> {
+fn wait(
+    stop: &StopEvent,
+    tray: Option<&Tray>,
+    data: &DataDir,
+    shared: &Shared,
+) -> std::io::Result<()> {
+    let mut shown = None;
     loop {
+        if let Some(tray) = tray
+            && shown != Some(shared.get())
+        {
+            shown = Some(shared.get());
+            tray.state.set_text(shared.get().label());
+        }
         // SAFETY: one valid handle is given, and the count matches.
         let woken =
-            unsafe { MsgWaitForMultipleObjects(1, &raw const stop.0, 0, INFINITE, QS_ALLINPUT) };
+            unsafe { MsgWaitForMultipleObjects(1, &raw const stop.0, 0, 1000, QS_ALLINPUT) };
         if woken == WAIT_OBJECT_0 {
             return Ok(());
+        }
+        if woken == WAIT_TIMEOUT {
+            continue;
         }
         if woken != WAIT_OBJECT_0 + 1 {
             return Err(std::io::Error::last_os_error());
@@ -121,7 +138,33 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
     } else {
         None
     };
-    wait(&stop, tray.as_ref(), data)?;
+    // The network has its own thread: this one belongs to the tray icon.
+    let shared = Shared::default();
+    let (shutdown, stopped) = tokio::sync::oneshot::channel::<()>();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let network = {
+        let (data, shared) = (data.clone(), shared.clone());
+        std::thread::spawn(move || {
+            runtime.block_on(async {
+                tokio::select! {
+                    _ = stopped => {}
+                    result = link::maintain(&data, &shared) => {
+                        if let Err(error) = result {
+                            log::write(&data.logs(), &format!("link abandoned: {error}"));
+                        }
+                    }
+                }
+            });
+            // A name resolution in progress must not delay the stop.
+            runtime.shutdown_background();
+        })
+    };
+    let waited = wait(&stop, tray.as_ref(), data, &shared);
+    let _ = shutdown.send(());
+    let _ = network.join();
+    waited?;
     log::write(&data.logs(), "stopped");
     Ok(Outcome::Stopped)
 }

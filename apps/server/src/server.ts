@@ -1,3 +1,4 @@
+import websocket from '@fastify/websocket';
 import { PrismaClient } from '@prisma/client';
 import { Redis } from 'ioredis';
 import { S3Client } from '@aws-sdk/client-s3';
@@ -13,7 +14,9 @@ import { startNotifications } from './notifications.js';
 import { checkBucket, ensureBucket } from './storage.js';
 import { startSweeper } from './sweeper.js';
 import { redisThrottle } from './throttle.js';
-import { workerEnrollment } from './worker-api.js';
+import { workerApi, workerEnrollment } from './worker-api.js';
+import { createWorkerHub, workerSocket } from './worker-link.js';
+import { workerRoutes } from './worker-routes.js';
 
 const required = ['DATABASE_URL', 'REDIS_URL', 'S3_ENDPOINT_INTERNAL', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const;
 for (const name of required) {
@@ -66,6 +69,16 @@ await app.register(clientApi, {
 
 await app.register(workerEnrollment, { prefix: '/api/v1/worker', prisma, throttle: redisThrottle(redis) });
 
+await app.register(websocket, { options: { maxPayload: 64 * 1024 } });
+const hub = createWorkerHub(prisma);
+await app.register(workerApi, {
+  prefix: '/api/v1/worker', prisma,
+  routes: async (scope) => { await scope.register(workerRoutes, { prisma, storage: { ...storage, maxBytes } }); },
+});
+await app.register(workerApi, {
+  prefix: '/ws', prisma, routes: async (scope) => { await scope.register(workerSocket, { prisma, hub }); },
+});
+
 const stopSweeper = startSweeper(
   prisma, (error) => app.log.error({ err: error }, 'sweep failed'), 15_000, [() => cleanStaging(prisma, storage), () => cleanOutputs(prisma, storage)],
 );
@@ -75,8 +88,8 @@ let lastNotificationError = 0;
 const stopNotifications = startNotifications({
   prisma,
   redisUrl: process.env.REDIS_URL!,
-  // Nothing listens yet: the workers (RH-18) and webhooks will.
-  notify: async (event) => { app.log.debug({ eventId: event.id, type: event.type }, 'notification'); },
+  // Webhooks will listen here too.
+  notify: (event) => hub.notify(event),
   onError: (error) => {
     if (Date.now() - lastNotificationError < 30_000) return;
     lastNotificationError = Date.now();

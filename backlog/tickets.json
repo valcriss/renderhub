@@ -453,7 +453,7 @@
       "AC-09"
     ],
     "acceptance": "Connexion sortante, reconnection, desired/actual et inventaire, message non durable.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-19",

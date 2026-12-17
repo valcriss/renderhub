@@ -6,7 +6,7 @@ use std::path::Path;
 const MAX_BYTES: u64 = 5 * 1024 * 1024;
 
 #[cfg(windows)]
-fn now() -> String {
+pub fn now() -> String {
     // SAFETY: GetSystemTime only fills the structure it is given.
     let time = unsafe {
         let mut time = std::mem::zeroed();
@@ -20,7 +20,7 @@ fn now() -> String {
 }
 
 #[cfg(not(windows))]
-fn now() -> String {
+pub fn now() -> String {
     format!("{:?}", std::time::SystemTime::now())
 }
 
