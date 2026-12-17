@@ -189,6 +189,7 @@ mod tests {
         std::fs::create_dir_all(&outputs).unwrap();
         let execution = Execution {
             operation: operation.to_owned(),
+            definition: Value::Null,
             parameters,
             inputs: Vec::new(),
             outputs: outputs.clone(),

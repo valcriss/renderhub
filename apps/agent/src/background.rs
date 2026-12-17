@@ -1,9 +1,10 @@
 //! The running agent: one instance per data directory, an optional tray icon, a clean stop.
+use crate::comfy::ComfyUi;
 use crate::data::DataDir;
 use crate::executor;
 use crate::installer;
 use crate::link::{self, Shared};
-use crate::provider::Provider;
+use crate::provider::{Execution, Provider, Running};
 use crate::store::Store;
 use crate::win::StopEvent;
 use crate::{VERSION, log};
@@ -120,12 +121,27 @@ fn wait(
     }
 }
 
-/// No engine is installed yet: they arrive with RH-22 and after.
-fn provider() -> Option<Box<dyn Provider>> {
-    #[cfg(feature = "mock-provider")]
-    return Some(Box::new(crate::mock::Mock));
-    #[cfg(not(feature = "mock-provider"))]
-    None
+/// The engines of this computer. A job says which one it needs.
+struct Engines {
+    comfy: ComfyUi,
+}
+
+impl Provider for Engines {
+    fn operations(&self) -> Vec<String> {
+        #[cfg_attr(not(feature = "mock-provider"), allow(unused_mut))]
+        let mut operations = self.comfy.operations();
+        #[cfg(feature = "mock-provider")]
+        operations.extend(crate::mock::Mock.operations());
+        operations
+    }
+
+    fn execute<'a>(&'a self, execution: &'a Execution) -> Running<'a> {
+        #[cfg(feature = "mock-provider")]
+        if execution.definition.is_null() {
+            return crate::mock::Mock.execute(execution);
+        }
+        self.comfy.execute(execution)
+    }
 }
 
 pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
@@ -158,8 +174,10 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
     let network = {
         let (data, shared) = (data.clone(), shared.clone());
         std::thread::spawn(move || {
-            let provider = provider();
-            let operations = provider.as_ref().map_or_else(Vec::new, |p| p.operations());
+            let engines = Engines {
+                comfy: ComfyUi::new(data.clone(), shared.clone()),
+            };
+            let operations = || engines.operations();
             runtime.block_on(async {
                 tokio::select! {
                     _ = stopped => {}
@@ -173,7 +191,7 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
                             log::write(&data.logs(), &format!("installer abandoned: {error}"));
                         }
                     }
-                    result = executor::run(&data, &shared, provider.as_deref()) => {
+                    result = executor::run(&data, &shared, Some(&engines)) => {
                         if let Err(error) = result {
                             log::write(&data.logs(), &format!("executor abandoned: {error}"));
                         }

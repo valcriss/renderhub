@@ -47,7 +47,7 @@ async function scenario() {
     parameterSchema: { type: 'object', additionalProperties: false, properties: {} }, inputs: [],
     outputs: [{ name: 'image', mimeTypes: ['image/png'], required: true }],
     dependencies: [{ modelId: 'mock-model', version: '1.0.0' }], requirements: { gpuRequired: false },
-    timeoutSeconds: 60, workflowAssetId: 'workflow-mock',
+    timeoutSeconds: 60, workflow: { 1: { class_type: 'Fictional', inputs: {} } },
   });
   await asAdmin('POST', '/operations/mock.render/versions/1.0.0/publish');
 
@@ -69,6 +69,7 @@ async function scenario() {
   await asWorker('/sync', { version, appliedRevision: 0, inventory: { ready: true, operations: ['mock.render@1.0.0'] } });
   const claim = (await asWorker('/claim')).body;
   assert.equal(claim.jobId, job.id);
+  assert.deepEqual([claim.execution.output, claim.execution.workflow[1].class_type], ['image', 'Fictional']);
   const proof = { leaseToken: claim.leaseToken };
   const attempt = `/attempts/${claim.attemptId}`;
   await asWorker(`${attempt}/renew`, { ...proof, phase: 'running', progress: 50 });

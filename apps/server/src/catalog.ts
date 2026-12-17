@@ -143,9 +143,24 @@ export async function workerDeployment(tx: Db, worker: Worker) {
   const { providers, models } = await selected(tx, readConfig(worker.desiredConfig));
   const manifests = <T>(items: { row: CatalogManifest | null }[]) =>
     items.flatMap(({ row }) => (row ? [definition<T>(row)] : []));
+  // What the agent may offer once the provider and these models are installed.
+  const published = await tx.operationVersion.findMany({
+    where: {
+      status: 'published',
+      operation: { enabled: true, providerId: { in: manifests<ProviderManifest>(providers).map((p) => p.providerId) } },
+    },
+    orderBy: [{ operationId: 'asc' }, { version: 'asc' }],
+    include: { operation: true },
+  });
   return {
     revision: worker.desiredRevision,
     providers: manifests<ProviderManifest>(providers),
     models: manifests<ModelManifest>(models),
+    operations: published.flatMap((version) => {
+      const { workflow, dependencies } = version.definition as unknown as OperationDefinition;
+      return workflow
+        ? [{ operation: `${version.operationId}@${version.version}`, providerId: version.operation.providerId, models: dependencies }]
+        : [];
+    }),
   };
 }

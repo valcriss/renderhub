@@ -1,0 +1,227 @@
+{
+  "id": "comfyui.image-inpaint",
+  "providerId": "comfyui",
+  "version": "1.0.0",
+  "displayName": "Retouche d’une zone",
+  "description": "SDXL base 1.0. Le canal rouge du masque désigne la zone à repeindre ; dimensions de la source multiples de 8.",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "negativePrompt": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483647
+      },
+      "steps": {
+        "type": "integer",
+        "minimum": 10,
+        "maximum": 50
+      },
+      "guidance": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 12
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "inputs": [
+    {
+      "name": "sourceImage",
+      "mimeTypes": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "required": true
+    },
+    {
+      "name": "maskImage",
+      "mimeTypes": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "image",
+      "mimeTypes": [
+        "image/png"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [
+    {
+      "modelId": "sdxl-base",
+      "version": "1.0.0"
+    }
+  ],
+  "requirements": {
+    "gpuRequired": true,
+    "vramMiB": 8188
+  },
+  "timeoutSeconds": 900,
+  "workflow": {
+    "3": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 0,
+        "steps": 25,
+        "cfg": 7,
+        "sampler_name": "dpmpp_2m",
+        "scheduler": "karras",
+        "denoise": 1,
+        "model": [
+          "4",
+          0
+        ],
+        "positive": [
+          "6",
+          0
+        ],
+        "negative": [
+          "7",
+          0
+        ],
+        "latent_image": [
+          "11",
+          0
+        ]
+      }
+    },
+    "4": {
+      "class_type": "CheckpointLoaderSimple",
+      "inputs": {
+        "ckpt_name": "sd_xl_base_1.0.safetensors"
+      }
+    },
+    "6": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "",
+        "clip": [
+          "4",
+          1
+        ]
+      }
+    },
+    "7": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "",
+        "clip": [
+          "4",
+          1
+        ]
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "3",
+          0
+        ],
+        "vae": [
+          "4",
+          2
+        ]
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "filename_prefix": "renderhub",
+        "images": [
+          "8",
+          0
+        ]
+      }
+    },
+    "10": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "source.png"
+      }
+    },
+    "11": {
+      "class_type": "VAEEncodeForInpaint",
+      "inputs": {
+        "pixels": [
+          "10",
+          0
+        ],
+        "vae": [
+          "4",
+          2
+        ],
+        "mask": [
+          "12",
+          0
+        ],
+        "grow_mask_by": 6
+      }
+    },
+    "12": {
+      "class_type": "LoadImageMask",
+      "inputs": {
+        "image": "mask.png",
+        "channel": "red"
+      }
+    }
+  },
+  "mapping": [
+    {
+      "parameter": "prompt",
+      "nodeId": "6",
+      "input": "text"
+    },
+    {
+      "parameter": "negativePrompt",
+      "nodeId": "7",
+      "input": "text"
+    },
+    {
+      "parameter": "seed",
+      "nodeId": "3",
+      "input": "seed"
+    },
+    {
+      "parameter": "steps",
+      "nodeId": "3",
+      "input": "steps"
+    },
+    {
+      "parameter": "guidance",
+      "nodeId": "3",
+      "input": "cfg"
+    },
+    {
+      "parameter": "sourceImage",
+      "nodeId": "10",
+      "input": "image"
+    },
+    {
+      "parameter": "maskImage",
+      "nodeId": "12",
+      "input": "image"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "comfyui.image-upscale",
+  "providerId": "comfyui",
+  "version": "1.0.0",
+  "displayName": "Agrandissement ×4",
+  "description": "Real-ESRGAN x4plus.",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "inputs": [
+    {
+      "name": "sourceImage",
+      "mimeTypes": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "image",
+      "mimeTypes": [
+        "image/png"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [
+    {
+      "modelId": "realesrgan-x4plus",
+      "version": "0.1.0"
+    }
+  ],
+  "requirements": {
+    "gpuRequired": true,
+    "vramMiB": 4096
+  },
+  "timeoutSeconds": 900,
+  "workflow": {
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "filename_prefix": "renderhub",
+        "images": [
+          "14",
+          0
+        ]
+      }
+    },
+    "10": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "source.png"
+      }
+    },
+    "13": {
+      "class_type": "UpscaleModelLoader",
+      "inputs": {
+        "model_name": "RealESRGAN_x4plus.pth"
+      }
+    },
+    "14": {
+      "class_type": "ImageUpscaleWithModel",
+      "inputs": {
+        "upscale_model": [
+          "13",
+          0
+        ],
+        "image": [
+          "10",
+          0
+        ]
+      }
+    }
+  },
+  "mapping": [
+    {
+      "parameter": "sourceImage",
+      "nodeId": "10",
+      "input": "image"
+    }
+  ]
+}

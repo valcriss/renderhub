@@ -545,6 +545,7 @@ pub async fn run(data: &DataDir, shared: &Shared) -> Result<(), crate::store::Er
             && let Ok(wanted) = api.deployment().await
         {
             work.apply(&wanted).await?;
+            shared.set_offers(&wanted["operations"]);
         }
         tokio::select! {
             () = sleep(POLL) => {}

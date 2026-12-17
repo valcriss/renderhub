@@ -1,0 +1,16 @@
+{
+  "id": "realesrgan-x4plus",
+  "providerId": "comfyui",
+  "version": "0.1.0",
+  "files": [
+    {
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+      "relativePath": "upscale_models/RealESRGAN_x4plus.pth",
+      "sha256": "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1",
+      "sizeBytes": 67040989
+    }
+  ],
+  "license": "BSD-3-Clause (dépôt ; pas de mention distincte relevée pour les poids)",
+  "licenseEvidence": "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE",
+  "status": "draft"
+}

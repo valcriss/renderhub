@@ -84,6 +84,10 @@ export async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
   };
 }
 
+/** What an engine driven by a workflow needs, from the pinned version. */
+const execution = ({ providerId, workflow, mapping, dependencies, outputs }: OperationDefinition) =>
+  workflow ? { providerId, workflow, mapping: mapping ?? [], models: dependencies, output: outputs[0]!.name } : null;
+
 // A retry that has waited long enough goes back to the tail, with a new number.
 export async function requeueDueJobs(tx: Db) {
   const due = await tx.$queryRaw<{ id: string }[]>`
@@ -130,6 +134,7 @@ export function claimJob(prisma: PrismaClient, workerId: string) {
       job: await jobRequest(tx, job),
       // Enforced by the agent: the server only sees a lease being renewed.
       timeoutSeconds: (version.definition as unknown as OperationDefinition).timeoutSeconds,
+      execution: execution(version.definition as unknown as OperationDefinition),
     };
   });
 }

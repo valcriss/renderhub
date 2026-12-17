@@ -260,6 +260,7 @@ impl Job<'_> {
                 claim["job"]["operationId"].as_str().unwrap_or_default(),
                 claim["job"]["version"].as_str().unwrap_or_default()
             ),
+            definition: claim["execution"].clone(),
             parameters: claim["job"]["parameters"].clone(),
             inputs,
             outputs: self.attempt.directory.join("outputs"),

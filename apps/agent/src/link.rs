@@ -69,6 +69,7 @@ pub struct Shared {
     /// Something worth telling the server at once.
     pub sync_hint: Arc<Notify>,
     installs: Arc<Mutex<BTreeMap<InstallKey, Option<InstallFailure>>>>,
+    offers: Arc<Mutex<Vec<Value>>>,
 }
 
 use crate::installer::Failure as InstallFailure;
@@ -84,6 +85,7 @@ impl Default for Shared {
             config_hint: Arc::default(),
             sync_hint: Arc::default(),
             installs: Arc::default(),
+            offers: Arc::default(),
         }
     }
 }
@@ -100,6 +102,24 @@ impl Shared {
         self.installs
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// The operations the server would give to this computer.
+    pub(crate) fn offers(&self) -> Vec<Value> {
+        self.offers
+            .lock()
+            .map(|list| list.clone())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn set_offers(&self, offers: &Value) {
+        let offers = offers.as_array().cloned().unwrap_or_default();
+        if let Ok(mut known) = self.offers.lock()
+            && *known != offers
+        {
+            *known = offers;
+            self.sync_hint.notify_one();
+        }
     }
 
     /// `None` while installing.
@@ -223,14 +243,14 @@ struct Session<'a> {
     client: Client,
     server: Url,
     secret: String,
-    operations: &'a [String],
+    operations: &'a dyn Fn() -> Vec<String>,
 }
 
 impl Session<'_> {
     /// Says what this agent is, and receives what is wanted of it.
     async fn sync(&self) -> Result<State, Failure> {
         use crate::installer::{Kind, report};
-        let mut inventory = crate::system::inventory(self.operations);
+        let mut inventory = crate::system::inventory(&(self.operations)());
         inventory["providers"] = json!(report(self.data, self.shared, Kind::Provider));
         inventory["models"] = json!(report(self.data, self.shared, Kind::Model));
         let applied = self.store.get("applied_revision")?;
@@ -296,7 +316,7 @@ impl Session<'_> {
                         "type": "worker.heartbeat",
                         "eventId": uuid::Uuid::new_v4().to_string(),
                         "timestamp": log::now(),
-                        "payload": { "version": VERSION, "appliedRevision": applied, "workerState": if self.operations.is_empty() { "degraded" } else { "ready" } },
+                        "payload": { "version": VERSION, "appliedRevision": applied, "workerState": if (self.operations)().is_empty() { "degraded" } else { "ready" } },
                     });
                     socket.send(Message::text(message.to_string())).await?;
                     socket.send(Message::Ping(Vec::new().into())).await?;
@@ -352,7 +372,7 @@ fn changed_at(path: &std::path::Path) -> Option<std::time::SystemTime> {
 pub async fn maintain(
     data: &DataDir,
     shared: &Shared,
-    operations: &[String],
+    operations: &dyn Fn() -> Vec<String>,
 ) -> Result<(), Failure> {
     let store = Store::open(&data.database())?;
     let client = client()?;

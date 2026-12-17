@@ -187,6 +187,22 @@
         "additionalProperties": false
       }
     },
+    "workflow": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 500,
+      "propertyNames": { "pattern": "^[A-Za-z0-9._:-]{1,64}$" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "class_type": { "type": "string", "pattern": "^[A-Za-z0-9 _.+|-]{1,128}$" },
+          "inputs": { "type": "object" },
+          "_meta": { "type": "object" }
+        },
+        "required": ["class_type", "inputs"],
+        "additionalProperties": false
+      }
+    },
     "workflowAssetId": {
       "type": "string",
       "minLength": 1,

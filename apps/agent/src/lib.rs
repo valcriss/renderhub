@@ -9,6 +9,8 @@ pub mod autostart;
 #[cfg(windows)]
 pub mod background;
 #[cfg(windows)]
+mod comfy;
+#[cfg(windows)]
 pub mod credential;
 pub mod data;
 #[cfg(windows)]

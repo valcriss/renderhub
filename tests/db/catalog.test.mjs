@@ -169,7 +169,7 @@ test('the worker receives the manifests and its real state is shown', async () =
     parameterSchema: { type: 'object', additionalProperties: false, properties: {} }, inputs: [],
     outputs: [{ name: 'image', mimeTypes: ['image/png'], required: true }],
     dependencies: [{ modelId: small, version: '1.0.0' }], requirements: { gpuRequired: false },
-    timeoutSeconds: 60, workflowAssetId: 'workflow-mock',
+    timeoutSeconds: 60, workflow: { 1: { class_type: 'Fictional', inputs: {} } },
   });
   assert.equal(imported.statusCode, 201, imported.body);
   assert.equal(await status('POST', `/admin/operations/${operation}/versions/1.0.0/publish`), 204);
@@ -181,6 +181,9 @@ test('the worker receives the manifests and its real state is shown', async () =
   assert.equal(wanted.revision, 1);
   assert.deepEqual(wanted.providers.map((entry) => entry.providerId), [engine]);
   assert.deepEqual(wanted.models.map((entry) => [entry.id, entry.files.length]), [[small, 1], [large, 1]]);
+  // What the agent may offer once these models are installed.
+  assert.deepEqual(wanted.operations,
+    [{ operation: `${operation}@1.0.0`, providerId: engine, models: [{ modelId: small, version: '1.0.0' }] }]);
   assert.equal(await status('GET', '/worker/deployment', undefined, {}), 401);
 
   const view = async () => (await call('GET', `/admin/workers/${worker.id}/deployment`)).json();

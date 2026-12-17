@@ -16,6 +16,8 @@ pub struct InputFile {
 pub struct Execution {
     /// `operationId@version`
     pub operation: String,
+    /// What the pinned version of the operation gives to its engine, or null.
+    pub definition: Value,
     pub parameters: Value,
     pub inputs: Vec<InputFile>,
     /// The only directory the provider writes its results in.

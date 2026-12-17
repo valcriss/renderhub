@@ -97,6 +97,56 @@ impl Drop for StopEvent {
     }
 }
 
+/// Processes that end together, also if the agent itself dies.
+pub struct Group(HANDLE);
+
+// SAFETY: the handle is only closed, once, by its owner.
+unsafe impl Send for Group {}
+// SAFETY: no method uses it through a shared reference.
+unsafe impl Sync for Group {}
+
+impl Group {
+    /// Takes a started process: what it starts afterwards belongs to the group.
+    pub fn holding(process: std::os::windows::io::RawHandle) -> io::Result<Self> {
+        use windows_sys::Win32::System::JobObjects::{
+            AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
+            SetInformationJobObject,
+        };
+        // SAFETY: no attribute and no name.
+        let handle = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
+        if handle.is_null() {
+            return Err(io::Error::last_os_error());
+        }
+        let group = Self(handle);
+        // SAFETY: the structure is plain data, zero meaning no limit.
+        let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        // SAFETY: the structure and its size match the class.
+        let ok = unsafe {
+            SetInformationJobObject(
+                handle,
+                JobObjectExtendedLimitInformation,
+                (&raw const limits).cast(),
+                u32::try_from(size_of_val(&limits)).unwrap_or(0),
+            ) != 0
+                && AssignProcessToJobObject(handle, process) != 0
+        };
+        if ok {
+            Ok(group)
+        } else {
+            Err(io::Error::last_os_error())
+        }
+    }
+}
+
+impl Drop for Group {
+    fn drop(&mut self) {
+        // SAFETY: opened by `holding`.
+        unsafe { CloseHandle(self.0) };
+    }
+}
+
 /// Bytes this user can still write on the volume of `directory`.
 pub fn free_space(directory: &std::path::Path) -> std::io::Result<u64> {
     use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;

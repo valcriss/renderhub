@@ -18,6 +18,7 @@ export type OperationDefinition = {
   timeoutSeconds: number;
   mapping?: { parameter: string; nodeId: string; input: string }[];
   workflowAssetId?: string;
+  workflow?: Record<string, { class_type: string; inputs: Record<string, unknown> }>;
 };
 export type JobRequest = {
   operationId: string;
@@ -138,6 +139,39 @@ export function checkCompositionInput(definition: OperationDefinition): FieldErr
     : [{ path: '/inputs', message: `must declare a required single "${COMPOSITION_INPUT}" input of type application/json` }];
 }
 
+export const WORKFLOW_PROVIDER = 'comfyui';
+
+/**
+ * A workflow is written by the administrator. A client value only ever replaces
+ * a literal the mapping names: never a link between nodes, never a new input.
+ */
+export function checkWorkflow(definition: OperationDefinition): FieldError[] {
+  const { workflow, outputs } = definition;
+  // Without a workflow no agent offers the operation: nothing to check.
+  if (definition.providerId !== WORKFLOW_PROVIDER || !workflow) return [];
+  const errors: FieldError[] = [];
+  const fail = (path: string, message: string) => errors.push({ path, message });
+  if (outputs.length !== 1 || outputs[0]!.mimeTypes.join() !== 'image/png') {
+    fail('/outputs', 'must be a single image/png output, the only kind the adapter reads for now');
+  }
+  const mapping = definition.mapping ?? [];
+  const properties = (definition.parameterSchema.properties ?? {}) as Record<string, { type?: unknown }>;
+  mapping.forEach(({ parameter, nodeId, input }, index) => {
+    const node = Object.hasOwn(workflow, nodeId) ? workflow[nodeId] : undefined;
+    const path = `/mapping/${index}`;
+    if (!node || !Object.hasOwn(node.inputs, input)) fail(path, 'must name an existing input of a workflow node');
+    else if (typeof node.inputs[input] === 'object') fail(path, 'must not replace a link between nodes');
+    const type = Object.hasOwn(properties, parameter) ? properties[parameter]!.type : undefined;
+    if (type === 'object' || type === 'array') fail(path, 'must map a single value');
+  });
+  for (const input of definition.inputs) {
+    if (input.multiple || !mapping.some((entry) => entry.parameter === input.name)) {
+      fail('/inputs', 'each input must be a single file written into the workflow by the mapping');
+    }
+  }
+  return errors;
+}
+
 /** Structure and safety of a manifest. It does not prove that the operation runs. */
 export function checkDefinition(manifest: unknown): FieldError[] {
   if (!operationContract(manifest)) return fieldErrors(operationContract.errors);
@@ -153,6 +187,7 @@ export function checkDefinition(manifest: unknown): FieldError[] {
     }
   }
   errors.push(...checkCompositionInput(definition));
+  errors.push(...checkWorkflow(definition));
   errors.push(...checkParameterSchema(definition.parameterSchema));
   const properties = definition.parameterSchema.properties;
   const declared = new Set([...Object.keys(isObject(properties) ? properties : {}), ...definition.inputs.map((input) => input.name)]);
