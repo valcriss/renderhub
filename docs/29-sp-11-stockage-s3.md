@@ -2,6 +2,14 @@
 
 État : prototype fonctionnel exécuté. La version 4.47 testée est exclue comme choix de distribution. Aucune solution n'est encore approuvée pour le MVP.
 
+## Second candidat testé le 17 décembre 2026
+
+RustFS `1.0.7` a été testé depuis `rustfs/rustfs:1.0.7`, épinglé au digest `sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c`. La [publication officielle](https://github.com/rustfs/rustfs/releases/tag/1.0.7) propose un manifeste de provenance et une nomenclature de composants, qui restent à vérifier contre l'image Docker avant distribution. Le [dépôt indique Apache-2.0](https://github.com/rustfs/rustfs/blob/main/LICENSE).
+
+Le même test S3 a réussi les URL signées, le rejet d'un mauvais SHA-256, le multipart de 11 MiB, la reprise entre deux processus et l'annulation d'un upload abandonné. Le SHA-256 téléchargé a été conservé après redémarrage, puis après copie à froid du volume Docker vers une nouvelle instance. `HeadObject` n'a pas renvoyé `ChecksumSHA256` après multipart. `npm run prototype:sp11` relance le test de reprise avec RustFS. `node prototypes/sp-11/run-resume-local.mjs rustfs smoke` relance le test de redémarrage et de restauration.
+
+Un bind mount depuis le système de fichiers Windows a échoué sur `CompleteMultipartUpload` avec `NoSuchKey`. Le même scénario a réussi sur un volume Docker nommé. La cause exacte de l'échec du bind mount n'est pas prouvée. Le déploiement cible est Linux et demande un test sur son système de fichiers réel. L'[inventaire des avis de sécurité du projet](https://github.com/rustfs/rustfs/security/advisories) doit être relu pour la version et l'image choisies. Ces essais ne constituent pas un audit de sécurité.
+
 ## Critères de décision
 
 Le stockage choisi doit être distribuable avec RenderHub, disposer d'une image à version et digest fixes, permettre les URL signées depuis le PC Windows, les uploads multipart avec reprise, la vérification d'intégrité et une sauvegarde/restauration documentée. Le serveur doit conserver les métadonnées et autorisations dans PostgreSQL.
@@ -50,5 +58,6 @@ SeaweedFS est le premier candidat à tester. Ce classement est une hypothèse de
 - URL signées accessibles depuis le PC Windows réel derrière le réseau et le reverse proxy prévu.
 - Provenance, licence et intégrité de l'image exacte avant une décision de distribution.
 - Vérification de l'avis de sécurité sur une nouvelle version candidate, avec identités S3 à droits limités. Le tag 4.47 ne sera pas repris tel quel dans le Compose MVP.
+- Test de RustFS sur un hôte Linux avec volume persistant, exposition réseau limitée et restauration des métadonnées applicatives. La copie de volume du prototype reste un test local, sans procédure de sauvegarde cohérente RenderHub.
 
 Le conteneur lancé pour la tentative manuelle antérieure a été arrêté. Ses fichiers d'identifiants temporaires ont été vidés. Ses données de test restent sous `%TEMP%\renderhub-sp11-resume` en raison du refus de suppression récursive de cette tentative. Un lancement interrompu du nouveau script a aussi laissé `%TEMP%\renderhub-sp11-20sgtt`. Son conteneur a été arrêté et ses fichiers d'identifiants vidés. Le lanceur automatisé ultérieur a nettoyé son propre dossier temporaire. Un gestionnaire SIGINT/SIGTERM a été ajouté après cet incident, sans test de signal dédié.
