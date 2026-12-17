@@ -15,9 +15,9 @@ Premier cas d'usage : ContentShip, pour la production de contenus de promotion d
 
 ## Statut du dossier
 
-Ce ZIP est un dossier de spécifications, non une application prête à exécuter. Les choix explicitement validés sont normatifs. Les détails d'implémentation proposés (identifiants, schémas, routes, valeurs par défaut) servent de base de développement ; ils ne sont pas des décisions utilisateur supplémentaires. Les hypothèses techniques font l'objet de prototypes et ne constituent pas des résultats de tests.
+Le dépôt contient les spécifications et un début d'implémentation `0.1.0`. Le Compose démarre le serveur et les services de données, avec une API limitée à `/health` et `/ready`. Le portail web, MCP, la gestion des jobs et l'agent opérationnel restent à développer. Les choix explicitement validés sont normatifs. Les hypothèses techniques font l'objet de prototypes documentés.
 
-Licence retenue pour le futur code original : Apache-2.0. Les composants tiers restent soumis à leurs propres licences ; aucune redistribution de poids, de binaires tiers ou de voix n'est incluse dans cette archive.
+Le code original est publié sous [Apache-2.0](LICENSE). Les composants tiers restent soumis à leurs propres licences. Aucun poids de modèle ou profil vocal tiers n'est redistribué dans le dépôt.
 
 ## Organisation
 
@@ -28,3 +28,9 @@ Licence retenue pour le futur code original : Apache-2.0. Les composants tiers r
 - `AGENTS.md` : règles de travail pour agents de développement.
 
 Version documentaire et version future du produit sont indépendantes. La première release publique du produit sera décidée après recette.
+
+## Développement initial
+
+`npm ci` installe les dépendances. `npm run check` vérifie TypeScript, ESLint, les métadonnées du lockfile et les contrats. Le workspace Rust se vérifie avec `cargo test --workspace`, `cargo clippy --workspace --all-targets -- -D warnings` et `cargo fmt --all -- --check`.
+
+`compose.yaml` attend les variables `POSTGRES_PASSWORD`, `S3_ACCESS_KEY` et `S3_SECRET_KEY`, sans valeurs par défaut. [.env.example](.env.example) en liste les noms. Créer des valeurs uniques hors Git avant `docker compose up -d --build`. Les trois services de données restent privés au réseau Docker. L'overlay [compose.local.yaml](prototypes/rh02/compose.local.yaml) sert seulement aux tests locaux et publie le serveur et PostgreSQL sur l'interface de boucle locale. Le [rapport RH-02](docs/32-rh-02-validation.md) précise les preuves et limites actuelles.

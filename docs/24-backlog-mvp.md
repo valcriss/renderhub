@@ -1,6 +1,6 @@
 # Backlog MVP
 
-65 tickets, dont 14 prototypes. Importables via backlog/tickets.json et tickets.csv. Les IDs sont locaux, pas des issues GitHub créées. Priorités P0 socle/risques bloquants, P1 périmètre MVP. RH-01 est terminé ; les autres tickets restent à faire.
+65 tickets, dont 14 prototypes. Importables via backlog/tickets.json et tickets.csv. Les IDs sont locaux, pas des issues GitHub créées. Priorités P0 socle/risques bloquants, P1 périmètre MVP. RH-01 et SP-11 sont terminés. RH-02 est en cours ; les autres tickets restent à faire.
 
 ## Ordre suggéré
 1. Spikes P0 + socle en parallèle logique ; documenter les décisions avant dépendances irréversibles.

@@ -1,0 +1,11 @@
+services:
+  server:
+    ports:
+      - 127.0.0.1:13000:3000
+  postgres:
+    ports:
+      - 127.0.0.1:15432:5432
+
+networks:
+  backend:
+    internal: false

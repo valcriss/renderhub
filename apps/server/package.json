@@ -1,1 +1,24 @@
-{"name":"@renderhub/server","version":"0.1.0","private":true,"type":"module"}
+{
+  "name": "@renderhub/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "migrate": "prisma migrate deploy",
+    "generate": "prisma generate",
+    "seed:admin": "tsx src/seed-admin.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1192.0",
+    "@prisma/client": "6.12.0",
+    "fastify": "^5.12.10",
+    "ioredis": "^5.11.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "prisma": "6.12.0",
+    "tsx": "^4.23.16"
+  }
+}

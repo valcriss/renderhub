@@ -1,12 +1,12 @@
 # ADR 0001 — stockage S3 embarqué
 
-Statut : proposé, validation de l'arbitrage bloquant attendue. Date : 17 décembre 2026.
+Statut : accepté par l'utilisateur le 17 décembre 2026. Date : 17 décembre 2026.
 
 ## Contexte
 
 Le MVP demande un stockage S3 dans Docker Compose, avec assets permanents, URL signées, uploads multipart, reprise et sauvegarde externe. `RH-02` dépend de `SP-11`. Les preuves détaillées sont dans [SP-11](../29-sp-11-stockage-s3.md).
 
-## Décision proposée
+## Décision
 
 Utiliser RustFS `1.0.7` comme premier stockage S3 embarqué du MVP. Épingler l'image `rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c`. Garder le port S3 privé au réseau Docker et exposer uniquement les URL signées nécessaires via le chemin réseau décidé pour les workers. Conserver les clés S3 hors dépôt et limiter leur accès au serveur.
 

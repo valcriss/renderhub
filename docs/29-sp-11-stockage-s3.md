@@ -1,6 +1,6 @@
 # SP-11 — évaluation du stockage S3 embarqué
 
-État : prototype fonctionnel exécuté. La version 4.47 testée est exclue comme choix de distribution. Aucune solution n'est encore approuvée pour le MVP.
+État : choix du stockage terminé. RustFS 1.0.7 a été retenu par l'utilisateur le 17 décembre 2026 dans [ADR 0001](adr/0001-stockage-s3.md). La version SeaweedFS 4.47 testée est exclue comme choix de distribution. Les validations de déploiement, sécurité et sauvegarde applicative restent rattachées aux tickets suivants.
 
 ## Second candidat testé le 17 décembre 2026
 

@@ -134,7 +134,7 @@
       "AC-25"
     ],
     "acceptance": "Comparer licence, URLs signées, multipart, checksum et backup/restore ; décision tracée.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-12",
@@ -203,7 +203,7 @@
       "AC-01"
     ],
     "acceptance": "DB/Redis/S3 privés, seed admin, health/ready et volumes, démarrage clean.",
-    "status": "todo"
+    "status": "in_progress"
   },
   {
     "id": "RH-03",

@@ -9,12 +9,12 @@ SP-07,E00 Phase 0,Évaluer Kokoro en français,P1,,AC-18,"Générer le texte com
 SP-08,E00 Phase 0,Évaluer Chatterbox / ElevenLabs,P1,,AC-18,Tester narration et voix de référence autorisée ; noter coûts/contraintes de cloud éventuel.,todo
 SP-09,E00 Phase 0,Benchmark Remotion 5 minutes,P1,,AC-20,"Mesurer 30 s puis 5 min 1080p30, preview, synchro, pics ressources, cache.",todo
 SP-10,E00 Phase 0,Tester NVENC / fallback CPU,P1,,AC-19;AC-20,"Encoder réellement, vérifier ffprobe et comparer CPU/GPU avec pipeline Remotion.",todo
-SP-11,E00 Phase 0,Choisir et valider S3 embarqué,P0,,AC-01;AC-10;AC-12;AC-25,"Comparer licence, URLs signées, multipart, checksum et backup/restore ; décision tracée.",todo
+SP-11,E00 Phase 0,Choisir et valider S3 embarqué,P0,,AC-01;AC-10;AC-12;AC-25,"Comparer licence, URLs signées, multipart, checksum et backup/restore ; décision tracée.",done
 SP-12,E00 Phase 0,Revue des licences et provenance tierces,P0,,AC-05;AC-17;AC-18;AC-20;AC-26,Produire fichier inventaire exact versions/poids/voix/code et décisions usage/redistribution.,todo
 SP-13,E00 Phase 0,Prototype MSI et updater en session,P1,,AC-02;AC-22,"Installer, démarrer à l'ouverture, signer/vérifier, simuler échec d'update et restaurer.",todo
 SP-14,E00 Phase 0,Tester Whisper/FFmpeg français,P1,,AC-19,"Transcrire, aligner SRT/VTT et vérifier sorties médias.",todo
 RH-01,E01 Socle,Initialiser monorepo et contrats partagés,P0,,AC-01;AC-26,"Workspaces TS/Rust, lint et tests, version produit, validation schemas et AGENTS.md.",done
-RH-02,E01 Socle,Docker Compose autonome + migrations,P0,RH-01;SP-11,AC-01,"DB/Redis/S3 privés, seed admin, health/ready et volumes, démarrage clean.",todo
+RH-02,E01 Socle,Docker Compose autonome + migrations,P0,RH-01;SP-11,AC-01,"DB/Redis/S3 privés, seed admin, health/ready et volumes, démarrage clean.",in_progress
 RH-03,E01 Socle,Modèle de données et outbox,P0,RH-02,AC-07;AC-08;AC-10,"Migrations Prisma, contraintes, index FIFO, tentatives/job inputs/outputs/outbox.",todo
 RH-04,E02 Auth,"Admin unique, sessions et protection brute force",P0,RH-02,AC-01;AC-23,"Login/logout, hash, cookies et CSRF, audit, credentials sans secret log.",todo
 RH-05,E02 Auth,"Applications, clés API, isolation",P0,RH-03;RH-04,AC-13;AC-15,"Créer/révoquer clé, guard propriété par app testée, pas de fuite IDOR.",todo
