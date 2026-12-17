@@ -1,0 +1,11 @@
+{
+  "type": "job.progress",
+  "eventId": "evt_demo",
+  "timestamp": "2026-12-17T07:10:00Z",
+  "payload": {
+    "jobId": "job_demo",
+    "attemptId": "att_demo",
+    "progress": 40,
+    "phase": "sampling"
+  }
+}

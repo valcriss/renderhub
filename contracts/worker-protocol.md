@@ -1,0 +1,28 @@
+# Protocole worker V1 (baseline proposée)
+
+## Séquence
+1. POST /worker/enroll avec jeton temporaire, inventaire et version ; réponse credential distinct.
+2. POST /worker/sync avec version, appliedRevision, inventory et localAttempt. Retour desiredConfig, activeAttempt, requiredVersion.
+3. Connexion WSS /ws/workers, Authorization worker credential ; rejet révoqué. Heartbeat et notifications worker-event.schema.json.
+4. Si ready et notification job.available (ou resync périodique), POST /worker/claim. 204 si aucune tâche. Retour jobId, attemptId, leaseToken, leaseUntil, job résolu.
+5. Récupérer inputs de la tentative via liens signés fournis par résolution serveur (endpoint d'accès/renouvellement à finaliser avec S3). Préparer workspace durable.
+6. POST /worker/attempts/{id}/renew avec preuve bail + phase ; WSS job.progress indicatif, renouvellement REST durable.
+7. Si config.changed, resync (ne pas réinstaller pendant job). Si job.cancel, synchroniser puis arrêt. Si déconnexion, poursuivre uniquement tentative autorisée pendant grâce et conserver outputs localement ; ne pas claim.
+8. Upload outputs avec init/complete par attempt. Les URLs multipart et renouvellement sont à finaliser avec prototype S3. POST attempt/complete avec liste uploads vérifiés. Serveur commit atomique, retour JobStatus completed.
+9. Si réponse perdue, resync/GET état synchronisé ; ne supprimer local qu'après confirmation durable. Ancienne tentative refusée (409).
+10. En cas d'erreur, POST attempt/fail avec code et retryable indicatif (serveur décide selon politique).
+
+## Payloads WSS
+| type | sens | payload minimum |
+|---|---|---|
+| job.available | S->W | notificationId |
+| config.changed | S->W | desiredRevision |
+| job.cancel | S->W | jobId, attemptId |
+| deployment.available | S->W | deploymentId, version |
+| worker.sync_required | S->W | reason |
+| worker.heartbeat | W->S | version, appliedRevision, workerState |
+| worker.inventory | W->S | installedModels/providers, hardware, readiness |
+| worker.metrics | W->S | sampledAt, cpuPercent, ramBytes, gpuPercent, vramBytes, diskFreeBytes, gpuTemperatureC (nullable) |
+| job.progress | W->S | jobId, attemptId, phase, progress (nullable) |
+
+Timestamp/EventId dans enveloppe. Messages peuvent être dupliqués, perdus et désordonnés. WSS n'est pas le canal de confirmation de fin ; REST + DB sont autoritaires. Appliquer rate limiting et limites de payload. Ne jamais transmettre leaseToken dans logs.

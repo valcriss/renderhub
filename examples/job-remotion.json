@@ -1,0 +1,9 @@
+{
+  "operationId": "remotion.video-render",
+  "parameters": {
+    "renderProfile": "standard"
+  },
+  "inputs": {
+    "composition": "asset_composition_demo"
+  }
+}

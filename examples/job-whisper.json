@@ -1,0 +1,11 @@
+{
+  "operationId": "whisper.transcribe",
+  "parameters": {
+    "language": "fr",
+    "format": "srt",
+    "wordTimestamps": true
+  },
+  "inputs": {
+    "audio": "asset_voice_demo"
+  }
+}

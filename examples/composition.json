@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "1.0.0",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "intro",
+      "durationFrames": 150,
+      "backgroundColor": "#172A2A",
+      "layers": [
+        {
+          "type": "image",
+          "assetId": "asset_image_demo",
+          "left": 0,
+          "top": 0,
+          "width": 1920,
+          "height": 1080,
+          "startFrame": 0,
+          "endFrame": 150,
+          "objectFit": "cover"
+        },
+        {
+          "type": "text",
+          "content": "Anticiper ses dépenses",
+          "left": 120,
+          "top": 100,
+          "width": 1680,
+          "height": 160,
+          "startFrame": 0,
+          "endFrame": 150,
+          "fontSize": 80,
+          "color": "#FFFFFF",
+          "align": "center",
+          "zIndex": 1,
+          "animation": {
+            "type": "fade-in",
+            "durationFrames": 20
+          }
+        }
+      ],
+      "transition": {
+        "type": "crossfade",
+        "durationFrames": 15
+      }
+    },
+    {
+      "id": "example",
+      "durationFrames": 165,
+      "backgroundColor": "#F3EEE3",
+      "layers": [
+        {
+          "type": "chart",
+          "chartType": "bar",
+          "data": [
+            {
+              "label": "Vacances",
+              "value": 150
+            },
+            {
+              "label": "Imprévus",
+              "value": 75
+            }
+          ],
+          "colors": [
+            "#24796A",
+            "#D9A17C"
+          ],
+          "left": 160,
+          "top": 180,
+          "width": 1600,
+          "height": 700,
+          "startFrame": 0,
+          "endFrame": 165
+        }
+      ],
+      "transition": {
+        "type": "cut",
+        "durationFrames": 0
+      }
+    }
+  ],
+  "audioTracks": [
+    {
+      "assetId": "asset_voice_demo",
+      "startFrame": 0,
+      "durationFrames": 300,
+      "volume": 1
+    }
+  ],
+  "subtitles": {
+    "fontSize": 48,
+    "color": "#FFFFFF",
+    "backgroundColor": "#000000CC",
+    "cues": [
+      {
+        "startFrame": 0,
+        "endFrame": 120,
+        "text": "Anticiper ses dépenses."
+      },
+      {
+        "startFrame": 135,
+        "endFrame": 300,
+        "text": "150 euros pour les vacances, 75 pour les imprévus."
+      }
+    ]
+  }
+}

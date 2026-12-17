@@ -1,0 +1,1028 @@
+[
+  {
+    "id": "SP-01",
+    "epic": "E00 Phase 0",
+    "title": "Exécution Windows en session verrouillée",
+    "priority": "P0",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-02",
+      "AC-09"
+    ],
+    "acceptance": "Tester CUDA/ComfyUI/Chromium/NVENC en session ouverte/verrouillée, fermeture UI, logoff, veille, reboot ; rapport et limites.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-02",
+    "epic": "E00 Phase 0",
+    "title": "Benchmark Wan 2.2 TI2V 5B 8 Go",
+    "priority": "P0",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-17"
+    ],
+    "acceptance": "Tester clip I2V/T2V 480p puis 720p si possible ; versions, RAM/VRAM, durée, qualité, licence.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-03",
+    "epic": "E00 Phase 0",
+    "title": "Benchmark LTX-Video 2B 8 Go",
+    "priority": "P0",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-17"
+    ],
+    "acceptance": "Tester workflow et même entrée de référence ; comparer qualité/temps et consigner échecs.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-04",
+    "epic": "E00 Phase 0",
+    "title": "Benchmark FramePack 8 Go",
+    "priority": "P0",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-17"
+    ],
+    "acceptance": "Tester intégration et clip de 5 s ou plus, mesurer, valider dépendances/licence.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-05",
+    "epic": "E00 Phase 0",
+    "title": "Prototype OAuth MCP ChatGPT",
+    "priority": "P0",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-16"
+    ],
+    "acceptance": "Connecteur réel : discovery, autorisation PKCE, tool call, refresh/révocation, isolation ; rapport.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-06",
+    "epic": "E00 Phase 0",
+    "title": "Prototype OAuth MCP Claude",
+    "priority": "P0",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-16"
+    ],
+    "acceptance": "Même validation réelle avec Claude ; vérifier exigences SDK/client, CLI facultatives.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-07",
+    "epic": "E00 Phase 0",
+    "title": "Évaluer Kokoro en français",
+    "priority": "P1",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-18"
+    ],
+    "acceptance": "Générer le texte commun, écouter plusieurs voix, mesurer débit et droits.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-08",
+    "epic": "E00 Phase 0",
+    "title": "Évaluer Chatterbox / ElevenLabs",
+    "priority": "P1",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-18"
+    ],
+    "acceptance": "Tester narration et voix de référence autorisée ; noter coûts/contraintes de cloud éventuel.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-09",
+    "epic": "E00 Phase 0",
+    "title": "Benchmark Remotion 5 minutes",
+    "priority": "P1",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-20"
+    ],
+    "acceptance": "Mesurer 30 s puis 5 min 1080p30, preview, synchro, pics ressources, cache.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-10",
+    "epic": "E00 Phase 0",
+    "title": "Tester NVENC / fallback CPU",
+    "priority": "P1",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-19",
+      "AC-20"
+    ],
+    "acceptance": "Encoder réellement, vérifier ffprobe et comparer CPU/GPU avec pipeline Remotion.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-11",
+    "epic": "E00 Phase 0",
+    "title": "Choisir et valider S3 embarqué",
+    "priority": "P0",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-01",
+      "AC-10",
+      "AC-12",
+      "AC-25"
+    ],
+    "acceptance": "Comparer licence, URLs signées, multipart, checksum et backup/restore ; décision tracée.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-12",
+    "epic": "E00 Phase 0",
+    "title": "Revue des licences et provenance tierces",
+    "priority": "P0",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-05",
+      "AC-17",
+      "AC-18",
+      "AC-20",
+      "AC-26"
+    ],
+    "acceptance": "Produire fichier inventaire exact versions/poids/voix/code et décisions usage/redistribution.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-13",
+    "epic": "E00 Phase 0",
+    "title": "Prototype MSI et updater en session",
+    "priority": "P1",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-02",
+      "AC-22"
+    ],
+    "acceptance": "Installer, démarrer à l'ouverture, signer/vérifier, simuler échec d'update et restaurer.",
+    "status": "todo"
+  },
+  {
+    "id": "SP-14",
+    "epic": "E00 Phase 0",
+    "title": "Tester Whisper/FFmpeg français",
+    "priority": "P1",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-19"
+    ],
+    "acceptance": "Transcrire, aligner SRT/VTT et vérifier sorties médias.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-01",
+    "epic": "E01 Socle",
+    "title": "Initialiser monorepo et contrats partagés",
+    "priority": "P0",
+    "dependsOn": [],
+    "acceptanceCriteriaIds": [
+      "AC-01",
+      "AC-26"
+    ],
+    "acceptance": "Workspaces TS/Rust, lint et tests, version produit, validation schemas et AGENTS.md.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-02",
+    "epic": "E01 Socle",
+    "title": "Docker Compose autonome + migrations",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-01",
+      "SP-11"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-01"
+    ],
+    "acceptance": "DB/Redis/S3 privés, seed admin, health/ready et volumes, démarrage clean.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-03",
+    "epic": "E01 Socle",
+    "title": "Modèle de données et outbox",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-02"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-07",
+      "AC-08",
+      "AC-10"
+    ],
+    "acceptance": "Migrations Prisma, contraintes, index FIFO, tentatives/job inputs/outputs/outbox.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-04",
+    "epic": "E02 Auth",
+    "title": "Admin unique, sessions et protection brute force",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-02"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-01",
+      "AC-23"
+    ],
+    "acceptance": "Login/logout, hash, cookies et CSRF, audit, credentials sans secret log.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-05",
+    "epic": "E02 Auth",
+    "title": "Applications, clés API, isolation",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-03",
+      "RH-04"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-13",
+      "AC-15"
+    ],
+    "acceptance": "Créer/révoquer clé, guard propriété par app testée, pas de fuite IDOR.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-06",
+    "epic": "E02 Auth",
+    "title": "OAuth intégré et consentement",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-05",
+      "SP-05",
+      "SP-06"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-15",
+      "AC-16"
+    ],
+    "acceptance": "Metadata, PKCE, DCR/client compatible, audience/scopes, refresh/révocation, lien app.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-07",
+    "epic": "E03 Jobs",
+    "title": "Catalogue d'opérations et validation contrat",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-03",
+      "RH-05"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-06"
+    ],
+    "acceptance": "Versions immuables, défaut explicite, inputs et params validés ; API découverte.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-08",
+    "epic": "E03 Jobs",
+    "title": "Soumission asynchrone/idempotence",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-07"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-07"
+    ],
+    "acceptance": "202 + ID durable même offline, transaction outbox, replay identique, conflit 409.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-09",
+    "epic": "E03 Jobs",
+    "title": "Reservation atomique FIFO et occupation",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-08"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-08"
+    ],
+    "acceptance": "Une tâche par worker, ordre strict, block reason, doubles claims refusés.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-10",
+    "epic": "E03 Jobs",
+    "title": "Machine d'états, annulation, retry",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-09"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-11"
+    ],
+    "acceptance": "Transitions autorisées, erreurs typées, retry automatique borné et manuel nouveau ID.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-11",
+    "epic": "E03 Jobs",
+    "title": "Baux, fencing et recovery",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-10"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-09",
+      "AC-10",
+      "AC-11"
+    ],
+    "acceptance": "Grace, renew, expiration, commit tardif refusé ; tests perte réseau.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-12",
+    "epic": "E03 Jobs",
+    "title": "Réconciliation BullMQ/outbox et reboot",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-11"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-07",
+      "AC-10",
+      "AC-25"
+    ],
+    "acceptance": "Redis reset/restart reconstruit notifications, DB vérité, pas de job dupliqué.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-13",
+    "epic": "E04 Assets",
+    "title": "Import, stockage permanent et checksum",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-03",
+      "RH-05",
+      "SP-11"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-12",
+      "AC-13"
+    ],
+    "acceptance": "Staging, URL signées scope, vérification, DB READY, listing.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-14",
+    "epic": "E04 Assets",
+    "title": "Uploads workers et commit outputs",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-11",
+      "RH-13"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-10",
+      "AC-12"
+    ],
+    "acceptance": "Reprise multipart, upload attempt-scoped, commit atomique, cleanup staging.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-15",
+    "epic": "E04 Assets",
+    "title": "Preview, download, réutilisation et suppression",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-13",
+      "RH-14"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-12",
+      "AC-13"
+    ],
+    "acceptance": "Liens temporaires, références protégées, tombstone, IDOR testé.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-16",
+    "epic": "E05 Agent",
+    "title": "Enrollment/token et identité worker",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-03",
+      "RH-04"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-03"
+    ],
+    "acceptance": "Jeton usage unique, TTL, identité réfutable, révocation et test replay.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-17",
+    "epic": "E05 Agent",
+    "title": "Core Rust, SQLite, fond Windows et tray",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-01",
+      "SP-01"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-02",
+      "AC-09"
+    ],
+    "acceptance": "Singleton, open-session startup, close UI continue, pas de service, stockage durable.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-18",
+    "epic": "E05 Agent",
+    "title": "REST/WSS, heartbeat et sync",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-16",
+      "RH-17",
+      "RH-09"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-04",
+      "AC-09"
+    ],
+    "acceptance": "Connexion sortante, reconnection, desired/actual et inventaire, message non durable.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-19",
+    "epic": "E05 Agent",
+    "title": "Exécution jobs, workspace et reprise locale",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-18",
+      "RH-14",
+      "RH-11"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-08",
+      "AC-10",
+      "AC-11"
+    ],
+    "acceptance": "Processus unique, output conservé, cancel, récupération transfert, fencing.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-20",
+    "epic": "E05 Agent",
+    "title": "Ressources, planification et pause",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-18",
+      "RH-19"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-21"
+    ],
+    "acceptance": "Métriques NVML, RAM/disk, horaires zone, drain/stop, pas de concurrence locale.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-21",
+    "epic": "E06 Catalogue",
+    "title": "Manifestes providers et modèle desired state",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-18",
+      "RH-07",
+      "SP-12"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-04",
+      "AC-05"
+    ],
+    "acceptance": "Admin configure versions, provenance hash, inventaire, compatibilité, brouillon/publish.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-22",
+    "epic": "E06 Catalogue",
+    "title": "Installateur providers et modèles préalables",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-21"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-05"
+    ],
+    "acceptance": "Staging, venv isolé, hash, vérification, activation/rollback, aucun téléchargement sur job.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-23",
+    "epic": "E06 Catalogue",
+    "title": "Provider mock test-only",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-19",
+      "RH-21"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-07",
+      "AC-10",
+      "AC-11"
+    ],
+    "acceptance": "Outputs déterministes, simulated disconnect/OOM/failure, interdit production.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-24",
+    "epic": "E07 Providers",
+    "title": "ComfyUI adaptateur et image workflows",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-22",
+      "SP-12"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-05",
+      "AC-06",
+      "AC-17"
+    ],
+    "acceptance": "API locale, mapping whitelist, T2I/I2I/inpaint/upscale préconfigurés et recette.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-25",
+    "epic": "E07 Providers",
+    "title": "Wan TI2V workflows vidéo",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-24",
+      "SP-02"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-17"
+    ],
+    "acceptance": "I2V/T2V versions exactes, 8 Go benchmark manuel, operation publiée seulement si OK.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-26",
+    "epic": "E07 Providers",
+    "title": "LTX-Video et FramePack",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-24",
+      "SP-03",
+      "SP-04"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-17"
+    ],
+    "acceptance": "Intégration des deux candidats, manifestes, limitations visibles, tests réels.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-27",
+    "epic": "E07 Providers",
+    "title": "Interpolation et transformations d'image/vidéo",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-24"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-17",
+      "AC-19"
+    ],
+    "acceptance": "RIFE/Real-ESRGAN candidats, limites, output et qualité manuellement vérifiés.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-28",
+    "epic": "E07 Providers",
+    "title": "Profils de voix et Kokoro",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-22",
+      "RH-13",
+      "SP-07"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-18"
+    ],
+    "acceptance": "Voix française, profils isolés, sample, schema TTS et test réel.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-29",
+    "epic": "E07 Providers",
+    "title": "Chatterbox synthèse/clonage autorisé",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-28",
+      "SP-08"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-18"
+    ],
+    "acceptance": "Consentement/provenance, répétabilité, référence et sorties WAV.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-30",
+    "epic": "E07 Providers",
+    "title": "ElevenLabs optionnel côté serveur",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-09",
+      "RH-28",
+      "SP-08"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-18"
+    ],
+    "acceptance": "Désactivé défaut, clé protégée, exécuteur logique un job, coût opt-in, pas de cloud auto.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-31",
+    "epic": "E07 Providers",
+    "title": "Whisper et sous-titres",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-22",
+      "SP-14"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-19"
+    ],
+    "acceptance": "Français, timestamps selon support, SRT/VTT, tests format/écoute.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-32",
+    "epic": "E07 Providers",
+    "title": "FFmpeg opérations typées",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-22",
+      "SP-10",
+      "SP-14"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-19",
+      "AC-20"
+    ],
+    "acceptance": "Convert/audio/frames/concat/resize avec args whitelist, ffprobe, NVENC si validé.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-33",
+    "epic": "E08 Remotion",
+    "title": "Contrat JSON et validation sémantique",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-07"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-06",
+      "AC-20"
+    ],
+    "acceptance": "Scene timeline, assets ownership, transitions et limites, aucun code externe.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-34",
+    "epic": "E08 Remotion",
+    "title": "Renderer composants, audio et sous-titres",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-33",
+      "RH-22",
+      "SP-09"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-20"
+    ],
+    "acceptance": "Rendu images/vidéos/textes/shapes/charts, animations, mix, A/V sync.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-35",
+    "epic": "E08 Remotion",
+    "title": "Profils, cache, encodeur et benchmark",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-34",
+      "RH-32",
+      "SP-09",
+      "SP-10"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-20"
+    ],
+    "acceptance": "Preview/standard/HQ, cache bounded, concurrency configurable, fallback, rapport 5 min.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-36",
+    "epic": "E09 Intégrations",
+    "title": "Webhooks HMAC et polling",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-12",
+      "RH-05"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-14"
+    ],
+    "acceptance": "Outbox, delivery/retry, signature stable, replay, URL contrôlée SSRF.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-37",
+    "epic": "E09 Intégrations",
+    "title": "MCP tools jobs et assets",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-06",
+      "RH-10",
+      "RH-15"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-15",
+      "AC-16"
+    ],
+    "acceptance": "SDK MCP distant, tools discovery/jobs/assets, aucune admin, tests isolation.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-38",
+    "epic": "E09 Intégrations",
+    "title": "MCP recette réelle ChatGPT/Claude",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-37",
+      "SP-05",
+      "SP-06"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-16"
+    ],
+    "acceptance": "Connexion et tool submit mock/réel, refresh/révocation, guide compte.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-39",
+    "epic": "E10 Web",
+    "title": "Navigation, login, dashboard",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-04",
+      "RH-18"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-23"
+    ],
+    "acceptance": "Interface originale responsive, métriques état et accès, déconnexion signalée.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-40",
+    "epic": "E10 Web",
+    "title": "Queue et historique jobs",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-39",
+      "RH-10",
+      "RH-12"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-08",
+      "AC-11",
+      "AC-23"
+    ],
+    "acceptance": "Ordre, blockage, attempts, cancel/retry/paused, outputs.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-41",
+    "epic": "E10 Web",
+    "title": "Workers, configurations et installations",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-39",
+      "RH-20",
+      "RH-22"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-03",
+      "AC-04",
+      "AC-05",
+      "AC-21",
+      "AC-23"
+    ],
+    "acceptance": "Enrollment, desired/actual, catalogue, modèles/installation, métriques.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-42",
+    "epic": "E10 Web",
+    "title": "Opérations, profils et Playground dynamique",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-39",
+      "RH-07",
+      "RH-15",
+      "RH-28",
+      "RH-33"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-06",
+      "AC-18",
+      "AC-20",
+      "AC-23"
+    ],
+    "acceptance": "Forms issus schema, assets picker, preview, soumission même file, versions.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-43",
+    "epic": "E10 Web",
+    "title": "Assets, applications et OAuth/webhooks",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-39",
+      "RH-15",
+      "RH-36",
+      "RH-06"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-12",
+      "AC-13",
+      "AC-14",
+      "AC-23"
+    ],
+    "acceptance": "Preview/download, suppression contrôlée, clés, grants et revoke.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-44",
+    "epic": "E11 Maintenance",
+    "title": "Logs natifs et audit",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-03",
+      "RH-18"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-24"
+    ],
+    "acceptance": "Pino/tracing, health, logs par job, rotation, redaction et pas de Sentry.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-45",
+    "epic": "E11 Maintenance",
+    "title": "MSI et updater vérifié",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-17",
+      "SP-13"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-02",
+      "AC-22"
+    ],
+    "acceptance": "Install, startup, version et signature, drain, rollback, pas de service.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-46",
+    "epic": "E11 Maintenance",
+    "title": "Déploiement centralisé version unique",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-45",
+      "RH-18",
+      "RH-39"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-22",
+      "AC-23"
+    ],
+    "acceptance": "Release manifest, cible workers, mismatch block, alert après rollback.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-47",
+    "epic": "E11 Maintenance",
+    "title": "Backup/restore externe documenté",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-12",
+      "RH-13"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-25"
+    ],
+    "acceptance": "Dump DB+S3 cohérents, secrets séparés, restauration et vérif file.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-48",
+    "epic": "E12 Qualité",
+    "title": "CI automatisée sans GPU et packaging",
+    "priority": "P0",
+    "dependsOn": [
+      "RH-01",
+      "RH-02"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-26"
+    ],
+    "acceptance": "Checks TS/Rust, unit/integration, E2E mock, scan, build MSI/containers, pas de runner GPU.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-49",
+    "epic": "E12 Qualité",
+    "title": "E2E mock et tests sécurité complets",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-23",
+      "RH-37",
+      "RH-40",
+      "RH-43",
+      "RH-44",
+      "RH-48"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-03",
+      "AC-06",
+      "AC-07",
+      "AC-08",
+      "AC-09",
+      "AC-10",
+      "AC-11",
+      "AC-12",
+      "AC-13",
+      "AC-14",
+      "AC-15",
+      "AC-23",
+      "AC-24"
+    ],
+    "acceptance": "Scénarios doc 21 valides, isolation, replay, recovery, UI/playground.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-50",
+    "epic": "E12 Qualité",
+    "title": "Manuel chaîne Le Budget de bout en bout",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-25",
+      "RH-26",
+      "RH-27",
+      "RH-29",
+      "RH-30",
+      "RH-31",
+      "RH-35",
+      "RH-38",
+      "RH-42",
+      "RH-46",
+      "RH-49"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-17",
+      "AC-18",
+      "AC-19",
+      "AC-20",
+      "AC-21",
+      "AC-27"
+    ],
+    "acceptance": "Projet fictif client externe, image->clip, voix, transcription, Remotion, PC offline/reboot, résultat et temps mesurés.",
+    "status": "todo"
+  },
+  {
+    "id": "RH-51",
+    "epic": "E12 Qualité",
+    "title": "Release publique et documentation",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-47",
+      "RH-48",
+      "RH-50",
+      "SP-12"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-25",
+      "AC-26",
+      "AC-27"
+    ],
+    "acceptance": "Recette signée, licences notices, Apache-2.0 code original, tag produit unique, GHCR/MSI, guide utilisateur.",
+    "status": "todo"
+  }
+]

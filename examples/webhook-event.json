@@ -1,0 +1,8 @@
+{
+  "eventId": "evt_demo",
+  "type": "job.completed",
+  "occurredAt": "2026-12-17T07:30:00Z",
+  "jobId": "job_demo",
+  "applicationId": "app_demo",
+  "status": "completed"
+}

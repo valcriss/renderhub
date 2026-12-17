@@ -1,0 +1,74 @@
+{
+  "id": "comfyui.image-to-video",
+  "providerId": "comfyui",
+  "version": "1.0.0",
+  "displayName": "Image vers vidéo (exemple non publié)",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "properties": {
+      "positivePrompt": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 5000
+      },
+      "negativePrompt": {
+        "type": "string",
+        "maxLength": 5000
+      },
+      "durationSeconds": {
+        "type": "number",
+        "minimum": 3,
+        "maximum": 5
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483647
+      }
+    },
+    "required": [
+      "positivePrompt",
+      "durationSeconds"
+    ],
+    "additionalProperties": false
+  },
+  "inputs": [
+    {
+      "name": "sourceImage",
+      "mimeTypes": [
+        "image/png",
+        "image/jpeg"
+      ],
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "video",
+      "mimeTypes": [
+        "video/mp4"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [
+    {
+      "modelId": "wan-ti2v-demo",
+      "version": "1.0.0"
+    }
+  ],
+  "requirements": {
+    "gpuRequired": true,
+    "vramMiB": 8192
+  },
+  "timeoutSeconds": 3600,
+  "mapping": [
+    {
+      "parameter": "positivePrompt",
+      "nodeId": "6",
+      "input": "text"
+    }
+  ],
+  "workflowAssetId": "workflow_example_not_executable"
+}

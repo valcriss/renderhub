@@ -1,0 +1,19 @@
+{
+  "id": "job_demo",
+  "operationId": "comfyui.image-to-video",
+  "version": "1.0.0",
+  "status": "completed",
+  "progress": 100,
+  "queuePosition": null,
+  "attempt": 1,
+  "createdAt": "2026-12-17T07:00:00Z",
+  "updatedAt": "2026-12-17T07:30:00Z",
+  "outputs": [
+    {
+      "assetId": "asset_video_demo",
+      "name": "video",
+      "contentType": "video/mp4",
+      "sizeBytes": 1024000
+    }
+  ]
+}

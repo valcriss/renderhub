@@ -1,0 +1,14 @@
+{
+  "operationId": "comfyui.image-to-video",
+  "version": "1.0.0",
+  "externalId": "demo-project-42-scene-3",
+  "parameters": {
+    "positivePrompt": "Coins slowly floating above a kitchen table",
+    "negativePrompt": "blur, flickering",
+    "durationSeconds": 5,
+    "seed": 123456
+  },
+  "inputs": {
+    "sourceImage": "asset_source_demo"
+  }
+}

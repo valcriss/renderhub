@@ -1,0 +1,13 @@
+{
+  "id": "job_demo",
+  "operationId": "comfyui.image-to-video",
+  "version": "1.0.0",
+  "status": "queued",
+  "progress": null,
+  "queuePosition": 1,
+  "blockedReason": "No compatible worker online",
+  "attempt": 0,
+  "createdAt": "2026-12-17T07:00:00Z",
+  "updatedAt": "2026-12-17T07:00:00Z",
+  "outputs": []
+}

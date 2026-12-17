@@ -1,0 +1,10 @@
+{
+  "operationId": "chatterbox.text-to-speech",
+  "version": "1.0.0",
+  "parameters": {
+    "text": "Aujourd'hui, parlons budget.",
+    "language": "fr-FR",
+    "voiceId": "narrateur-demo",
+    "outputFormat": "wav"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "providerId": "comfyui",
+  "version": "1.0.0",
+  "adapter": "comfyui-local",
+  "platform": "windows-x64",
+  "files": [
+    {
+      "url": "https://example.invalid/runtime.zip",
+      "relativePath": "runtime.zip",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "sizeBytes": 1
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "python",
+      "version": "TO_VALIDATE"
+    }
+  ],
+  "license": "TO_REVIEW",
+  "source": "https://example.invalid",
+  "approved": false
+}
