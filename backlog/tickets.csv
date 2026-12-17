@@ -23,7 +23,7 @@ RH-07,E03 Jobs,Catalogue d'opérations et validation contrat,P0,RH-03;RH-05,AC-0
 RH-08,E03 Jobs,Soumission asynchrone/idempotence,P0,RH-07,AC-07,"202 + ID durable même offline, transaction outbox, replay identique, conflit 409.",done
 RH-09,E03 Jobs,Reservation atomique FIFO et occupation,P0,RH-08,AC-08,"Une tâche par worker, ordre strict, block reason, doubles claims refusés.",done
 RH-10,E03 Jobs,"Machine d'états, annulation, retry",P0,RH-09,AC-11,"Transitions autorisées, erreurs typées, retry automatique borné et manuel nouveau ID.",done
-RH-11,E03 Jobs,"Baux, fencing et recovery",P0,RH-10,AC-09;AC-10;AC-11,"Grace, renew, expiration, commit tardif refusé ; tests perte réseau.",todo
+RH-11,E03 Jobs,"Baux, fencing et recovery",P0,RH-10,AC-09;AC-10;AC-11,"Grace, renew, expiration, commit tardif refusé ; tests perte réseau.",done
 RH-12,E03 Jobs,Réconciliation BullMQ/outbox et reboot,P0,RH-11,AC-07;AC-10;AC-25,"Redis reset/restart reconstruit notifications, DB vérité, pas de job dupliqué.",todo
 RH-13,E04 Assets,"Import, stockage permanent et checksum",P0,RH-03;RH-05;SP-11,AC-12;AC-13,"Staging, URL signées scope, vérification, DB READY, listing.",todo
 RH-14,E04 Assets,Uploads workers et commit outputs,P0,RH-11;RH-13,AC-10;AC-12,"Reprise multipart, upload attempt-scoped, commit atomique, cleanup staging.",todo

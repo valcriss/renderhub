@@ -7,6 +7,7 @@ import { clientApi } from './client-api.js';
 import { clientJobs } from './client-jobs.js';
 import { clientOperations } from './client-operations.js';
 import { checkBucket, ensureBucket } from './storage.js';
+import { startSweeper } from './sweeper.js';
 import { redisThrottle } from './throttle.js';
 
 const required = ['DATABASE_URL', 'REDIS_URL', 'S3_ENDPOINT_INTERNAL', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const;
@@ -50,7 +51,10 @@ await app.register(clientApi, {
   },
 });
 
+const stopSweeper = startSweeper(prisma, (error) => app.log.error({ err: error }, 'sweep failed'));
+
 async function shutdown() {
+  await stopSweeper();
   await app.close();
   await Promise.all([prisma.$disconnect(), redis.quit()]);
   s3.destroy();

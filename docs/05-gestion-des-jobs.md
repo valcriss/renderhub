@@ -31,6 +31,7 @@ stateDiagram-v2
  assigned --> recovering
  running --> recovering
  uploading --> recovering
+ recovering --> assigned
  recovering --> running
  recovering --> uploading
  recovering --> retrying

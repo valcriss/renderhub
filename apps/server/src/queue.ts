@@ -6,6 +6,8 @@ import { PRODUCT_VERSION } from './version.js';
 
 export const OFFLINE_AFTER_MS = 60_000;
 export const LEASE_MS = 60_000;
+// How long after its lease a silent worker may still come back to its attempt.
+export const GRACE_MS = 30 * 60_000;
 
 export type BlockReason =
   | 'queue_paused' | 'no_worker' | 'no_worker_online' | 'version_mismatch'
@@ -53,7 +55,7 @@ export async function queueState(db: Db) {
 
 // Reservations and pauses take turns, so that no reservation can commit after a
 // pause has been acknowledged.
-const lockQueue = (tx: Db) => tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext('renderhub.queue'))) AS "lock"`;
+export const lockQueue = (tx: Db) => tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext('renderhub.queue'))) AS "lock"`;
 
 export function setQueuePaused(prisma: PrismaClient, paused: boolean, record: (tx: Db) => Promise<unknown>) {
   return prisma.$transaction(async (tx) => {
@@ -83,7 +85,7 @@ export async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
 }
 
 // A retry that has waited long enough goes back to the tail, with a new number.
-async function requeueDueJobs(tx: Db) {
+export async function requeueDueJobs(tx: Db) {
   const due = await tx.$queryRaw<{ id: string }[]>`
     SELECT "id"::text AS "id" FROM "jobs" WHERE "state" = 'retrying' AND "retry_at" <= ${new Date()}
     ORDER BY "retry_at", "sequence" FOR UPDATE`;

@@ -80,7 +80,7 @@ test('the database refuses transitions that the state diagram does not have', as
 test('progress follows the phases and never goes back', async () => {
   const { id } = await submit();
   const held = await claim();
-  assert.deepEqual(await report(held, 'running', 40), { cancelRequested: false });
+  assert.equal((await report(held, 'running', 40)).cancelRequested, false);
   await report(held, 'running', 10);
   assert.equal((await read(id)).progress, 40);
   await report(held, 'uploading', 100);
@@ -146,7 +146,7 @@ test('a running job is cancelled when its worker confirms, even if it then fails
   await report(held, 'running', 50);
   const asked = (await post(`/jobs/${id}/cancel`)).json();
   assert.deepEqual([asked.status, asked.cancelRequested], ['running', true]);
-  assert.deepEqual(await report(held, 'uploading', 90), { cancelRequested: true });
+  assert.equal((await report(held, 'uploading', 90)).cancelRequested, true);
   assert.equal((await read(id)).status, 'running');
   await fail(held, 'PROVIDER_CRASH');
   const job = await read(id);

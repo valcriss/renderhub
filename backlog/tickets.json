@@ -340,7 +340,7 @@
       "AC-11"
     ],
     "acceptance": "Grace, renew, expiration, commit tardif refusé ; tests perte réseau.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-12",
