@@ -1,0 +1,9 @@
+[package]
+name = "renderhub-agent"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "renderhub-agent"
+path = "src/main.rs"
+

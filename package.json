@@ -1,0 +1,10 @@
+{
+  "name": "renderhub",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/server", "apps/web", "apps/mcp", "packages/contracts"],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm test"
+  }
+}
