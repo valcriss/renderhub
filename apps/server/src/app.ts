@@ -1,7 +1,8 @@
 import Fastify from 'fastify';
 
-export function createApp(checkReady: () => Promise<void>, logger = false) {
-  const app = Fastify({ logger });
+export function createApp(checkReady: () => Promise<void>, logger = false, trustProxy: string[] = []) {
+  // Forwarded addresses are believed only from the listed proxies.
+  const app = Fastify({ logger, trustProxy: trustProxy.length > 0 ? trustProxy : false });
   app.get('/health', async () => ({ status: 'alive' }));
   app.get('/ready', async (_request, reply) => {
     try {

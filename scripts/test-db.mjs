@@ -1,22 +1,30 @@
-// Runs tests/db against a disposable PostgreSQL with the image pinned in compose.yaml.
+// Runs tests/db against a disposable PostgreSQL and Redis with the images pinned in compose.yaml.
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 
-const image = /image: (postgres:\S+)/.exec(readFileSync('compose.yaml', 'utf8'))[1];
+const compose = readFileSync('compose.yaml', 'utf8');
+const image = (service) => new RegExp(`image: (${service}:\\S+)`).exec(compose)[1];
 const name = `renderhub-testdb-${randomBytes(4).toString('hex')}`;
+const redisName = `${name}-redis`;
 const password = randomBytes(24).toString('hex');
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
 const node = (args, env) => execFileSync(process.execPath, args, { stdio: 'inherit', env: { ...process.env, ...env } });
 // The CLI may be hoisted or live in the server workspace.
-const prisma = [createRequire(new URL('../apps/server/package.json', import.meta.url)).resolve('prisma/build/index.js')];
+const server = createRequire(new URL('../apps/server/package.json', import.meta.url));
+const prisma = [server.resolve('prisma/build/index.js')];
+const tsx = pathToFileURL(server.resolve('tsx')).href;
 const schema = 'apps/server/prisma/schema.prisma';
 
-docker('run', '-d', '--name', name, '-p', '127.0.0.1::5432', '-e', `POSTGRES_PASSWORD=${password}`, image);
+const run = (container, port, service, ...options) =>
+  docker('run', '-d', '--name', container, '-p', `127.0.0.1::${port}`, ...options, image(service));
+const address = (container, port) => docker('port', container, `${port}/tcp`).split('\n')[0];
 try {
-  const address = docker('port', name, '5432/tcp').split('\n')[0];
+  run(name, 5432, 'postgres', '-e', `POSTGRES_PASSWORD=${password}`);
+  run(redisName, 6379, 'redis');
   for (let tries = 0; ; tries += 1) {
     try {
       // TCP only: the temporary server used during initialisation listens on the socket alone.
@@ -27,11 +35,15 @@ try {
       await sleep(500);
     }
   }
-  const env = { DATABASE_URL: `postgresql://postgres:${password}@${address}/postgres` };
+  const env = {
+    DATABASE_URL: `postgresql://postgres:${password}@${address(name, 5432)}/postgres`,
+    REDIS_URL: `redis://${address(redisName, 6379)}`,
+    TSX_LOADER: tsx,
+  };
   node([...prisma, 'migrate', 'deploy', '--schema', schema], env);
   // Fails if the migrations and the Prisma schema have drifted apart.
   node([...prisma, 'migrate', 'diff', '--from-url', env.DATABASE_URL, '--to-schema-datamodel', schema, '--exit-code'], env);
-  node(['--test', 'tests/db/model.test.mjs'], env);
+  node(['--import', tsx, '--test', '--test-concurrency=1', 'tests/db/model.test.mjs', 'tests/db/auth.test.mjs'], env);
 } finally {
-  docker('rm', '-f', '-v', name);
+  docker('rm', '-f', '-v', name, redisName);
 }

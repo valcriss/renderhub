@@ -1,5 +1,8 @@
 services:
   server:
+    environment:
+      # Plain HTTP on the loopback interface only.
+      COOKIE_SECURE: 'false'
     ports:
       - 127.0.0.1:13000:3000
   postgres:

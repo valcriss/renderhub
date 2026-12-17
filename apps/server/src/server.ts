@@ -1,8 +1,10 @@
 import { PrismaClient } from '@prisma/client';
 import { Redis } from 'ioredis';
 import { S3Client } from '@aws-sdk/client-s3';
+import { adminAuth } from './admin-auth.js';
 import { createApp } from './app.js';
 import { checkBucket, ensureBucket } from './storage.js';
+import { redisThrottle } from './throttle.js';
 
 const required = ['DATABASE_URL', 'REDIS_URL', 'S3_ENDPOINT_INTERNAL', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'] as const;
 for (const name of required) {
@@ -27,7 +29,14 @@ const app = createApp(async () => {
       redis.ping(),
       checkBucket(s3, bucket),
   ]);
-}, true);
+}, true, (process.env.TRUST_PROXY ?? '').split(',').map((entry) => entry.trim()).filter(Boolean));
+
+await app.register(adminAuth, {
+  prefix: '/api/v1/admin',
+  prisma,
+  throttle: redisThrottle(redis),
+  secureCookie: process.env.COOKIE_SECURE !== 'false',
+});
 
 async function shutdown() {
   await app.close();

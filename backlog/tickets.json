@@ -234,7 +234,7 @@
       "AC-23"
     ],
     "acceptance": "Login/logout, hash, cookies et CSRF, audit, credentials sans secret log.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-05",

@@ -1,9 +1,9 @@
-import { randomBytes, scrypt as callbackScrypt } from 'node:crypto';
-import { promisify } from 'node:util';
 import { PrismaClient } from '@prisma/client';
+import { normalizeEmail } from './admin-auth.js';
+import { hashPassword } from './password.js';
 
-const login = process.env.ADMIN_LOGIN ?? 'admin';
-if (!/^[A-Za-z0-9._-]{1,128}$/.test(login)) throw new Error('Invalid ADMIN_LOGIN');
+const email = normalizeEmail(process.env.ADMIN_EMAIL ?? '');
+if (email.length > 254 || !/^[^@\s]+@[^@\s]+$/.test(email)) throw new Error('Set ADMIN_EMAIL to a valid address');
 if (!process.env.DATABASE_URL) throw new Error('Missing DATABASE_URL');
 if (process.stdin.isTTY) throw new Error('Provide the initial password on standard input');
 
@@ -16,10 +16,11 @@ const prisma = new PrismaClient();
 try {
   const existing = await prisma.adminAccount.count();
   if (existing !== 0) throw new Error('An administrator already exists');
-  const salt = randomBytes(32);
-  const derived = await promisify(callbackScrypt)(password, salt, 64) as Buffer;
-  const passwordHash = `scrypt$16384$8$1$${salt.toString('base64')}$${derived.toString('base64')}`;
-  await prisma.adminAccount.create({ data: { login, passwordHash } });
+  const passwordHash = await hashPassword(password);
+  await prisma.$transaction([
+    prisma.adminAccount.create({ data: { email, passwordHash } }),
+    prisma.auditEvent.create({ data: { type: 'admin.created', adminId: 1 } }),
+  ]);
   console.log('Initial administrator created');
 } finally {
   await prisma.$disconnect();
