@@ -147,6 +147,8 @@ try {
   await render('comfyui.image-upscale', {}, { sourceImage: source });
   await render('comfyui.text-to-video', { prompt: `${prompt}, slow camera push in`, frames: 49, seed: 7 });
   await render('comfyui.image-to-video', { prompt: 'slow camera push in, the light moves gently', frames: 49 }, { sourceImage: source });
+  await render('comfyui.ltx-text-to-video', { prompt: `${prompt}, slow camera push in`, frames: 49, seed: 7 });
+  await render('comfyui.ltx-image-to-video', { prompt: 'slow camera push in, the light moves gently', frames: 49 }, { sourceImage: source });
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

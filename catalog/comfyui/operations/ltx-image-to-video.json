@@ -1,0 +1,325 @@
+{
+  "id": "comfyui.ltx-image-to-video",
+  "providerId": "comfyui",
+  "version": "1.0.0",
+  "status": "draft",
+  "outputs": [
+    {
+      "name": "video",
+      "mimeTypes": [
+        "video/mp4"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [
+    {
+      "modelId": "ltxv-2b-distilled",
+      "version": "0.9.8"
+    }
+  ],
+  "requirements": {
+    "gpuRequired": true,
+    "vramMiB": 8188
+  },
+  "timeoutSeconds": 3600,
+  "displayName": "Image vers vidéo (LTX)",
+  "description": "LTX-Video 2B 0.9.8 distillé, 24 images par seconde, sans son. Rapide, mais le mouvement est souvent faible. La source est recadrée au format demandé.",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "negativePrompt": {
+        "type": "string",
+        "maxLength": 2000
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483647
+      },
+      "steps": {
+        "type": "integer",
+        "minimum": 4,
+        "maximum": 20
+      },
+      "guidance": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 4
+      },
+      "width": {
+        "type": "integer",
+        "minimum": 256,
+        "maximum": 1024,
+        "multipleOf": 32
+      },
+      "height": {
+        "type": "integer",
+        "minimum": 256,
+        "maximum": 1024,
+        "multipleOf": 32
+      },
+      "frames": {
+        "type": "integer",
+        "enum": [
+          49,
+          73,
+          97,
+          121
+        ]
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "inputs": [
+    {
+      "name": "sourceImage",
+      "mimeTypes": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "required": true
+    }
+  ],
+  "workflow": {
+    "1": {
+      "class_type": "CheckpointLoaderSimple",
+      "inputs": {
+        "ckpt_name": "ltxv-2b-0.9.8-distilled.safetensors"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "t5xxl_fp8_e4m3fn_scaled.safetensors",
+        "type": "ltxv"
+      }
+    },
+    "5": {
+      "class_type": "LTXVImgToVideo",
+      "inputs": {
+        "positive": [
+          "6",
+          0
+        ],
+        "negative": [
+          "7",
+          0
+        ],
+        "vae": [
+          "1",
+          2
+        ],
+        "image": [
+          "12",
+          0
+        ],
+        "width": 768,
+        "height": 512,
+        "length": 97,
+        "batch_size": 1,
+        "strength": 1
+      }
+    },
+    "6": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "",
+        "clip": [
+          "2",
+          0
+        ]
+      }
+    },
+    "7": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "",
+        "clip": [
+          "2",
+          0
+        ]
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "18",
+          0
+        ],
+        "vae": [
+          "1",
+          2
+        ]
+      }
+    },
+    "9": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "11",
+          0
+        ],
+        "filename_prefix": "renderhub",
+        "format": "mp4",
+        "codec": "h264"
+      }
+    },
+    "11": {
+      "class_type": "CreateVideo",
+      "inputs": {
+        "images": [
+          "8",
+          0
+        ],
+        "fps": 24
+      }
+    },
+    "12": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "source.png"
+      }
+    },
+    "13": {
+      "class_type": "LTXVConditioning",
+      "inputs": {
+        "positive": [
+          "5",
+          0
+        ],
+        "negative": [
+          "5",
+          1
+        ],
+        "frame_rate": 24
+      }
+    },
+    "14": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "euler"
+      }
+    },
+    "15": {
+      "class_type": "LTXVScheduler",
+      "inputs": {
+        "steps": 8,
+        "max_shift": 2.05,
+        "base_shift": 0.95,
+        "stretch": true,
+        "terminal": 0.1,
+        "latent": [
+          "5",
+          2
+        ]
+      }
+    },
+    "16": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": 0
+      }
+    },
+    "17": {
+      "class_type": "CFGGuider",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "13",
+          0
+        ],
+        "negative": [
+          "13",
+          1
+        ],
+        "cfg": 1
+      }
+    },
+    "18": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": [
+          "16",
+          0
+        ],
+        "guider": [
+          "17",
+          0
+        ],
+        "sampler": [
+          "14",
+          0
+        ],
+        "sigmas": [
+          "15",
+          0
+        ],
+        "latent_image": [
+          "5",
+          2
+        ]
+      }
+    }
+  },
+  "mapping": [
+    {
+      "parameter": "prompt",
+      "nodeId": "6",
+      "input": "text"
+    },
+    {
+      "parameter": "negativePrompt",
+      "nodeId": "7",
+      "input": "text"
+    },
+    {
+      "parameter": "seed",
+      "nodeId": "16",
+      "input": "noise_seed"
+    },
+    {
+      "parameter": "steps",
+      "nodeId": "15",
+      "input": "steps"
+    },
+    {
+      "parameter": "guidance",
+      "nodeId": "17",
+      "input": "cfg"
+    },
+    {
+      "parameter": "width",
+      "nodeId": "5",
+      "input": "width"
+    },
+    {
+      "parameter": "height",
+      "nodeId": "5",
+      "input": "height"
+    },
+    {
+      "parameter": "frames",
+      "nodeId": "5",
+      "input": "length"
+    },
+    {
+      "parameter": "sourceImage",
+      "nodeId": "12",
+      "input": "image"
+    }
+  ]
+}

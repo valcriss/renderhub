@@ -34,7 +34,7 @@
       "AC-17"
     ],
     "acceptance": "Tester workflow et même entrée de référence ; comparer qualité/temps et consigner échecs.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-04",
@@ -581,7 +581,7 @@
       "AC-17"
     ],
     "acceptance": "Intégration, manifestes, limitations visibles, tests réels.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-27",

@@ -1,0 +1,24 @@
+{
+  "id": "ltxv-2b-distilled",
+  "providerId": "comfyui",
+  "version": "0.9.8",
+  "files": [
+    {
+      "url": "https://huggingface.co/Lightricks/LTX-Video/resolve/8984fa25007f376c1a299016d0957a37a2f797bb/ltxv-2b-0.9.8-distilled.safetensors",
+      "relativePath": "checkpoints/ltxv-2b-0.9.8-distilled.safetensors",
+      "sha256": "76aa8c4786af752fa6f951947129d5290c3c6c0b2fadcadea6b5e114ae2cad8f",
+      "sizeBytes": 6340744492
+    },
+    {
+      "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5/t5xxl_fp8_e4m3fn_scaled.safetensors",
+      "relativePath": "text_encoders/t5xxl_fp8_e4m3fn_scaled.safetensors",
+      "sha256": "a498f0485dc9536735258018417c3fd7758dc3bccc0a645feaa472b34955557a",
+      "sizeBytes": 5157348688
+    }
+  ],
+  "license": "LTXV Open Weights 0.X, restrictions d’usage ; encodeur T5-XXL Apache-2.0",
+  "licenseEvidence": "https://huggingface.co/Lightricks/LTX-Video/blob/8984fa25007f376c1a299016d0957a37a2f797bb/LTX-Video-Open-Weights-License-0.X.txt",
+  "vramMiB": 8188,
+  "ramMiB": 16384,
+  "status": "draft"
+}
