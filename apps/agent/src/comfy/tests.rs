@@ -35,6 +35,7 @@ fn execution(folder: &Folder, definition: Value, parameters: Value) -> Execution
 fn definition() -> Value {
     json!({
         "output": "image",
+        "contentType": "image/png",
         "workflow": {
             "1": { "class_type": "CLIPTextEncode", "inputs": { "text": "kept", "clip": ["9", 1] } },
             "2": { "class_type": "LoadImage", "inputs": { "image": "none.png" } },
@@ -156,6 +157,15 @@ fn the_saved_image_becomes_the_declared_output() {
     );
     assert!(folder.0.join("outputs").join("image.png").is_file());
 
+    // A video is read where ComfyUI lists it, under "images".
+    let mut video = execution(&folder, definition(), json!({}));
+    video.definition["output"] = json!("video");
+    video.definition["contentType"] = json!("video/mp4");
+    std::fs::write(folder.0.join("a_00001_.mp4"), b"mp4").unwrap();
+    let listed = history(json!([image("a_00001_.mp4", "output")]));
+    assert!(collect(&listed, &folder.0, &video).is_ok());
+    assert!(folder.0.join("outputs").join("video.mp4").is_file());
+
     let failed = |text: &str| json!({ "status": { "status_str": "error", "messages": [["execution_error", { "exception_type": text }]] } });
     assert_eq!(
         code(&failed("torch.OutOfMemoryError")),
@@ -199,6 +209,7 @@ async fn the_shipped_workflows_run_on_this_gpu() {
         let folder = Folder::new();
         let definition = json!({
             "workflow": manifest["workflow"], "mapping": manifest["mapping"], "output": "image",
+            "contentType": "image/png",
         });
         let mut job = execution(&folder, definition, parameters);
         for (input, path) in [("sourceImage", &source), ("maskImage", &path("MASK"))] {
@@ -230,5 +241,60 @@ async fn the_shipped_workflows_run_on_this_gpu() {
             side(20),
             bytes.len()
         );
+    }
+}
+
+/// Runs the cases of a JSON file with the shipped operations and prints their
+/// times, for a benchmark. Same variables as above, plus RENDERHUB_COMFY_CASES:
+/// `[{ "name", "operation", "parameters", "source"? }]`.
+#[tokio::test]
+#[ignore = "needs a ComfyUI, its models and a GPU"]
+async fn measure_the_cases_of_a_file() {
+    let path =
+        |name: &str| PathBuf::from(std::env::var(format!("RENDERHUB_COMFY_{name}")).unwrap());
+    let launch = Launch {
+        python: path("PYTHON"),
+        main: path("MAIN"),
+        models: vec![path("MODELS")],
+    };
+    let results = path("OUT");
+    let cases: Value = serde_json::from_slice(&std::fs::read(path("CASES")).unwrap()).unwrap();
+    let now = || std::time::UNIX_EPOCH.elapsed().unwrap().as_secs();
+    for case in cases.as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let operation = case["operation"].as_str().unwrap();
+        let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("../../catalog/comfyui/operations/{operation}.json"));
+        let manifest: Value = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+        let folder = Folder::new();
+        let definition = json!({
+            "workflow": manifest["workflow"], "mapping": manifest["mapping"],
+            "output": manifest["outputs"][0]["name"], "contentType": manifest["outputs"][0]["mimeTypes"][0],
+        });
+        let mut job = execution(&folder, definition, case["parameters"].clone());
+        if let Some(source) = case["source"].as_str() {
+            job.inputs.push(InputFile {
+                name: "sourceImage".into(),
+                path: PathBuf::from(source),
+                content_type: "image/png".into(),
+            });
+        }
+        let start = now();
+        let produced = run(&launch, &job, &results.join(format!("{name}.log"))).await;
+        match produced {
+            Ok(produced) => {
+                let file = &produced[0].file;
+                let extension = file.rsplit('.').next().unwrap();
+                let target = results.join(format!("{name}.{extension}"));
+                std::fs::copy(job.outputs.join(file), &target).unwrap();
+                let size = std::fs::metadata(target).unwrap().len();
+                println!("case {name} ok start {start} end {} bytes {size}", now());
+            }
+            Err(failure) => println!(
+                "case {name} failed {} start {start} end {}",
+                failure.code,
+                now()
+            ),
+        }
     }
 }

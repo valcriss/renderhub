@@ -86,7 +86,7 @@ export async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
 
 /** What an engine driven by a workflow needs, from the pinned version. */
 const execution = ({ providerId, workflow, mapping, dependencies, outputs }: OperationDefinition) =>
-  workflow ? { providerId, workflow, mapping: mapping ?? [], models: dependencies, output: outputs[0]!.name } : null;
+  workflow ? { providerId, workflow, mapping: mapping ?? [], models: dependencies, output: outputs[0]!.name, contentType: outputs[0]!.mimeTypes[0]! } : null;
 
 // A retry that has waited long enough goes back to the tail, with a new number.
 export async function requeueDueJobs(tx: Db) {

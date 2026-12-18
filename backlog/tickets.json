@@ -22,7 +22,7 @@
       "AC-17"
     ],
     "acceptance": "Tester clip I2V/T2V 480p puis 720p si possible ; versions, RAM/VRAM, durée, qualité, licence.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-03",
@@ -566,7 +566,7 @@
       "AC-17"
     ],
     "acceptance": "I2V/T2V versions exactes, 8 Go benchmark manuel, operation publiée seulement si OK.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-26",

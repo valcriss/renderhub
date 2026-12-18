@@ -40,5 +40,5 @@ test('a mapping cannot rewire a workflow or name what is not there', () => {
   assert.deepEqual(refused((o) => { o.mapping[0].input = 'clip'; }), ['/mapping/0']);
   assert.deepEqual(refused((o) => { o.mapping[0].nodeId = '99'; }), ['/mapping/0']);
   assert.deepEqual(refused((o) => { o.mapping[0].input = '__proto__'; }), ['/mapping/0']);
-  assert.deepEqual(refused((o) => { o.mapping.shift(); o.outputs[0].mimeTypes = ['video/mp4']; }), ['/outputs']);
+  assert.deepEqual(refused((o) => { o.mapping.shift(); o.outputs[0].mimeTypes = ['image/jpeg']; }), ['/outputs']);
 });

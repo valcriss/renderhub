@@ -151,8 +151,8 @@ export function checkWorkflow(definition: OperationDefinition): FieldError[] {
   if (definition.providerId !== WORKFLOW_PROVIDER || !workflow) return [];
   const errors: FieldError[] = [];
   const fail = (path: string, message: string) => errors.push({ path, message });
-  if (outputs.length !== 1 || outputs[0]!.mimeTypes.join() !== 'image/png') {
-    fail('/outputs', 'must be a single image/png output, the only kind the adapter reads for now');
+  if (outputs.length !== 1 || !['image/png', 'video/mp4'].includes(outputs[0]!.mimeTypes.join())) {
+    fail('/outputs', 'must be a single image/png or video/mp4 output, the kinds the adapter reads');
   }
   const mapping = definition.mapping ?? [];
   const properties = (definition.parameterSchema.properties ?? {}) as Record<string, { type?: unknown }>;

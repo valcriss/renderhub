@@ -1,6 +1,6 @@
 // Manual recipe on a Windows PC with an NVIDIA GPU: the Compose stack, the release
-// agent installing ComfyUI from the shipped manifests, then the four image
-// operations. It downloads gigabytes and is never run by CI.
+// agent installing ComfyUI from the shipped manifests, then the image and
+// video operations. It downloads gigabytes and is never run by CI.
 //   RENDERHUB_RECIPE_DATA  agent data directory, kept between runs
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -81,7 +81,7 @@ async function render(operationId, parameters, inputs) {
     const found = await send('GET', `/jobs/${id}`);
     assert.notEqual(found.status, 'failed', JSON.stringify(found));
     return found.status === 'completed' && found;
-  }, 900);
+  }, 3600);
   const asset = await send('GET', `/assets/${job.outputs[0].assetId}`);
   console.log(`ok  ${operationId}: ${Math.round((Date.now() - started) / 1000)} s, ${asset.sizeBytes} bytes`);
   return asset.id;
@@ -145,6 +145,8 @@ try {
   await render('comfyui.image-to-image', { prompt: 'the same desk as a watercolour painting', strength: 0.6 }, { sourceImage: source });
   await render('comfyui.image-inpaint', { prompt: 'a small green plant in a pot' }, { sourceImage: source, maskImage: await upload(mask()) });
   await render('comfyui.image-upscale', {}, { sourceImage: source });
+  await render('comfyui.text-to-video', { prompt: `${prompt}, slow camera push in`, frames: 49, seed: 7 });
+  await render('comfyui.image-to-video', { prompt: 'slow camera push in, the light moves gently', frames: 49 }, { sourceImage: source });
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

@@ -341,7 +341,8 @@ async fn follow(
     }
 }
 
-/// The first image the workflow saved.
+/// The first file the workflow saved, of the type the operation declares. ComfyUI
+/// lists videos with the images.
 fn collect(
     history: &Value,
     produced: &Path,
@@ -353,6 +354,15 @@ fn collect(
         return Err(if memory { MEMORY } else { INTERNAL });
     }
     let output = execution.definition["output"].as_str().ok_or(INTERNAL)?;
+    let content_type = execution.definition["contentType"]
+        .as_str()
+        .ok_or(INTERNAL)?;
+    let extension = match content_type {
+        "image/png" => "png",
+        "video/mp4" => "mp4",
+        _ => return Err(INTERNAL),
+    };
+    let suffix = format!(".{extension}");
     let name = history["outputs"]
         .as_object()
         .into_iter()
@@ -361,9 +371,9 @@ fn collect(
         .flatten()
         .filter(|image| image["type"] == "output" && image["subfolder"] == "")
         .find_map(|image| image["filename"].as_str())
-        .filter(|name| workspace::plain_name(name) && name.ends_with(".png"))
+        .filter(|name| workspace::plain_name(name) && name.ends_with(&suffix))
         .ok_or(INTERNAL)?;
-    let file = format!("{output}.png");
+    let file = format!("{output}.{extension}");
     if !workspace::plain_name(&file) {
         return Err(INTERNAL);
     }
@@ -371,7 +381,7 @@ fn collect(
     Ok(vec![Output {
         output_name: output.to_owned(),
         file,
-        content_type: "image/png".to_owned(),
+        content_type: content_type.to_owned(),
     }])
 }
 
