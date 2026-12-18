@@ -1,6 +1,6 @@
 # Backlog MVP
 
-65 tickets, dont 14 prototypes. Importables via backlog/tickets.json et tickets.csv. Les IDs sont locaux, pas des issues GitHub créées. Priorités P0 socle/risques bloquants, P1 périmètre MVP. RH-01 à RH-05, RH-07 à RH-14, RH-16, RH-18, RH-19, RH-21, RH-22, RH-23, RH-24, RH-25, RH-33, RH-48, SP-02, SP-11 et SP-12 sont terminés ; les autres tickets restent à faire.
+66 tickets, dont 14 prototypes. Importables via backlog/tickets.json et tickets.csv. Les IDs sont locaux, pas des issues GitHub créées. Priorités P0 socle/risques bloquants, P1 périmètre MVP. RH-01 à RH-05, RH-07 à RH-14, RH-16, RH-18, RH-19, RH-21, RH-22, RH-23, RH-24, RH-25, RH-33, RH-48, SP-02, SP-11 et SP-12 sont terminés ; les autres tickets restent à faire.
 
 ## Ordre suggéré
 1. Spikes P0 + socle en parallèle logique ; documenter les décisions avant dépendances irréversibles.
@@ -76,5 +76,6 @@
 | RH-49 | E12 Qualité | E2E mock et tests sécurité complets | P1 | RH-23, RH-37, RH-40, RH-43, RH-44, RH-48 | AC-03, AC-06, AC-07, AC-08, AC-09, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-23, AC-24 |
 | RH-50 | E12 Qualité | Manuel chaîne Le Budget de bout en bout | P1 | RH-25, RH-26, RH-27, RH-29, RH-30, RH-31, RH-35, RH-38, RH-42, RH-46, RH-49 | AC-17, AC-18, AC-19, AC-20, AC-21, AC-27 |
 | RH-51 | E12 Qualité | Release publique et documentation | P1 | RH-47, RH-48, RH-50, SP-12 | AC-25, AC-26, AC-27 |
+| RH-52 | E12 Qualité | MiniMax H3 image vers vidéo (optionnel) | P1 | RH-24, RH-25 | AC-17 |
 
 Chaque ticket JSON/CSV comprend des critères de réalisation spécifiques. Les tickets GPU sont manuels au MVP. Pas de release si critères non couverts, sauf arbitrage utilisateur documenté.

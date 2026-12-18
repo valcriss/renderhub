@@ -1023,5 +1023,20 @@
     ],
     "acceptance": "Recette signée, licences notices, Apache-2.0 code original, tag produit unique, GHCR/MSI, guide utilisateur.",
     "status": "todo"
+  },
+  {
+    "id": "RH-52",
+    "epic": "E07 Providers",
+    "title": "MiniMax H3 image vers vidéo (optionnel)",
+    "priority": "P1",
+    "dependsOn": [
+      "RH-24",
+      "RH-25"
+    ],
+    "acceptanceCriteriaIds": [
+      "AC-17"
+    ],
+    "acceptance": "Opération avec première et dernière image, désactivée tant que l'exploitant n'a pas l'autorisation de MiniMax pour son territoire (la licence exclut notamment l'UE, le Royaume-Uni, la Corée du Sud et les États-Unis) ; versions et empreintes exactes des fichiers, mémoire, durée et qualité mesurées sur 8 Go ; mentions exigées par la licence (affichage « MiniMax H3 », marquage IA, notice) ; aucun fichier redistribué.",
+    "status": "todo"
   }
 ]
