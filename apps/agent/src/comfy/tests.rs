@@ -64,6 +64,12 @@ fn only_mapped_literals_are_replaced() {
     assert_eq!(workflow["2"]["inputs"]["image"], "input-0.png");
     assert!(folder.0.join("input-0.png").is_file());
 
+    // A video input is written with its own extension.
+    job.inputs[0].content_type = "video/mp4".into();
+    assert_eq!(prepare(&job, &folder.0).unwrap()["2"]["inputs"]["image"], "input-0.mp4");
+    assert!(folder.0.join("input-0.mp4").is_file());
+    job.inputs[0].content_type = "image/png".into();
+
     // An absent parameter keeps the value of the workflow.
     job.parameters = json!({});
     assert_eq!(
@@ -274,9 +280,9 @@ async fn measure_the_cases_of_a_file() {
         let mut job = execution(&folder, definition, case["parameters"].clone());
         if let Some(source) = case["source"].as_str() {
             job.inputs.push(InputFile {
-                name: "sourceImage".into(),
+                name: manifest["inputs"][0]["name"].as_str().unwrap().into(),
                 path: PathBuf::from(source),
-                content_type: "image/png".into(),
+                content_type: manifest["inputs"][0]["mimeTypes"][0].as_str().unwrap().into(),
             });
         }
         let start = now();

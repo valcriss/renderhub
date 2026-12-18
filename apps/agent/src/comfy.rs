@@ -140,6 +140,7 @@ fn prepare(execution: &Execution, inputs: &Path) -> Result<Value, ProviderError>
                 "image/png" => "png",
                 "image/jpeg" => "jpg",
                 "image/webp" => "webp",
+                "video/mp4" => "mp4",
                 _ => return Err(INVALID),
             };
             let name = format!("input-{index}.{extension}");
@@ -180,6 +181,7 @@ fn command(
             "checkpoints",
             "clip_vision",
             "diffusion_models",
+            "frame_interpolation",
             "latent_upscale_models",
             "loras",
             "text_encoders",

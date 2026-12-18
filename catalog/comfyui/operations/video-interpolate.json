@@ -1,0 +1,152 @@
+{
+  "id": "comfyui.video-interpolate",
+  "providerId": "comfyui",
+  "version": "1.0.0",
+  "status": "draft",
+  "inputs": [
+    {
+      "name": "sourceVideo",
+      "mimeTypes": [
+        "video/mp4"
+      ],
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "video",
+      "mimeTypes": [
+        "video/mp4"
+      ],
+      "required": true
+    }
+  ],
+  "requirements": {
+    "gpuRequired": true,
+    "vramMiB": 8188
+  },
+  "timeoutSeconds": 3600,
+  "displayName": "Interpolation d’images (RIFE)",
+  "description": "RIFE 4.26 : multiplie le nombre d’images d’une vidéo MP4 pour la rendre plus fluide, à durée égale. Le son est conservé.",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "multiplier": {
+        "type": "integer",
+        "enum": [
+          2,
+          3,
+          4
+        ]
+      }
+    }
+  },
+  "dependencies": [
+    {
+      "modelId": "rife-v4-26",
+      "version": "4.26.0"
+    }
+  ],
+  "workflow": {
+    "1": {
+      "class_type": "FrameInterpolationModelLoader",
+      "inputs": {
+        "model_name": "rife_v4.26.safetensors"
+      }
+    },
+    "2": {
+      "class_type": "LoadVideo",
+      "inputs": {
+        "file": "source.mp4"
+      }
+    },
+    "3": {
+      "class_type": "GetVideoComponents",
+      "inputs": {
+        "video": [
+          "2",
+          0
+        ]
+      }
+    },
+    "4": {
+      "class_type": "PrimitiveInt",
+      "inputs": {
+        "value": 2
+      }
+    },
+    "5": {
+      "class_type": "FrameInterpolate",
+      "inputs": {
+        "interp_model": [
+          "1",
+          0
+        ],
+        "images": [
+          "3",
+          0
+        ],
+        "multiplier": [
+          "4",
+          0
+        ]
+      }
+    },
+    "6": {
+      "class_type": "ComfyMathExpression",
+      "inputs": {
+        "expression": "a * b",
+        "values.a": [
+          "3",
+          2
+        ],
+        "values.b": [
+          "4",
+          0
+        ]
+      }
+    },
+    "7": {
+      "class_type": "CreateVideo",
+      "inputs": {
+        "images": [
+          "5",
+          0
+        ],
+        "audio": [
+          "3",
+          1
+        ],
+        "fps": [
+          "6",
+          0
+        ]
+      }
+    },
+    "8": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "7",
+          0
+        ],
+        "filename_prefix": "renderhub",
+        "format": "mp4",
+        "codec": "h264"
+      }
+    }
+  },
+  "mapping": [
+    {
+      "parameter": "multiplier",
+      "nodeId": "4",
+      "input": "value"
+    },
+    {
+      "parameter": "sourceVideo",
+      "nodeId": "2",
+      "input": "file"
+    }
+  ]
+}

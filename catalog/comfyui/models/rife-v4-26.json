@@ -1,0 +1,18 @@
+{
+  "id": "rife-v4-26",
+  "providerId": "comfyui",
+  "version": "4.26.0",
+  "files": [
+    {
+      "url": "https://huggingface.co/Comfy-Org/Frame-Interpolation/resolve/aa7009be4d1471ea0bac91d6fe4d7e4b637cbbfc/frame_interpolation/rife_v4.26.safetensors",
+      "relativePath": "frame_interpolation/rife_v4.26.safetensors",
+      "sha256": "151874592c877740e5db11522f4514df569eeafb0a0fcb2696f16e9e8d317c94",
+      "sizeBytes": 22674688
+    }
+  ],
+  "license": "MIT (Practical-RIFE)",
+  "licenseEvidence": "https://github.com/hzwer/Practical-RIFE/blob/bbfd2ea90910789a860ea3e2b32a240cd577b75e/LICENSE",
+  "vramMiB": 1024,
+  "ramMiB": 4096,
+  "status": "draft"
+}
