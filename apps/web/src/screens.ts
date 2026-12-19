@@ -9,6 +9,7 @@ export const SCREENS = [
   { path: 'playground', label: 'Playground', icon: '▷' },
   { path: 'assets', label: 'Assets', icon: '▤' },
   { path: 'applications', label: 'Applications', icon: '⬡' },
+  { path: 'logs', label: 'Journaux', icon: '☰' },
 ] as const;
 
 const parts = (hash: string) => hash.replace(/^#\/?/, '').split('/');

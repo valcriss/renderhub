@@ -56,7 +56,7 @@ RH-40,E10 Web,Queue et historique jobs,P1,RH-39;RH-10;RH-12,AC-08;AC-11;AC-23,"O
 RH-41,E10 Web,"Workers, configurations et installations",P1,RH-39;RH-20;RH-22,AC-03;AC-04;AC-05;AC-21;AC-23,"Enrollment, desired/actual, catalogue, modèles/installation, métriques.",done
 RH-42,E10 Web,"Opérations, profils et Playground dynamique",P1,RH-39;RH-07;RH-15;RH-28;RH-33,AC-06;AC-18;AC-20;AC-23,"Forms issus schema, assets picker, preview, soumission même file, versions.",todo
 RH-43,E10 Web,"Assets, applications et OAuth/webhooks",P1,RH-39;RH-15;RH-36;RH-06,AC-12;AC-13;AC-14;AC-23,"Preview/download, suppression contrôlée, clés, grants et revoke.",todo
-RH-44,E11 Maintenance,Logs natifs et audit,P1,RH-03;RH-18,AC-24,"Pino/tracing, health, logs par job, rotation, redaction et pas de Sentry.",todo
+RH-44,E11 Maintenance,Logs natifs et audit,P1,RH-03;RH-18,AC-24,"Pino/tracing, health, logs par job, rotation, redaction et pas de Sentry.",done
 RH-45,E11 Maintenance,MSI et updater vérifié,P1,RH-17;SP-13,AC-02;AC-22,"Install, startup, version et signature, drain, rollback, pas de service.",todo
 RH-46,E11 Maintenance,Déploiement centralisé version unique,P1,RH-45;RH-18;RH-39,AC-22;AC-23,"Release manifest, cible workers, mismatch block, alert après rollback.",todo
 RH-47,E11 Maintenance,Backup/restore externe documenté,P1,RH-12;RH-13,AC-25,"Dump DB+S3 cohérents, secrets séparés, restauration et vérif file.",todo

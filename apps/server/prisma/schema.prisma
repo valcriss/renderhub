@@ -453,3 +453,21 @@ model WebhookDelivery {
   @@index([applicationId, createdAt])
   @@map("webhook_deliveries")
 }
+
+// The journal of jobs, mostly written by triggers (see its migration).
+model LogEntry {
+  id        BigInt   @id @default(autoincrement())
+  at        DateTime @default(now()) @db.Timestamptz(6)
+  level     String   @db.VarChar(8)
+  source    String   @db.VarChar(16)
+  jobId     String?  @map("job_id") @db.Uuid
+  attemptId String?  @map("attempt_id") @db.Uuid
+  workerId  String?  @map("worker_id") @db.Uuid
+  code      String   @db.VarChar(96)
+  message   String?  @db.VarChar(500)
+
+  @@index([jobId, id])
+  @@index([workerId, id])
+  @@index([at])
+  @@map("log_entries")
+}

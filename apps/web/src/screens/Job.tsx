@@ -71,6 +71,7 @@ export function JobScreen({ jobId, csrf, onExpired }: { jobId: string; csrf: str
         <>
           <section className="rounded border border-slate-200 bg-white p-4">
             <h2 className="font-mono text-sm break-all">{job.id}</h2>
+            <a href={`#/logs/${job.id}`} className="text-sm text-sky-800 underline">Journal de ce job</a>
             <p className="text-xl font-semibold">
               {JOB_STATE[job.status] ?? job.status}
               {job.progress !== null && !canRetry(job) ? ` — ${Math.round(job.progress)} %` : ''}

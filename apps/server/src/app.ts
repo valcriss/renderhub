@@ -1,10 +1,13 @@
-import Fastify from 'fastify';
+import { randomUUID } from 'node:crypto';
+import Fastify, { type FastifyServerOptions } from 'fastify';
 
-export function createApp(checkReady: () => Promise<void>, logger = false, trustProxy: string[] = []) {
+export function createApp(checkReady: () => Promise<void>, logger: FastifyServerOptions['logger'] = false, trustProxy: string[] = []) {
+  // Request ids stay unique across restarts, so that a problem answer finds its line.
   // Forwarded addresses are believed only from the listed proxies.
-  const app = Fastify({ logger, trustProxy: trustProxy.length > 0 ? trustProxy : false });
-  app.get('/health', async () => ({ status: 'alive' }));
-  app.get('/ready', async (_request, reply) => {
+  const app = Fastify({ logger, genReqId: () => randomUUID(), trustProxy: trustProxy.length > 0 ? trustProxy : false });
+  // Asked every few seconds: only their failures are worth a line.
+  app.get('/health', { logLevel: 'warn' }, async () => ({ status: 'alive' }));
+  app.get('/ready', { logLevel: 'warn' }, async (_request, reply) => {
     try {
       await checkReady();
       return { status: 'ready' };

@@ -880,7 +880,7 @@
       "AC-24"
     ],
     "acceptance": "Pino/tracing, health, logs par job, rotation, redaction et pas de Sentry.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-45",

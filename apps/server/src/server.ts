@@ -11,6 +11,7 @@ import { clientApi } from './client-api.js';
 import { clientAssets } from './client-assets.js';
 import { clientJobs } from './client-jobs.js';
 import { clientOperations } from './client-operations.js';
+import { loggerOptions, purgeLogs, recordFailure, retentionDays } from './logging.js';
 import { startNotifications } from './notifications.js';
 import { checkBucket, ensureBucket, objectReader } from './storage.js';
 import { readSecretKey } from './secrets.js';
@@ -47,6 +48,8 @@ const maxBytes = Number(process.env.MAX_ASSET_BYTES || DEFAULT_MAX_ASSET_BYTES);
 // A single PUT and a single copy are limited to 5 GiB by S3.
 if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 5 * 1024 ** 3) throw new Error('Invalid MAX_ASSET_BYTES');
 
+const logDays = retentionDays(process.env.LOG_RETENTION_DAYS);
+
 // Webhooks need a key to keep their secrets; without it they are off.
 const webhooks = {
   key: readSecretKey(process.env.SECRETS_ENCRYPTION_KEY),
@@ -59,7 +62,7 @@ const app = createApp(async () => {
       redis.ping(),
       checkBucket(s3, bucket),
   ]);
-}, true, (process.env.TRUST_PROXY ?? '').split(',').map((entry) => entry.trim()).filter(Boolean));
+}, loggerOptions(), (process.env.TRUST_PROXY ?? '').split(',').map((entry) => entry.trim()).filter(Boolean));
 
 await webConsole(app, fileURLToPath(new URL('../../web/dist', import.meta.url)),
   process.env.S3_ENDPOINT_PUBLIC ? [new URL(process.env.S3_ENDPOINT_PUBLIC).origin] : []);
@@ -96,7 +99,8 @@ await app.register(workerApi, {
 });
 
 const stopSweeper = startSweeper(
-  prisma, (error) => app.log.error({ err: error }, 'sweep failed'), 15_000, [() => cleanStaging(prisma, storage), () => cleanOutputs(prisma, storage), () => purgeDeleted(prisma, storage)],
+  prisma, (error) => recordFailure(prisma, app.log, 'sweep.failed', error), 15_000,
+  [() => cleanStaging(prisma, storage), () => cleanOutputs(prisma, storage), () => purgeDeleted(prisma, storage), () => purgeLogs(prisma, logDays)],
 );
 
 // An absent Redis raises errors many times a second: one line is enough.
@@ -111,13 +115,13 @@ const stopNotifications = startNotifications({
   onError: (error) => {
     if (Date.now() - lastNotificationError < 30_000) return;
     lastNotificationError = Date.now();
-    app.log.error({ err: error }, 'notification failed');
+    void recordFailure(prisma, app.log, 'notification.failed', error);
   },
 });
 
 const stopWebhooks = webhooks.key ? startWebhooks({
   prisma, key: webhooks.key, named: webhooks.named,
-  onError: (error) => app.log.error({ err: error }, 'webhook delivery failed'),
+  onError: (error) => recordFailure(prisma, app.log, 'webhook.failed', error),
 }) : null;
 
 async function shutdown() {

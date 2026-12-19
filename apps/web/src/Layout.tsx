@@ -7,6 +7,7 @@ import { CatalogScreen } from './screens/Catalog.tsx';
 import { DashboardScreen } from './screens/Dashboard.tsx';
 import { HistoryScreen } from './screens/History.tsx';
 import { JobScreen } from './screens/Job.tsx';
+import { LogsScreen } from './screens/Logs.tsx';
 import { OperationsScreen } from './screens/Operations.tsx';
 import { PlaygroundScreen } from './screens/Playground.tsx';
 import { QueueScreen } from './screens/Queue.tsx';
@@ -72,6 +73,7 @@ export function Layout({ session, onExpired, onSignedOut }: Props) {
           {current.path === 'playground' && <PlaygroundScreen csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'assets' && <AssetsScreen csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'applications' && <ApplicationsScreen applicationId={targetOf(hash)} csrf={session.csrfToken} onExpired={onExpired} />}
+          {current.path === 'logs' && <LogsScreen key={targetOf(hash)} jobId={targetOf(hash)} onExpired={onExpired} />}
           {current.path === 'history' && (targetOf(hash)
             // A new key for each job: nothing of the previous one stays on screen.
             ? <JobScreen key={targetOf(hash)} jobId={targetOf(hash)} csrf={session.csrfToken} onExpired={onExpired} />

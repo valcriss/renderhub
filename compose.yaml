@@ -1,7 +1,15 @@
 name: renderhub
 
+# The logs of every container are rotated: nothing grows without bound.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${LOG_MAX_SIZE:-10m}
+    max-file: ${LOG_MAX_FILES:-5}
+
 services:
   server:
+    logging: *logging
     build:
       context: .
       dockerfile: apps/server/Dockerfile
@@ -20,6 +28,8 @@ services:
       ALLOW_TEST_PROVIDER: ${ALLOW_TEST_PROVIDER:-}
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
       WEBHOOK_ALLOWED_PRIVATE_HOSTS: ${WEBHOOK_ALLOWED_PRIVATE_HOSTS:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-30}
     networks:
       - backend
       # Outbound only, for webhooks. The data services stay on the internal network.
@@ -39,6 +49,7 @@ services:
     restart: unless-stopped
 
   postgres:
+    logging: *logging
     image: postgres:18.6-alpine3.24@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     environment:
       POSTGRES_DB: renderhub
@@ -56,6 +67,7 @@ services:
     restart: unless-stopped
 
   redis:
+    logging: *logging
     image: redis:7.2.12-alpine@sha256:65748f2ea686cb0e37a008cbe7024324db1d84abf57e917e1c2ec92b5e50f602
     command: [redis-server, --appendonly, 'yes']
     volumes:
@@ -70,6 +82,7 @@ services:
     restart: unless-stopped
 
   rustfs:
+    logging: *logging
     image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
     environment:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
