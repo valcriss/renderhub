@@ -12,7 +12,10 @@ import { clientJobs } from './client-jobs.js';
 import { clientOperations } from './client-operations.js';
 import { startNotifications } from './notifications.js';
 import { checkBucket, ensureBucket, objectReader } from './storage.js';
+import { readSecretKey } from './secrets.js';
 import { startSweeper } from './sweeper.js';
+import { readNamedHosts } from './webhook-target.js';
+import { enqueueWebhook, startWebhooks } from './webhooks.js';
 import { redisThrottle } from './throttle.js';
 import { workerApi, workerEnrollment } from './worker-api.js';
 import { createWorkerHub, workerSocket } from './worker-link.js';
@@ -42,6 +45,12 @@ const maxBytes = Number(process.env.MAX_ASSET_BYTES || DEFAULT_MAX_ASSET_BYTES);
 // A single PUT and a single copy are limited to 5 GiB by S3.
 if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 5 * 1024 ** 3) throw new Error('Invalid MAX_ASSET_BYTES');
 
+// Webhooks need a key to keep their secrets; without it they are off.
+const webhooks = {
+  key: readSecretKey(process.env.SECRETS_ENCRYPTION_KEY),
+  named: readNamedHosts(process.env.WEBHOOK_ALLOWED_PRIVATE_HOSTS),
+};
+
 const app = createApp(async () => {
   await Promise.all([
       prisma.$queryRaw`SELECT 1`,
@@ -55,6 +64,7 @@ await app.register(adminAuth, {
   prisma,
   throttle: redisThrottle(redis),
   secureCookie: process.env.COOKIE_SECURE !== 'false',
+  webhooks,
 });
 
 await app.register(clientApi, {
@@ -88,8 +98,10 @@ let lastNotificationError = 0;
 const stopNotifications = startNotifications({
   prisma,
   redisUrl: process.env.REDIS_URL!,
-  // Webhooks will listen here too.
-  notify: (event) => hub.notify(event),
+  notify: async (event) => {
+    await enqueueWebhook(prisma, event);
+    await hub.notify(event);
+  },
   onError: (error) => {
     if (Date.now() - lastNotificationError < 30_000) return;
     lastNotificationError = Date.now();
@@ -97,8 +109,14 @@ const stopNotifications = startNotifications({
   },
 });
 
+const stopWebhooks = webhooks.key ? startWebhooks({
+  prisma, key: webhooks.key, named: webhooks.named,
+  onError: (error) => app.log.error({ err: error }, 'webhook delivery failed'),
+}) : null;
+
 async function shutdown() {
   await stopSweeper();
+  await stopWebhooks?.();
   await stopNotifications();
   await app.close();
   await Promise.all([prisma.$disconnect(), redis.quit()]);

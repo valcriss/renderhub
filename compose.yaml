@@ -18,8 +18,12 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-}
       CATALOG_SOURCE_HOSTS: ${CATALOG_SOURCE_HOSTS:-}
       ALLOW_TEST_PROVIDER: ${ALLOW_TEST_PROVIDER:-}
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
+      WEBHOOK_ALLOWED_PRIVATE_HOSTS: ${WEBHOOK_ALLOWED_PRIVATE_HOSTS:-}
     networks:
       - backend
+      # Outbound only, for webhooks. The data services stay on the internal network.
+      - egress
     depends_on:
       postgres:
         condition: service_healthy
@@ -87,6 +91,7 @@ services:
 networks:
   backend:
     internal: true
+  egress:
 
 volumes:
   postgres_data:

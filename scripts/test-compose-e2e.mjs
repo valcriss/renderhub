@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { verifyWebhook } from '../examples/verify-webhook.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -13,12 +15,21 @@ const secret = () => randomBytes(24).toString('hex');
 const env = {
   ...process.env, POSTGRES_PASSWORD: secret(), S3_ACCESS_KEY: randomBytes(12).toString('hex'), S3_SECRET_KEY: secret(),
   ALLOW_TEST_PROVIDER: 'true',
+  SECRETS_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
+  // The receiver of this test is a container of the same network, on a private address.
+  WEBHOOK_ALLOWED_PRIVATE_HOSTS: 'renderhub-compose-e2e-sink',
 };
 const project = ['compose', '-p', 'renderhub-compose-e2e', '-f', 'compose.yaml', '-f', 'prototypes/rh02/compose.local.yaml'];
 const compose = (args, options = {}) =>
   execFileSync('docker', [...project, ...args], { cwd: root, env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], ...options });
 
 const base = 'http://127.0.0.1:13000';
+const SINK = 'renderhub-compose-e2e-sink';
+// Prints every request it receives, one JSON line each.
+const sink = "require('node:http').createServer((q,s)=>{let b='';q.on('data',c=>b+=c);q.on('end',()=>{console.log(JSON.stringify({headers:q.headers,body:b}));s.writeHead(204).end()})}).listen(8080)";
+const startSink = () => compose(['run', '-d', '--no-deps', '--name', SINK, '--entrypoint', 'node', 'server', '-e', sink]);
+const sinkRequests = () => execFileSync('docker', ['logs', SINK], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] })
+  .split('\n').filter((line) => line.startsWith('{')).map((line) => JSON.parse(line));
 
 async function send(method, path, { body, headers, expect = [200, 201, 202, 204] } = {}) {
   const answer = await fetch(`${base}${path}`, {
@@ -50,6 +61,9 @@ async function scenario() {
     timeoutSeconds: 60, workflow: { 1: { class_type: 'Fictional', inputs: {} } },
   });
   await asAdmin('POST', '/operations/mock.render/versions/1.0.0/publish');
+
+  startSink();
+  const webhook = await asAdmin('PUT', `/applications/${application.id}/webhook`, { url: `http://${SINK}:8080/hooks` });
 
   const key = randomUUID();
   const submit = async () => (await send('POST', '/api/v1/jobs', {
@@ -93,7 +107,18 @@ async function scenario() {
   const asset = (await send('GET', `/api/v1/assets/${done.outputs[0].assetId}`, { headers: client })).body;
   assert.equal(asset.sha256, sha256);
 
-  assert.doesNotMatch(compose(['logs', 'server']), /rh[weak]_[A-Za-z0-9]/);
+  let requests = [];
+  for (let tries = 0; tries < 60 && requests.length === 0; tries += 1) {
+    await sleep(500);
+    requests = sinkRequests();
+  }
+  assert.equal(requests.length, 1, 'the completion is notified once');
+  const event = verifyWebhook(webhook.secret, requests[0].headers, requests[0].body, new Set());
+  assert.deepEqual([event.type, event.jobId, event.status], ['job.completed', job.id, 'completed']);
+  const [delivery] = await asAdmin('GET', `/applications/${application.id}/webhook/deliveries`).then((found) => found.items);
+  assert.equal(delivery.status, 'delivered');
+
+  assert.doesNotMatch(compose(['logs', 'server']), /rh[weak]_[A-Za-z0-9]|whsec_/);
 }
 
 try {
@@ -107,5 +132,8 @@ try {
   } catch { /* nothing was started */ }
   process.exitCode = 1;
 } finally {
+  try {
+    execFileSync('docker', ['rm', '-f', SINK], { stdio: 'ignore' });
+  } catch { /* never started */ }
   compose(['down', '-v', '--rmi', 'local'], { stdio: 'inherit' });
 }

@@ -109,6 +109,8 @@ model Application {
   assets Asset[]
   events OutboxEvent[]
   apiKeys ApiKey[]
+  webhook           WebhookConfig?
+  webhookDeliveries WebhookDelivery[]
 
   @@map("applications")
 }
@@ -303,6 +305,7 @@ model OutboxEvent {
 
   job         Job         @relation(fields: [jobId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
   application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  webhookDelivery WebhookDelivery?
 
   @@index([publishedAt, availableAt])
   @@map("outbox_events")
@@ -399,4 +402,52 @@ model WorkerCredential {
 
   @@index([workerId])
   @@map("worker_credentials")
+}
+
+enum WebhookDeliveryStatus {
+  pending
+  delivered
+  dead
+
+  @@map("webhook_delivery_status")
+}
+
+model WebhookConfig {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId   String   @unique @map("application_id") @db.Uuid
+  url             String   @db.VarChar(2048)
+  // AES-256-GCM with the key of the environment (RH-36).
+  encryptedSecret String   @map("encrypted_secret") @db.VarChar(512)
+  enabled         Boolean  @default(true)
+  statusChanges   Boolean  @default(false) @map("status_changes")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("webhook_configs")
+}
+
+model WebhookDelivery {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId        String                @unique @map("event_id") @db.Uuid
+  applicationId  String                @map("application_id") @db.Uuid
+  jobId          String                @map("job_id") @db.Uuid
+  type           String                @db.VarChar(64)
+  body           String
+  status         WebhookDeliveryStatus @default(pending)
+  attempts       Int                   @default(0)
+  nextAttemptAt  DateTime              @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  lastStatusCode Int?                  @map("last_status_code")
+  lastError      String?               @map("last_error") @db.VarChar(64)
+  durationMs     Int?                  @map("duration_ms")
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  deliveredAt    DateTime?             @map("delivered_at") @db.Timestamptz(6)
+
+  event       OutboxEvent @relation(fields: [eventId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([status, nextAttemptAt])
+  @@index([applicationId, createdAt])
+  @@map("webhook_deliveries")
 }

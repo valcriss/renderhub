@@ -1,5 +1,7 @@
 # Webhooks
 
+Implémentation : [RH-36](59-rh-36-validation.md). L'envoi est piloté par la base ; BullMQ ne sert qu'au déclenchement.
+
 Chaque application configure un endpoint HTTPS et un secret propre, via administration. Notifications évènementielles pour job.completed, job.failed, job.cancelled (et éventuellement job.status_changed configuré). Polling REST demeure la solution de secours ; aucune donnée critique dépend du webhook.
 
 ## Payload et signature (proposition)

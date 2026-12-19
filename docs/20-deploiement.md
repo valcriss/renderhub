@@ -13,7 +13,7 @@ PUBLIC_BASE_URL, DATABASE_URL (interne), REDIS_URL (interne), S3_ENDPOINT_INTERN
 2. Démarrer services, health checks et migrations, initialiser admin unique par commande/entrée protégée.
 3. Créer application, enrollment, installer MSI Windows, ouvrir session, connecter agent.
 4. Sélectionner providers et modèles, tests installation, publier opérations, Playground.
-5. Configurer clé API ou OAuth et webhook. Faire test de bout en bout.
+5. Configurer clé API ou OAuth et webhook (clé `SECRETS_ENCRYPTION_KEY` requise, sortie HTTPS du conteneur serveur, voir [RH-36](59-rh-36-validation.md)). Faire test de bout en bout.
 6. Documenter accès, stockage, limites et maintenance.
 
 ## Supervision sans Sentry

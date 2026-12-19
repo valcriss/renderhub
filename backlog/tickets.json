@@ -738,7 +738,7 @@
       "AC-14"
     ],
     "acceptance": "Outbox, delivery/retry, signature stable, replay, URL contrôlée SSRF.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-37",
