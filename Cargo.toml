@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/agent"]
+members = ["apps/agent", "prototypes/sp13"]
 resolver = "2"
 
 [workspace.package]

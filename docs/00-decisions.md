@@ -50,7 +50,7 @@
 - P08 : admin unique conserve possibilité de consulter l'ensemble, Playground rattaché à une application dédiée interne.
 - P09 : interface française par défaut, conception responsive desktop-first ; internationalisation future possible.
 - P10 : logs internes structurés, pas de télémétrie externe obligatoire ; Pino et tracing proposés.
-- P11 : release SemVer tag sans v ; procédure de mise à jour agent à valider avec MSI et signature ; compatible uniquement même version pour jobs.
+- P11 : release SemVer tag sans v ; procédure de mise à jour agent à valider avec MSI et signature ; compatible uniquement même version pour jobs. Décidé le 19 décembre 2026 : les versions de l'agent sont signées en Ed25519 par une clé du projet (pas de certificat Authenticode au MVP) ; voir [SP-13](66-sp-13-mise-a-jour.md).
 - P12 : seuils de ressources sont des conditions d'admission/sécurité, non une garantie de limitation physique de mémoire ou température.
 - P13 : pas de gestion d'automatisation éditoriale, de LLM CLI ni de publication Postiz dans RenderHub ; cela relève de ContentShip.
 
