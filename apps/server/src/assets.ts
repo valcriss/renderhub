@@ -7,12 +7,14 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { Asset, PrismaClient } from '@prisma/client';
 import { looksLike } from './media-types.js';
+import { findOwnedAsset } from './ownership.js';
 
 /** `signer` carries the endpoint reachable by clients and only signs; null if not configured. */
 export type AssetStorage = { s3: S3Client; signer: S3Client | null; bucket: string };
 
 export const DEFAULT_MAX_ASSET_BYTES = 1024 ** 3;
 export const UPLOAD_URL_SECONDS = 900;
+export const DOWNLOAD_URL_SECONDS = 300;
 export const STAGING_LIFETIME_MS = 24 * 3600_000;
 
 export class UploadRejected extends Error {
@@ -137,5 +139,53 @@ export async function cleanStaging(prisma: PrismaClient, storage: AssetStorage, 
   const listed = await storage.s3.send(new ListObjectsV2Command({ Bucket: storage.bucket, Prefix: 'staging/' }));
   for (const object of listed.Contents ?? []) {
     if (object.Key && object.LastModified && object.LastModified < limit) await remove(storage, object.Key);
+  }
+}
+
+/** Only media a browser plays or shows may be opened in the page. */
+export const isPreviewable = (contentType: string) => /^(image|audio|video)\//.test(contentType);
+
+const attachmentName = (name: string) => {
+  const plain = name.replace(/[^\x20-\x7e]|["\\;]/g, '_');
+  return `attachment; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
+};
+
+/** A short-lived read link on the verified object. The link is a secret: it is never stored. */
+export async function downloadLink(storage: AssetStorage & { signer: S3Client }, asset: Asset, inline: boolean) {
+  const url = await getSignedUrl(storage.signer, new GetObjectCommand({
+    Bucket: storage.bucket, Key: asset.objectKey, ResponseContentType: asset.contentType,
+    ResponseContentDisposition: inline ? 'inline' : attachmentName(asset.name),
+  }), { expiresIn: DOWNLOAD_URL_SECONDS });
+  return { url, expiresAt: new Date(Date.now() + DOWNLOAD_URL_SECONDS * 1000).toISOString() };
+}
+
+export class AssetInUse extends Error {}
+
+/**
+ * Turns a ready asset into a tombstone to purge. A job that names the asset, even
+ * a finished one, protects it: the history of jobs stays reproducible.
+ * Null if the asset is not ready; the row stays so that its id is never reused.
+ */
+export async function deleteAsset(prisma: PrismaClient, applicationId: string, id: string) {
+  // Also rejects a malformed id before it reaches the raw query.
+  if (!await findOwnedAsset(prisma, applicationId, id)) return null;
+  return prisma.$transaction(async (tx) => {
+    // Takes the lock that a job submission waits on, then reads again.
+    await tx.$queryRaw`SELECT 1 FROM "assets" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    const asset = await tx.asset.findFirst({ where: { id, applicationId } });
+    if (asset?.state !== 'ready') return null;
+    if (await tx.jobInput.count({ where: { assetId: id } }) > 0) throw new AssetInUse();
+    return tx.asset.update({ where: { id }, data: { state: 'deleting' } });
+  });
+}
+
+/** Removes the objects of deleted assets, then marks the tombstone. A failure is retried at the next sweep. */
+export async function purgeDeleted(prisma: PrismaClient, storage: AssetStorage) {
+  // Outputs of workers also own staging parts: cleanOutputs purges them.
+  const left = await prisma.asset.findMany({ where: { state: 'deleting', upload: null }, take: 100 });
+  for (const asset of left) {
+    await remove(storage, asset.objectKey);
+    await remove(storage, stagingKey(asset.id));
+    await prisma.asset.updateMany({ where: { id: asset.id, state: 'deleting' }, data: { state: 'deleted' } });
   }
 }

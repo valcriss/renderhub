@@ -5,7 +5,7 @@ import { S3Client } from '@aws-sdk/client-s3';
 import { adminAuth } from './admin-auth.js';
 import { createApp } from './app.js';
 import { cleanOutputs } from './outputs.js';
-import { cleanStaging, DEFAULT_MAX_ASSET_BYTES } from './assets.js';
+import { cleanStaging, DEFAULT_MAX_ASSET_BYTES, purgeDeleted } from './assets.js';
 import { clientApi } from './client-api.js';
 import { clientAssets } from './client-assets.js';
 import { clientJobs } from './client-jobs.js';
@@ -80,7 +80,7 @@ await app.register(workerApi, {
 });
 
 const stopSweeper = startSweeper(
-  prisma, (error) => app.log.error({ err: error }, 'sweep failed'), 15_000, [() => cleanStaging(prisma, storage), () => cleanOutputs(prisma, storage)],
+  prisma, (error) => app.log.error({ err: error }, 'sweep failed'), 15_000, [() => cleanStaging(prisma, storage), () => cleanOutputs(prisma, storage), () => purgeDeleted(prisma, storage)],
 );
 
 // An absent Redis raises errors many times a second: one line is enough.

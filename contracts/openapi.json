@@ -951,7 +951,7 @@
       },
       "delete": {
         "operationId": "deleteAsset",
-        "summary": "Supprimer un asset non référencé",
+        "summary": "Supprimer un asset non référencé (tombstone puis purge)",
         "security": [
           {
             "apiKey": []
@@ -965,6 +965,26 @@
         "responses": {
           "204": {
             "description": "Success"
+          },
+          "404": {
+            "description": "Asset inconnu, déjà supprimé ou d'une autre application",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Asset utilisé par un job (asset_in_use)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",
@@ -1029,6 +1049,26 @@
               }
             }
           },
+          "404": {
+            "description": "Asset inconnu, non prêt ou d'une autre application",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Aperçu impossible pour ce type (not_previewable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "default": {
             "description": "Error",
             "content": {
@@ -1048,6 +1088,20 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "disposition",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "attachment",
+                "inline"
+              ],
+              "default": "attachment"
+            },
+            "description": "inline : aperçu, réservé aux images, audios et vidéos (422 sinon)"
           }
         ]
       }

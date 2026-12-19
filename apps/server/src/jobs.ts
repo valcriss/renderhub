@@ -145,7 +145,7 @@ export async function describeJobs(prisma: PrismaClient, jobs: Job[]) {
   };
   const attempts = await prisma.attempt.groupBy({ by: ['jobId'], where: { jobId: { in: ids } }, _count: true });
   const outputs = await prisma.jobOutput.findMany({
-    where: { jobId: { in: ids } }, include: { asset: true }, orderBy: [{ name: 'asc' }, { position: 'asc' }],
+    where: { jobId: { in: ids }, asset: { state: 'ready' } }, include: { asset: true }, orderBy: [{ name: 'asc' }, { position: 'asc' }],
   });
   return jobs.map((job) => {
     const position = positions.find((entry) => entry.id === job.id)?.position;

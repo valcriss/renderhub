@@ -4,9 +4,10 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createApiKey } from '../../apps/server/src/api-keys.ts';
-import { cleanStaging } from '../../apps/server/src/assets.ts';
+import { cleanStaging, purgeDeleted } from '../../apps/server/src/assets.ts';
 import { clientApi } from '../../apps/server/src/client-api.ts';
 import { clientAssets } from '../../apps/server/src/client-assets.ts';
+import { submitJob } from '../../apps/server/src/jobs.ts';
 import { ensureBucket } from '../../apps/server/src/storage.ts';
 
 const server = createRequire(new URL('../../apps/server/package.json', import.meta.url));
@@ -26,6 +27,7 @@ const s3 = new S3Client({
 const storage = { s3, signer: s3, bucket: 'renderhub-test' };
 let app;
 let closed;
+let operationId;
 
 before(async () => {
   await ensureBucket(s3, storage.bucket);
@@ -39,6 +41,13 @@ before(async () => {
   };
   app = await build({ storage });
   closed = await build({ storage: { ...storage, signer: null } });
+  operationId = `mock.${randomUUID()}`;
+  await prisma.operation.create({ data: { id: operationId, providerId: 'mock' } });
+  const definition = {
+    parameterSchema: { type: 'object', additionalProperties: false, properties: {} },
+    inputs: [{ name: 'source', mimeTypes: ['image/png'], required: false }], outputs: [],
+  };
+  await prisma.operationVersion.create({ data: { operationId, version: '1.0.0', definition, status: 'published' } });
 });
 after(async () => {
   await Promise.all([app.close(), closed.close()]);
@@ -171,4 +180,97 @@ test('abandoned imports are cleaned, ready assets are kept', async () => {
   assert.equal((await client.call('GET', `/assets/${abandoned.uploadId}`)).statusCode, 404);
   assert.equal((await complete(client, abandoned)).statusCode, 404);
   assert.equal((await client.call('GET', `/assets/${kept.uploadId}`)).json().state, 'ready');
+});
+
+const ready = async (client, content = png(), change) => {
+  const upload = await start(client, content, change);
+  await put(upload, content);
+  assert.equal((await complete(client, upload)).statusCode, 200);
+  return upload.uploadId;
+};
+
+test('a ready asset is downloaded or previewed through a short-lived link, for its owner only', async () => {
+  const [client, other] = [await createClient(), await createClient()];
+  const content = png(200);
+  const id = await ready(client, content, { name: 'été "x".png' });
+  const attachment = await client.call('GET', `/assets/${id}/download`);
+  assert.equal(attachment.statusCode, 200);
+  assert.equal(attachment.headers['cache-control'], 'no-store');
+  const { url, expiresAt } = attachment.json();
+  assert.ok(Date.parse(expiresAt) - Date.now() <= 300_000);
+  const file = await fetch(url);
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()), content);
+  assert.equal(file.headers.get('content-type'), 'image/png');
+  assert.match(file.headers.get('content-disposition'), /^attachment; filename="__?[^"]*"; filename\*=UTF-8''%C3%A9t%C3%A9/);
+  assert.ok(new URL(url).searchParams.has('X-Amz-Signature'));
+
+  const preview = await (await client.call('GET', `/assets/${id}/download?disposition=inline`)).json();
+  assert.equal((await fetch(preview.url)).headers.get('content-disposition'), 'inline');
+  assert.equal((await client.call('GET', `/assets/${id}/download?disposition=other`)).statusCode, 400);
+
+  const text = Buffer.from('fictional');
+  const note = await ready(client, text, { name: 'note.txt', contentType: 'text/plain' });
+  assert.equal((await client.call('GET', `/assets/${note}/download?disposition=inline`)).statusCode, 422);
+  assert.equal((await client.call('GET', `/assets/${note}/download`)).statusCode, 200);
+
+  assert.equal((await other.call('GET', `/assets/${id}/download`)).statusCode, 404);
+  assert.equal((await client.call('GET', `/assets/${randomUUID()}/download`)).statusCode, 404);
+  assert.equal((await client.call('GET', '/assets/not-an-id/download')).statusCode, 404);
+  const staged = await start(client, content);
+  assert.equal((await client.call('GET', `/assets/${staged.uploadId}/download`)).statusCode, 404);
+  const closedClient = await createClient(() => closed);
+  const fixed = await prisma.asset.create({
+    data: { applicationId: closedClient.id, objectKey: `assets/${randomUUID()}`, name: 'a.png', contentType: 'image/png', sizeBytes: 1n, sha256: 'a'.repeat(64), state: 'ready' },
+  });
+  assert.equal((await closedClient.call('GET', `/assets/${fixed.id}/download`)).statusCode, 503);
+});
+
+test('an unused asset becomes a tombstone then is purged, and no other application can delete it', async () => {
+  const [client, other] = [await createClient(), await createClient()];
+  const id = await ready(client);
+  const { objectKey } = await prisma.asset.findUniqueOrThrow({ where: { id } });
+  assert.equal((await other.call('DELETE', `/assets/${id}`)).statusCode, 404);
+  assert.equal((await client.call('GET', `/assets/${id}`)).statusCode, 200);
+
+  assert.equal((await client.call('DELETE', `/assets/${id}`)).statusCode, 204);
+  for (const url of [`/assets/${id}`, `/assets/${id}/download`]) assert.equal((await client.call('GET', url)).statusCode, 404);
+  assert.equal((await client.call('DELETE', `/assets/${id}`)).statusCode, 404);
+  assert.equal((await client.call('GET', '/assets')).json().items.length, 0);
+  assert.equal((await client.call('DELETE', '/assets/not-an-id')).statusCode, 404);
+  assert.ok(await exists(objectKey), 'the purge has not run yet');
+  assert.equal((await prisma.asset.findUniqueOrThrow({ where: { id } })).state, 'deleting');
+
+  await purgeDeleted(prisma, storage);
+  assert.ok(!await exists(objectKey));
+  assert.equal((await prisma.asset.findUniqueOrThrow({ where: { id } })).state, 'deleted');
+  assert.equal((await complete(client, { uploadId: id })).statusCode, 404);
+  await purgeDeleted(prisma, storage);
+});
+
+test('an asset used by a job cannot be deleted, even when the job is over', async () => {
+  const client = await createClient();
+  const id = await ready(client);
+  const job = await submitJob(prisma, client.id, { operationId, version: '1.0.0', parameters: {}, inputs: { source: id } });
+  const refused = await client.call('DELETE', `/assets/${id}`);
+  assert.equal(refused.statusCode, 409);
+  assert.equal(refused.json().code, 'asset_in_use');
+  await prisma.job.update({ where: { id: job.id }, data: { state: 'cancelled' } });
+  assert.equal((await client.call('DELETE', `/assets/${id}`)).statusCode, 409);
+  assert.equal((await client.call('GET', `/assets/${id}/download`)).statusCode, 200);
+  assert.equal((await client.call('GET', `/assets/${id}`)).json().state, 'ready');
+});
+
+test('a deletion and a submission racing never leave a job on a deleted asset', async () => {
+  const client = await createClient();
+  for (let round = 0; round < 8; round += 1) {
+    const id = await ready(client);
+    const [deleted, submitted] = await Promise.all([
+      client.call('DELETE', `/assets/${id}`),
+      submitJob(prisma, client.id, { operationId, version: '1.0.0', parameters: {}, inputs: { source: id } }).then(() => true, () => false),
+    ]);
+    const asset = await prisma.asset.findUniqueOrThrow({ where: { id } });
+    const used = await prisma.jobInput.count({ where: { assetId: id } });
+    if (deleted.statusCode === 204) assert.ok(!submitted && used === 0 && asset.state === 'deleting');
+    else assert.ok(deleted.statusCode === 409 && submitted && used === 1 && asset.state === 'ready');
+  }
 });

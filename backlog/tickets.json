@@ -405,7 +405,7 @@
       "AC-13"
     ],
     "acceptance": "Liens temporaires, références protégées, tombstone, IDOR testé.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-16",

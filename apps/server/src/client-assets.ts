@@ -1,7 +1,9 @@
 import type { PrismaClient } from '@prisma/client';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
-import { assetView, completeUpload, startUpload, UploadRejected, type AssetStorage } from './assets.js';
+import {
+  AssetInUse, assetView, completeUpload, deleteAsset, downloadLink, isPreviewable, startUpload, UploadRejected,   type AssetStorage,
+} from './assets.js';
 import { ACCEPTED_TYPES } from './media-types.js';
 import { findOwnedAsset, findOwnedJob } from './ownership.js';
 import { problem } from './problem.js';
@@ -82,7 +84,32 @@ export const clientAssets: FastifyPluginAsync<{ prisma: PrismaClient; storage: A
     app.get<{ Params: { assetId: string } }>('/assets/:assetId', async (request, reply) => {
       const asset = await findOwnedAsset(prisma, request.client!.applicationId, request.params.assetId);
       // An output only exists for its application once its job has committed it.
-      const visible = asset && asset.state !== 'deleted' && !(asset.originJobId && asset.state !== 'ready');
+      const visible = asset && asset.state !== 'deleted' && asset.state !== 'deleting' && !(asset.originJobId && asset.state !== 'ready');
       return visible ? assetView(asset) : notFound(request, reply);
+    });
+    // Preview and download are the same link: the disposition decides whether the page may show the file.
+    app.get<{ Params: { assetId: string }; Querystring: { disposition?: 'attachment' | 'inline' } }>('/assets/:assetId/download', {
+      schema: { querystring: { type: 'object', properties: { disposition: { type: 'string', enum: ['attachment', 'inline'] } } } },
+    }, async (request, reply) => {
+      const { signer } = storage;
+      const asset = await findOwnedAsset(prisma, request.client!.applicationId, request.params.assetId);
+      if (asset?.state !== 'ready') return notFound(request, reply);
+      const inline = request.query.disposition === 'inline';
+      if (inline && !isPreviewable(asset.contentType)) {
+        return problem(request, reply, 422, 'not_previewable', 'Only images, audio and video can be previewed');
+      }
+      if (!signer) return problem(request, reply, 503, 'storage_not_public', 'File transfer is not configured on this server');
+      reply.header('cache-control', 'no-store');
+      return downloadLink({ ...storage, signer }, asset, inline);
+    });
+
+    app.delete<{ Params: { assetId: string } }>('/assets/:assetId', async (request, reply) => {
+      try {
+        const deleted = await deleteAsset(prisma, request.client!.applicationId, request.params.assetId);
+        return deleted ? reply.code(204).send() : notFound(request, reply);
+      } catch (error) {
+        if (!(error instanceof AssetInUse)) throw error;
+        return problem(request, reply, 409, 'asset_in_use', 'A job uses this asset');
+      }
     });
   };
