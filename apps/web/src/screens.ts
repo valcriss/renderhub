@@ -1,4 +1,4 @@
-/** The screens of the console, in the order of the navigation. `ticket` names the work still to come. */
+/** The screens of the console, in the order of the navigation. */
 export const SCREENS = [
   { path: '', label: 'Tableau de bord', icon: '▦' },
   { path: 'queue', label: 'File d’attente', icon: '≡' },
@@ -7,8 +7,8 @@ export const SCREENS = [
   { path: 'catalog', label: 'Catalogue', icon: '◫' },
   { path: 'operations', label: 'Opérations', icon: '⚙' },
   { path: 'playground', label: 'Playground', icon: '▷' },
-  { path: 'assets', label: 'Assets', icon: '▤', ticket: 'RH-43' },
-  { path: 'applications', label: 'Applications', icon: '⬡', ticket: 'RH-43' },
+  { path: 'assets', label: 'Assets', icon: '▤' },
+  { path: 'applications', label: 'Applications', icon: '⬡' },
 ] as const;
 
 const parts = (hash: string) => hash.replace(/^#\/?/, '').split('/');

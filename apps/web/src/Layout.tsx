@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, type Session } from './api.ts';
 import { screenOf, SCREENS, targetOf } from './screens.ts';
+import { ApplicationsScreen } from './screens/Applications.tsx';
+import { AssetsScreen } from './screens/Assets.tsx';
 import { CatalogScreen } from './screens/Catalog.tsx';
 import { DashboardScreen } from './screens/Dashboard.tsx';
 import { HistoryScreen } from './screens/History.tsx';
@@ -60,7 +62,6 @@ export function Layout({ session, onExpired, onSignedOut }: Props) {
           </div>
         </header>
         <main className="p-4">
-          {'ticket' in current && <p>Cet écran n’est pas encore disponible ({current.ticket}). L’API d’administration reste utilisable.</p>}
           {current.path === '' && <DashboardScreen onExpired={onExpired} />}
           {current.path === 'queue' && <QueueScreen csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'catalog' && <CatalogScreen csrf={session.csrfToken} onExpired={onExpired} />}
@@ -69,6 +70,8 @@ export function Layout({ session, onExpired, onSignedOut }: Props) {
             : <WorkersScreen csrf={session.csrfToken} onExpired={onExpired} />)}
           {current.path === 'operations' && <OperationsScreen csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'playground' && <PlaygroundScreen csrf={session.csrfToken} onExpired={onExpired} />}
+          {current.path === 'assets' && <AssetsScreen csrf={session.csrfToken} onExpired={onExpired} />}
+          {current.path === 'applications' && <ApplicationsScreen applicationId={targetOf(hash)} csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'history' && (targetOf(hash)
             // A new key for each job: nothing of the previous one stays on screen.
             ? <JobScreen key={targetOf(hash)} jobId={targetOf(hash)} csrf={session.csrfToken} onExpired={onExpired} />

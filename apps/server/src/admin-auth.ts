@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
+import { adminAssets } from './admin-assets.js';
 import { adminApplications } from './admin-applications.js';
 import { adminWebhooks, type WebhookSettings } from './admin-webhooks.js';
 import { adminJobs, type JobFiles } from './admin-jobs.js';
@@ -147,6 +148,7 @@ export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { pri
   await app.register(adminQueue, { prisma });
   await app.register(adminDashboard, { prisma });
   await app.register(adminJobs, { prisma, files: files ?? {} });
+  await app.register(adminAssets, { prisma, files: files ?? {} });
   await app.register(adminPlayground, { prisma, files: files ?? {} });
   await app.register(adminWorkers, { prisma });
 };

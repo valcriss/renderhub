@@ -1,10 +1,11 @@
 import { useState, type ChangeEvent } from 'react';
 import { api, upload } from '../api.ts';
 import { blockMessage, formatBytes, JOB_STATE } from '../dashboard-data.ts';
+import { mediaOf } from '../asset-data.ts';
 import { buildParameters, fieldsOf, initialValues, type Field, type Schema, type Values } from '../form-schema.ts';
 import { canCancel, canRetry, type JobDetail } from '../job-data.ts';
 import { usePolling } from '../usePolling.ts';
-import { button, cell, ConfirmButton, field, JobLink, Live, refusal, Table } from '../ui.tsx';
+import { button, cell, ConfirmButton, field, JobLink, Live, Media, refusal, Table } from '../ui.tsx';
 
 type Input = { name: string; mimeTypes: string[]; required: boolean; multiple?: boolean };
 type Version = {
@@ -90,17 +91,14 @@ function AssetPicker({ input, assets, chosen, choose, csrf, added }: {
 
 /** A result shown where the job was asked for. The link is asked once, when the output appears. */
 function Preview({ jobId, output, onExpired }: { jobId: string; output: JobDetail['outputs'][number]; onExpired: () => void }) {
-  const type = output.contentType.split('/')[0]!;
-  const media = ['image', 'audio', 'video'].includes(type);
+  const media = mediaOf(output.contentType);
   const { data } = usePolling<{ url: string }>(
     `/jobs/${jobId}/assets/${output.assetId}/download?disposition=${media ? 'inline' : 'attachment'}`, onExpired, 240_000,
   );
   return (
     <figure className="space-y-1">
       <figcaption>{output.name} — {output.contentType}, {formatBytes(output.sizeBytes)} — identifiant <code>{output.assetId}</code></figcaption>
-      {data && type === 'image' && <img src={data.url} alt={`Résultat ${output.name}`} className="max-h-96 max-w-full border border-slate-200" />}
-      {data && type === 'audio' && <audio src={data.url} controls className="w-full" />}
-      {data && type === 'video' && <video src={data.url} controls className="max-h-96 max-w-full" />}
+      {data && media && <Media type={media} url={data.url} name={`Résultat ${output.name}`} />}
       {data && !media && <a href={data.url} rel="noreferrer" className="text-sky-800 underline">Télécharger</a>}
     </figure>
   );

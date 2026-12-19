@@ -5,7 +5,7 @@ import {
   PutObjectCommand, type S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import type { Asset, PrismaClient } from '@prisma/client';
+import type { Prisma, Asset, PrismaClient } from '@prisma/client';
 import { looksLike } from './media-types.js';
 import { findOwnedAsset } from './ownership.js';
 
@@ -166,7 +166,9 @@ export class AssetInUse extends Error {}
  * a finished one, protects it: the history of jobs stays reproducible.
  * Null if the asset is not ready; the row stays so that its id is never reused.
  */
-export async function deleteAsset(prisma: PrismaClient, applicationId: string, id: string) {
+export async function deleteAsset(
+  prisma: PrismaClient, applicationId: string, id: string, record?: (tx: Prisma.TransactionClient) => Promise<unknown>,
+) {
   // Also rejects a malformed id before it reaches the raw query.
   if (!await findOwnedAsset(prisma, applicationId, id)) return null;
   return prisma.$transaction(async (tx) => {
@@ -175,6 +177,7 @@ export async function deleteAsset(prisma: PrismaClient, applicationId: string, i
     const asset = await tx.asset.findFirst({ where: { id, applicationId } });
     if (asset?.state !== 'ready') return null;
     if (await tx.jobInput.count({ where: { assetId: id } }) > 0) throw new AssetInUse();
+    await record?.(tx);
     return tx.asset.update({ where: { id }, data: { state: 'deleting' } });
   });
 }

@@ -10,6 +10,7 @@ import { canCancel, canRetry, historyPath, matching } from '../apps/web/src/job-
 import { choices, toConfig, toForm, toResources } from '../apps/web/src/worker-data.ts';
 import { checkResources, resourcesSchema } from '../apps/server/src/resources.ts';
 import { buildParameters, fieldsOf, initialValues } from '../apps/web/src/form-schema.ts';
+import { assetsPath, mediaOf, NO_FILTER } from '../apps/web/src/asset-data.ts';
 import { screenOf, targetOf } from '../apps/web/src/screens.ts';
 
 const server = createRequire(new URL('../apps/server/package.json', import.meta.url));
@@ -122,4 +123,12 @@ test('a form is built from the schema and sends typed values', () => {
   const typed = buildParameters(fields, { ...values, prompt: 'x', hd: 'false', size: '0', extra: '{"a":1}', name: ' ' });
   assert.deepEqual(typed.parameters, { prompt: 'x', size: 512, steps: 20, hd: false, extra: { a: 1 }, mode: 'fast', name: ' ' });
   assert.deepEqual(Object.keys(buildParameters(fields, { ...values, extra: '{', seed: 'abc' }).errors), ['seed', 'extra']);
+});
+
+test('the asset screen asks only for the filters in use', () => {
+  assert.equal(assetsPath(NO_FILTER), '/assets?state=ready');
+  assert.equal(
+    assetsPath({ ...NO_FILTER, kind: 'image', q: ' a&b ' }, 'cursor-1'), '/assets?kind=image&q=a%26b&state=ready&cursor=cursor-1',
+  );
+  assert.deepEqual([mediaOf('video/mp4'), mediaOf('text/plain')], ['video', null]);
 });

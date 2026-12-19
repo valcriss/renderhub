@@ -1,20 +1,17 @@
 // The Playground: the administrator submits jobs through the same catalogue, queue
 // and validation as any client, for one internal application (decision P08).
-import { createHash, randomUUID } from 'node:crypto';
-import { PutObjectCommand } from '@aws-sdk/client-s3';
+import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { JobFiles } from './admin-jobs.js';
-import { assetView, completeUpload, stagingKey, UploadRejected } from './assets.js';
+import { acceptFiles, CONSOLE_MAX_BYTES, receiveFile, uploadSchema } from './admin-assets.js';
+import { assetView } from './assets.js';
 import { auditAdmin } from './audit.js';
 import { describeJobs, IdempotencyConflict, submitJob } from './jobs.js';
-import { ACCEPTED_TYPES } from './media-types.js';
 import type { OperationDefinition } from './operation-contract.js';
 import { RequestRejected } from './operations.js';
 import { problem } from './problem.js';
 
-/** A file of the console goes through the server, held in memory: it stays small. */
-export const PLAYGROUND_MAX_BYTES = 64 * 1024 ** 2;
 const KEY = /^[\x21-\x7e]{1,255}$/;
 
 /** The internal application, created at its first use. */
@@ -65,46 +62,10 @@ export const adminPlayground: FastifyPluginAsync<{ prisma: PrismaClient; files: 
     return { items: assets.map(assetView) };
   });
 
-  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
+  acceptFiles(app);
 
-  app.post<{ Querystring: { name: string; contentType: string } }>('/playground/assets', {
-    bodyLimit: PLAYGROUND_MAX_BYTES,
-    schema: {
-      querystring: {
-        type: 'object', required: ['name', 'contentType'],
-        properties: {
-          name: { type: 'string', minLength: 1, maxLength: 255, pattern: '^[^\\u0000-\\u001f\\u007f]*$' },
-          contentType: { type: 'string', enum: ACCEPTED_TYPES },
-        },
-      },
-    },
-  }, async (request, reply) => {
-    const content = request.body;
-    if (!Buffer.isBuffer(content) || content.length === 0) return problem(request, reply, 422, 'invalid_asset', 'The file is empty');
-    const storage = files.storage;
-    if (!storage) return problem(request, reply, 503, 'storage_unavailable', 'File storage is not configured');
-    const application = await playgroundApplication(prisma);
-    if (!application.enabled) return disabled(request, reply);
-    const { name, contentType } = request.query;
-    const id = randomUUID();
-    const asset = await prisma.asset.create({
-      data: {
-        id, applicationId: application.id, objectKey: `assets/${id}`, name, contentType,
-        sizeBytes: BigInt(content.length), sha256: createHash('sha256').update(content).digest('hex'),
-      },
-    });
-    await storage.s3.send(new PutObjectCommand({ Bucket: storage.bucket, Key: stagingKey(id), Body: content, ContentType: contentType }));
-    try {
-      // The same checks as for a client: declared type against the first bytes.
-      const completed = await completeUpload(prisma, storage, asset);
-      if (!completed) return problem(request, reply, 409, 'upload_missing', 'The upload was abandoned');
-      await auditAdmin(prisma, 'playground.asset_uploaded', request, completed.id);
-      return reply.code(201).send(assetView(completed));
-    } catch (error) {
-      if (!(error instanceof UploadRejected)) throw error;
-      return problem(request, reply, 422, error.code, error.message);
-    }
-  });
+  app.post('/playground/assets', { bodyLimit: CONSOLE_MAX_BYTES, schema: uploadSchema() }, async (request, reply) =>
+    receiveFile(prisma, files, await playgroundApplication(prisma), request, reply));
 
   // No body schema, as for clients: unknown fields must be refused, not dropped.
   app.post('/playground/jobs', { bodyLimit: 256 * 1024 }, async (request, reply) => {

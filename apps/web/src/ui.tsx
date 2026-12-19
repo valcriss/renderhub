@@ -85,3 +85,10 @@ export function ConfirmButton({ label, question, act }: { label: string; questio
     </span>
   );
 }
+
+/** A file of the storage shown in the page. */
+export function Media({ type, url, name }: { type: 'image' | 'audio' | 'video'; url: string; name: string }) {
+  if (type === 'image') return <img src={url} alt={name} className="max-h-96 max-w-full border border-slate-200" />;
+  if (type === 'audio') return <audio src={url} controls className="w-full" />;
+  return <video src={url} controls className="max-h-96 max-w-full" />;
+}

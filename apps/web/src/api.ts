@@ -17,7 +17,7 @@ async function read<T>(answer: Response) {
 /** The bytes of a file, sent as they are; its name and type travel in the address. */
 export async function upload<T>(path: string, file: File, csrf: string): Promise<T> {
   const query = new URLSearchParams({ name: file.name, contentType: file.type });
-  return read<T>(await fetch(`/api/v1/admin${path}?${query}`, {
+  return read<T>(await fetch(`/api/v1/admin${path}${path.includes('?') ? '&' : '?'}${query}`, {
     method: 'POST', credentials: 'same-origin', body: file, signal: AbortSignal.timeout(120_000),
     headers: { 'content-type': 'application/octet-stream', 'x-csrf-token': csrf },
   }));
