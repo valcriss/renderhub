@@ -23,6 +23,8 @@
 | `no_worker_online` | Aucun worker vu récemment |
 | `version_mismatch` | Aucun worker connecté à la bonne version |
 | `worker_not_ready` | Aucun worker prêt |
+| `worker_paused` | Worker mis en pause par l'administrateur ([RH-20](58-rh-20-validation.md)) |
+| `worker_unavailable` | Worker hors plage, seuil dépassé ou pause locale ([RH-20](58-rh-20-validation.md)) |
 | `operation_not_supported` | Aucun worker prêt n'a cette opération |
 | `workers_busy` | Les workers compatibles sont occupés (attente normale) |
 | `queue_head_blocked` | Un job plus ancien bloque la file |

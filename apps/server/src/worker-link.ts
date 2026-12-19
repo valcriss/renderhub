@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { OutboxEvent, PrismaClient } from '@prisma/client';
 import type { WebSocket } from '@fastify/websocket';
 import type { FastifyPluginAsync } from 'fastify';
+import { metricsPayload } from './resources.js';
 
 export const CHECK_EVERY_MS = 15_000;
 export const SILENT_AFTER_MS = 60_000;
@@ -80,15 +81,24 @@ export const workerSocket: FastifyPluginAsync<Options> = async (app, options) =>
 
     socket.on('message', (data: Buffer) => {
       if (++messages > MESSAGES_PER_WINDOW) return socket.close(4429, 'too many messages');
-      let type: unknown;
+      let message: { type?: unknown; payload?: unknown };
       try {
-        type = (JSON.parse(data.toString()) as { type?: unknown }).type;
+        message = JSON.parse(data.toString()) as { type?: unknown; payload?: unknown };
       } catch {
         return socket.close(4400, 'invalid message');
       }
       heard = Date.now();
-      // Other messages (progress, metrics) are indicative and not used yet.
-      if (type !== 'worker.heartbeat') return;
+      if (message.type === 'worker.metrics') {
+        // Indicative: a sample that does not match the contract is dropped, not a reason to close.
+        if (!metricsPayload(message.payload)) return;
+        const metrics = message.payload as object;
+        state()
+          .then((worker) => worker && prisma.worker.update({ where: { id: workerId }, data: { metrics, metricsAt: new Date() } }))
+          .catch(failed);
+        return;
+      }
+      // Other messages (progress) are indicative and not used yet.
+      if (message.type !== 'worker.heartbeat') return;
       state()
         .then((worker) => worker && prisma.worker.update({ where: { id: workerId }, data: { lastSeenAt: new Date() } }))
         .catch(failed);

@@ -16,13 +16,18 @@ pub mod data;
 #[cfg(windows)]
 pub mod executor;
 #[cfg(windows)]
+pub mod governor;
+#[cfg(windows)]
 pub mod installer;
 #[cfg(windows)]
 pub mod link;
 pub mod log;
+#[cfg(windows)]
+mod meter;
 #[cfg(all(windows, feature = "mock-provider"))]
 mod mock;
 pub mod provider;
+pub mod resources;
 pub mod store;
 #[cfg(windows)]
 mod system;

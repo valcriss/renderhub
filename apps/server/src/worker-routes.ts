@@ -47,6 +47,8 @@ const readSync = body<Sync>(object(['version', 'appliedRevision', 'inventory'], 
     properties: {
       ready: { type: 'boolean' },
       operations: { type: 'array', maxItems: 500, items: { type: 'string', maxLength: 200 } },
+      // Whether the agent would take a job now, and why not (schedule, thresholds, pause).
+      availability: object(['available'], { available: { type: 'boolean' }, reason: { type: ['string', 'null'], pattern: '^[a-z_]{1,64}$' } }),
       memoryBytes: { type: ['integer', 'null'], minimum: 0 },
       vramBytes: { type: ['integer', 'null'], minimum: 0 },
       providers: reported('providerId'),

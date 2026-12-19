@@ -131,6 +131,9 @@ model Worker {
   desiredConfig   Json     @default("{}") @map("desired_config")
   appliedRevision Int      @default(0) @map("applied_revision")
   inventory       Json?
+  // The last resource sample of the worker (RH-20), as it sent it, and when the server got it.
+  metrics         Json?
+  metricsAt       DateTime? @map("metrics_at") @db.Timestamptz(6)
 
   attempts    Attempt[]
   enrollments EnrollmentToken[]

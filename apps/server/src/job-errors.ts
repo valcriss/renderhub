@@ -6,6 +6,7 @@ export const JOB_ERRORS = {
   MODEL_MISSING: { retryable: false, message: 'A required model is missing' },
   MODEL_INTEGRITY: { retryable: false, message: 'A required model is damaged' },
   RESOURCE_EXHAUSTED: { retryable: true, message: 'The worker lacked memory or disk space' },
+  WORKER_UNAVAILABLE: { retryable: true, message: 'The worker had to stop the execution' },
   PROVIDER_CRASH: { retryable: true, message: 'The provider stopped unexpectedly' },
   EXECUTION_TIMEOUT: { retryable: true, message: 'The execution exceeded its time limit' },
   TRANSFER_ERROR: { retryable: true, message: 'A file transfer failed' },

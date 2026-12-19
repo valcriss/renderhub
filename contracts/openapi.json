@@ -2188,6 +2188,190 @@
                               "object",
                               "null"
                             ]
+                          },
+                          "resources": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "description": "Règles de ressources d'un worker (RH-20). Sans fenêtre, le worker est toujours ouvert.",
+                                "properties": {
+                                  "paused": {
+                                    "type": "boolean",
+                                    "description": "Aucun nouveau job ; celui en cours finit."
+                                  },
+                                  "timezone": {
+                                    "type": "string",
+                                    "maxLength": 64,
+                                    "description": "Zone IANA des fenêtres ; requise avec des fenêtres. Le changement d'heure suit la zone."
+                                  },
+                                  "windows": {
+                                    "type": "array",
+                                    "maxItems": 14,
+                                    "items": {
+                                      "type": "object",
+                                      "additionalProperties": false,
+                                      "required": [
+                                        "days",
+                                        "start",
+                                        "end"
+                                      ],
+                                      "properties": {
+                                        "days": {
+                                          "type": "array",
+                                          "minItems": 1,
+                                          "maxItems": 7,
+                                          "uniqueItems": true,
+                                          "items": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 7
+                                          },
+                                          "description": "1 lundi à 7 dimanche, jour de début"
+                                        },
+                                        "start": {
+                                          "type": "string",
+                                          "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+                                        },
+                                        "end": {
+                                          "type": "string",
+                                          "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$",
+                                          "description": "Différent du début ; avant le début, la fenêtre finit le lendemain."
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "endPolicy": {
+                                    "type": "string",
+                                    "enum": [
+                                      "finish",
+                                      "cancel"
+                                    ],
+                                    "description": "Fin de fenêtre : terminer la tâche (défaut) ou l'arrêter."
+                                  },
+                                  "limits": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "minFreeDiskBytes": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "maxRamPercent": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 100
+                                      },
+                                      "maxVramPercent": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 100
+                                      },
+                                      "maxGpuTemperatureC": {
+                                        "type": "integer",
+                                        "minimum": 30,
+                                        "maximum": 110
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "availability": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": false,
+                            "required": [
+                              "available",
+                              "reason"
+                            ],
+                            "properties": {
+                              "available": {
+                                "type": "boolean"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "paused, local_pause, out_of_schedule, disk_low, ram_high, vram_high, temperature_high, metric_unknown, invalid_policy"
+                              }
+                            }
+                          },
+                          "metrics": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "Dernière mesure du worker ; chaque valeur est null si elle n'a pas pu être mesurée.",
+                            "properties": {
+                              "sampledAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "cpuPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "gpuPercent": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "ramUsedBytes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "ramTotalBytes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "vramUsedBytes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "vramTotalBytes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "diskFreeBytes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "gpuTemperatureC": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              }
+                            }
+                          },
+                          "metricsAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "description": "Réception par le serveur"
                           }
                         }
                       }
@@ -4648,6 +4832,171 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/workers/{workerId}/resources": {
+      "put": {
+        "operationId": "setWorkerResources",
+        "summary": "Définir pause, plages horaires et seuils de ressources",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Règles de ressources d'un worker (RH-20). Sans fenêtre, le worker est toujours ouvert.",
+                "properties": {
+                  "paused": {
+                    "type": "boolean",
+                    "description": "Aucun nouveau job ; celui en cours finit."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "Zone IANA des fenêtres ; requise avec des fenêtres. Le changement d'heure suit la zone."
+                  },
+                  "windows": {
+                    "type": "array",
+                    "maxItems": 14,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "days",
+                        "start",
+                        "end"
+                      ],
+                      "properties": {
+                        "days": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 7,
+                          "uniqueItems": true,
+                          "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 7
+                          },
+                          "description": "1 lundi à 7 dimanche, jour de début"
+                        },
+                        "start": {
+                          "type": "string",
+                          "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+                        },
+                        "end": {
+                          "type": "string",
+                          "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$",
+                          "description": "Différent du début ; avant le début, la fenêtre finit le lendemain."
+                        }
+                      }
+                    }
+                  },
+                  "endPolicy": {
+                    "type": "string",
+                    "enum": [
+                      "finish",
+                      "cancel"
+                    ],
+                    "description": "Fin de fenêtre : terminer la tâche (défaut) ou l'arrêter."
+                  },
+                  "limits": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "minFreeDiskBytes": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "maxRamPercent": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "maxVramPercent": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "maxGpuTemperatureC": {
+                        "type": "integer",
+                        "minimum": 30,
+                        "maximum": 110
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "desiredRevision"
+                  ],
+                  "properties": {
+                    "desiredRevision": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Worker inconnu",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Règle impossible (zone inconnue, fenêtre sans zone, début égal à la fin)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }

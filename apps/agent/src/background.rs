@@ -2,6 +2,7 @@
 use crate::comfy::ComfyUi;
 use crate::data::DataDir;
 use crate::executor;
+use crate::governor;
 use crate::installer;
 use crate::link::{self, Shared};
 use crate::provider::{Execution, Provider, Running};
@@ -26,6 +27,8 @@ pub enum Outcome {
 struct Tray {
     _icon: TrayIcon,
     state: MenuItem,
+    pause: MenuItem,
+    emergency: MenuItem,
     logs: MenuItem,
     quit: MenuItem,
 }
@@ -50,11 +53,16 @@ fn icon() -> Result<Icon, Box<dyn Error>> {
 fn tray() -> Result<Tray, Box<dyn Error>> {
     let title = MenuItem::new(format!("RenderHub Agent {VERSION}"), false, None);
     let state = MenuItem::new(link::State::NotEnrolled.label(), false, None);
+    let pause = MenuItem::new("Suspendre les nouvelles tâches", true, None);
+    let emergency = MenuItem::new("Arrêt d'urgence (annule la tâche en cours)", true, None);
     let logs = MenuItem::new("Ouvrir les journaux", true, None);
     let quit = MenuItem::new("Quitter l'agent", true, None);
     let menu = Menu::with_items(&[
         &title,
         &state,
+        &PredefinedMenuItem::separator(),
+        &pause,
+        &emergency,
         &PredefinedMenuItem::separator(),
         &logs,
         &quit,
@@ -67,6 +75,8 @@ fn tray() -> Result<Tray, Box<dyn Error>> {
     Ok(Tray {
         _icon: icon,
         state,
+        pause,
+        emergency,
         logs,
         quit,
     })
@@ -79,13 +89,18 @@ fn wait(
     data: &DataDir,
     shared: &Shared,
 ) -> std::io::Result<()> {
-    let mut shown = None;
+    let mut shown: Option<(link::State, Option<crate::resources::Reason>)> = None;
     loop {
-        if let Some(tray) = tray
-            && shown != Some(shared.get())
-        {
-            shown = Some(shared.get());
-            tray.state.set_text(shared.get().label());
+        if let Some(tray) = tray {
+            let now = (shared.get(), shared.board.get().unavailable);
+            if shown != Some(now) {
+                shown = Some(now);
+                // Connected is not the same as able to take a job.
+                tray.state.set_text(match now {
+                    (link::State::Online, Some(reason)) => reason.label(),
+                    (state, _) => state.label(),
+                });
+            }
         }
         // SAFETY: one valid handle is given, and the count matches.
         let woken =
@@ -111,6 +126,34 @@ fn wait(
         while let Ok(event) = MenuEvent::receiver().try_recv() {
             if event.id == *tray.quit.id() {
                 return Ok(());
+            }
+            if event.id == *tray.pause.id()
+                && let Ok(store) = Store::open(&data.database())
+            {
+                let paused = !governor::local_pause(&store);
+                let _ = governor::set_local_pause(&store, paused);
+                tray.pause.set_text(if paused {
+                    "Reprendre les nouvelles tâches"
+                } else {
+                    "Suspendre les nouvelles tâches"
+                });
+                log::write(
+                    &data.logs(),
+                    if paused {
+                        "paused from the tray"
+                    } else {
+                        "resumed from the tray"
+                    },
+                );
+                shared.resources_hint.notify_one();
+            }
+            if event.id == *tray.emergency.id()
+                && let Ok(store) = Store::open(&data.database())
+            {
+                let _ = governor::emergency_stop(&store);
+                tray.pause.set_text("Reprendre les nouvelles tâches");
+                log::write(&data.logs(), "emergency stop from the tray");
+                shared.resources_hint.notify_one();
             }
             if event.id == *tray.logs.id() {
                 let _ = std::process::Command::new("explorer")
@@ -189,6 +232,11 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
                     result = installer::run(&data, &shared) => {
                         if let Err(error) = result {
                             log::write(&data.logs(), &format!("installer abandoned: {error}"));
+                        }
+                    }
+                    result = governor::run(&data, &shared) => {
+                        if let Err(error) = result {
+                            log::write(&data.logs(), &format!("governor abandoned: {error}"));
                         }
                     }
                     result = executor::run(&data, &shared, Some(&engines)) => {

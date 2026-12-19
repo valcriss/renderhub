@@ -3,6 +3,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { auditAdmin } from './audit.js';
 import { checkConfig, deploymentStatus, lockCatalog, type DesiredConfig } from './catalog.js';
 import { problem } from './problem.js';
+import { checkResources, readAvailability, readResources, resourcesSchema, type Resources } from './resources.js';
 import { createEnrollment, ENROLLMENT_SECONDS, revokeWorker } from './worker-identity.js';
 
 const params = { type: 'object', properties: { workerId: { type: 'string', format: 'uuid' } } } as const;
@@ -27,12 +28,16 @@ export const adminWorkers: FastifyPluginAsync<{ prisma: PrismaClient }> = async 
       orderBy: { createdAt: 'asc' },
       select: {
         id: true, kind: true, label: true, version: true, os: true, ready: true, lastSeenAt: true, createdAt: true,
-        desiredRevision: true, appliedRevision: true, inventory: true,
+        desiredRevision: true, appliedRevision: true, inventory: true, desiredConfig: true, metrics: true, metricsAt: true,
         credentials: { where: { revokedAt: null }, select: { createdAt: true } },
       },
     });
     return {
-      items: workers.map(({ credentials, ...worker }) => ({ ...worker, enrolledAt: credentials[0]?.createdAt ?? null })),
+      items: workers.map(({ credentials, desiredConfig, ...worker }) => ({
+        ...worker, enrolledAt: credentials[0]?.createdAt ?? null,
+        // What is wanted of its resources, and what the worker says of its availability.
+        resources: readResources(desiredConfig), availability: readAvailability(worker.inventory),
+      })),
     };
   });
 
@@ -75,7 +80,9 @@ export const adminWorkers: FastifyPluginAsync<{ prisma: PrismaClient }> = async 
       const errors = await checkConfig(tx, worker, request.body);
       if (errors.length > 0) return { errors };
       const changed = await tx.worker.update({
-        where: { id: workerId }, data: { desiredConfig: request.body, desiredRevision: { increment: 1 } },
+        where: { id: workerId },
+        // The resource policy has its own route: a catalogue change keeps it.
+        data: { desiredConfig: { ...request.body, ...(readResources(worker.desiredConfig) && { resources: readResources(worker.desiredConfig)! }) }, desiredRevision: { increment: 1 } },
       });
       await auditAdmin(tx, 'worker.config_changed', request, workerId);
       return { desiredRevision: changed.desiredRevision };
@@ -85,6 +92,26 @@ export const adminWorkers: FastifyPluginAsync<{ prisma: PrismaClient }> = async 
       return problem(request, reply, 422, 'invalid_config', 'This configuration cannot be applied', outcome.errors);
     }
     return outcome;
+  });
+
+  app.put<{ Params: { workerId: string }; Body: Resources }>('/workers/:workerId/resources', {
+    bodyLimit: 8192, schema: { params, body: resourcesSchema },
+  }, async (request, reply) => {
+    const { workerId } = request.params;
+    const errors = checkResources(request.body);
+    if (errors.length > 0) return problem(request, reply, 422, 'invalid_resources', 'This policy cannot be applied', errors);
+    const outcome = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "workers" WHERE "id" = ${workerId}::uuid FOR UPDATE`;
+      const worker = await tx.worker.findUnique({ where: { id: workerId } });
+      if (!worker) return null;
+      const changed = await tx.worker.update({
+        where: { id: workerId },
+        data: { desiredConfig: { ...(worker.desiredConfig as object), resources: request.body }, desiredRevision: { increment: 1 } },
+      });
+      await auditAdmin(tx, 'worker.resources_changed', request, workerId);
+      return { desiredRevision: changed.desiredRevision };
+    });
+    return outcome ?? notFound(request, reply);
   });
 
   app.get<{ Params: { workerId: string } }>('/workers/:workerId/deployment', {

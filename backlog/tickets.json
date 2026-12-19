@@ -486,7 +486,7 @@
       "AC-21"
     ],
     "acceptance": "Métriques NVML, RAM/disk, horaires zone, drain/stop, pas de concurrence locale.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-21",

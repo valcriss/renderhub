@@ -3,6 +3,7 @@
 use crate::data::DataDir;
 use crate::link::{self, Shared, State};
 use crate::provider::{Execution, InputFile, Provider, ProviderError};
+use crate::resources::Stop;
 use crate::store::Store;
 use crate::workspace::{self, Attempt, Produced};
 use crate::{credential, log};
@@ -18,6 +19,7 @@ use tokio::time::{sleep, timeout};
 
 const RENEW: Duration = Duration::from_secs(15);
 const POLL: Duration = Duration::from_secs(10);
+const GUARD: Duration = Duration::from_secs(2);
 const RETRY: Duration = Duration::from_secs(5);
 /// The server reads the whole file to verify it.
 const VERIFY_TIMEOUT: Duration = Duration::from_secs(600);
@@ -210,6 +212,35 @@ impl Job<'_> {
         }
     }
 
+    /// Watches the resource policy while the job computes. Returns only to stop it.
+    async fn guard(&self, shared: &Shared) -> End {
+        let store = Store::open(&self.data.database()).ok();
+        let seen = store
+            .as_ref()
+            .and_then(|store| store.get(crate::governor::EMERGENCY_KEY).ok().flatten());
+        loop {
+            sleep(GUARD).await;
+            let emergency = store.as_ref().is_some_and(|store| {
+                store.get(crate::governor::EMERGENCY_KEY).ok().flatten() != seen
+            });
+            // Once the work is done only the emergency stop cuts it: the files are worth sending.
+            let stop = if emergency {
+                Some(Stop::EmergencyStop)
+            } else if usize::from(self.phase.load(Ordering::Relaxed)) < usize::from(UPLOADING) {
+                shared.board.get().stop
+            } else {
+                None
+            };
+            if let Some(stop) = stop {
+                self.log(&format!("stopped: {}", stop.log()));
+                return End::Fail(ProviderError {
+                    code: stop.error_code(),
+                    retryable: true,
+                });
+            }
+        }
+    }
+
     async fn download(&self, client: &Client) -> Result<Vec<InputFile>, End> {
         let mut tries = 0;
         'links: loop {
@@ -374,6 +405,7 @@ impl Job<'_> {
         } else {
             tokio::select! {
                 end = self.watch(shared) => Err(end),
+                end = self.guard(shared) => Err(end),
                 result = self.work(provider) => result,
             }
         };
@@ -465,6 +497,8 @@ pub async fn run(
             if pending.is_empty()
                 && provider.is_some()
                 && shared.get() == State::Online
+                // Schedule, thresholds and pauses: a new job only starts when all allow it.
+                && shared.board.get().unavailable.is_none()
                 && let Ok(claim) = api.post("/claim", &Value::Null, None).await
                 && !claim.is_null()
             {

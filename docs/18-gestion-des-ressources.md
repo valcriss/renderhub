@@ -1,5 +1,7 @@
 # Gestion manuelle et planifiée des ressources
 
+Implémentation : [RH-20](58-rh-20-validation.md).
+
 Administration centralisée par worker : jours/plages horaires (zone IANA et DST), acceptation des tâches, seuils RAM, espace libre minimal, température GPU max, politique fin de plage. Les seuils de la maquette 85°C/80%/50 Go sont des exemples, pas des valeurs sûres universelles. Fixer après observation et documentation matériel ; absence de métrique fiable => indiquer inconnu et politique prudente.
 
 ## Admission

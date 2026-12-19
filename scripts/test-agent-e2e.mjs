@@ -245,6 +245,77 @@ async function scenarios() {
     await send('POST', `/jobs/${id}/cancel`);
   });
 
+  const [{ id: workerId }] = (await send('GET', '/admin/workers', undefined, admin)).items;
+  const policy = (body) => send('PUT', `/admin/workers/${workerId}/resources`, body, admin);
+  const worker = async () => (await send('GET', '/admin/workers', undefined, admin)).items[0];
+  const hour = (offset) => new Date(Date.now() + offset * 3_600_000).toISOString().slice(11, 16);
+  const everyDay = [1, 2, 3, 4, 5, 6, 7];
+  const waiting = async (id, reason) => until(`blocked: ${reason}`, async () => (await job(id)).blockedReason === reason);
+
+  await step('the measures of the computer reach the server', async () => {
+    const seen = await until('metrics', async () => (await worker()).metrics);
+    assert.ok(seen.ramTotalBytes > 0 && seen.diskFreeBytes > 0, JSON.stringify(seen));
+    assert.ok(Date.now() - Date.parse((await worker()).metricsAt) < 60_000);
+  });
+
+  await step('a pause by the administrator lets the job finish and blocks the next one', async () => {
+    const before = computations();
+    const running = await submit({ durationMs: 8000 });
+    await until('computing', async () => computations() > before);
+    await policy({ paused: true });
+    await reaches(running.id, 'completed', 60);
+    const next = await submit({ sizeBytes: 100 });
+    await waiting(next.id, 'worker_paused');
+    await sleep(7000);
+    assert.equal((await job(next.id)).status, 'queued');
+    assert.equal(computations(), before + 1);
+    await policy({});
+    await reaches(next.id, 'completed', 60);
+  });
+
+  await step('out of its schedule the agent says why and takes nothing', async () => {
+    await policy({ timezone: 'UTC', windows: [{ days: everyDay, start: hour(2), end: hour(3) }] });
+    const found = await until('out of schedule', async () => (await worker()).availability?.reason === 'out_of_schedule' && (await worker()));
+    assert.equal(found.availability.available, false);
+    const { id } = await submit({ sizeBytes: 100 });
+    await waiting(id, 'worker_unavailable');
+    await policy({ timezone: 'UTC', windows: [{ days: everyDay, start: hour(-1), end: hour(1) }] });
+    await reaches(id, 'completed', 60);
+    await until('available again', async () => (await worker()).availability?.available === true);
+  });
+
+  await step('at the end of a window the cancel policy stops the job, which goes back to the queue', async () => {
+    const before = computations();
+    await policy({ timezone: 'UTC', endPolicy: 'cancel', windows: [{ days: everyDay, start: hour(-1), end: hour(1) }] });
+    const { id } = await submit({ durationMs: 120_000 });
+    await until('computing', async () => computations() > before);
+    await policy({ timezone: 'UTC', endPolicy: 'cancel', windows: [{ days: everyDay, start: hour(2), end: hour(3) }] });
+    await reaches(id, 'retrying', 60);
+    assert.match(agentLog(), /stopped: end of the schedule window/);
+    await send('POST', `/jobs/${id}/cancel`);
+    await policy({});
+  });
+
+  await step('a local pause and an emergency stop work from the console', async () => {
+    run(agentExe, agentArgs('pause'));
+    await until('local pause', async () => (await worker()).availability?.reason === 'local_pause');
+    const { id } = await submit({ sizeBytes: 100 });
+    await waiting(id, 'worker_unavailable');
+    run(agentExe, agentArgs('resume'));
+    await reaches(id, 'completed', 60);
+
+    const before = computations();
+    const long = await submit({ durationMs: 120_000 });
+    await until('computing', async () => computations() > before);
+    run(agentExe, agentArgs('emergency-stop'));
+    await reaches(long.id, 'retrying', 60);
+    assert.match(agentLog(), /stopped: emergency stop/);
+    await until('paused after the stop', async () => (await worker()).availability?.reason === 'local_pause');
+    await send('POST', `/jobs/${long.id}/cancel`);
+    run(agentExe, agentArgs('resume'));
+    await until('available', async () => (await worker()).availability?.available === true);
+  });
+
   await step('nothing is left behind, and no secret is written in clear', async () => {
     await until('workspace empty', async () => readdirSync(join(data, 'workspace')).length === 0, 30);
     // The running agent holds its lock file.

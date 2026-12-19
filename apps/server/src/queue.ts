@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Job, Prisma, PrismaClient } from '@prisma/client';
 import type { JobRequest, OperationDefinition } from './operation-contract.js';
 import { addOutboxEvent } from './outbox.js';
+import { readAvailability, readResources } from './resources.js';
 import { PRODUCT_VERSION } from './version.js';
 
 export const OFFLINE_AFTER_MS = 60_000;
@@ -11,7 +12,7 @@ export const GRACE_MS = 30 * 60_000;
 
 export type BlockReason =
   | 'queue_paused' | 'no_worker' | 'no_worker_online' | 'version_mismatch'
-  | 'worker_not_ready' | 'operation_not_supported' | 'workers_busy';
+  | 'worker_not_ready' | 'worker_paused' | 'worker_unavailable' | 'operation_not_supported' | 'workers_busy';
 
 type Db = Prisma.TransactionClient;
 
@@ -34,6 +35,9 @@ export function blockReason(job: Pick<Job, 'operationId' | 'operationVersion'>, 
     ['no_worker_online', (worker) => worker.lastSeenAt !== null && now - worker.lastSeenAt.getTime() < OFFLINE_AFTER_MS],
     ['version_mismatch', (worker) => worker.version === PRODUCT_VERSION],
     ['worker_not_ready', (worker) => worker.ready],
+    // Paused by the administrator, then by the worker itself (schedule, thresholds, local pause).
+    ['worker_paused', (worker) => readResources(worker.desiredConfig)?.paused !== true],
+    ['worker_unavailable', (worker) => readAvailability(worker.inventory)?.available !== false],
     ['operation_not_supported', (worker) => worker.readyOperations.includes(operation)],
     ['workers_busy', (worker) => worker.attempts.length === 0],
   ];

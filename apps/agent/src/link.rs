@@ -68,6 +68,10 @@ pub struct Shared {
     pub config_hint: Arc<Notify>,
     /// Something worth telling the server at once.
     pub sync_hint: Arc<Notify>,
+    /// The policy or a local pause changed: measure and decide again at once.
+    pub resources_hint: Arc<Notify>,
+    /// What the governor decided from the measures and the policy.
+    pub board: crate::resources::Board,
     installs: Arc<Mutex<BTreeMap<InstallKey, Option<InstallFailure>>>>,
     offers: Arc<Mutex<Vec<Value>>>,
 }
@@ -84,6 +88,8 @@ impl Default for Shared {
             cancel_hint: Arc::default(),
             config_hint: Arc::default(),
             sync_hint: Arc::default(),
+            resources_hint: Arc::default(),
+            board: crate::resources::Board::default(),
             installs: Arc::default(),
             offers: Arc::default(),
         }
@@ -253,6 +259,11 @@ impl Session<'_> {
         let mut inventory = crate::system::inventory(&(self.operations)());
         inventory["providers"] = json!(report(self.data, self.shared, Kind::Provider));
         inventory["models"] = json!(report(self.data, self.shared, Kind::Model));
+        let unavailable = self.shared.board.get().unavailable;
+        inventory["availability"] = json!({
+            "available": unavailable.is_none(),
+            "reason": unavailable.map(crate::resources::Reason::code),
+        });
         let applied = self.store.get("applied_revision")?;
         let answer = self
             .client
@@ -280,12 +291,28 @@ impl Session<'_> {
                 self.shared.config_hint.notify_one();
             }
         }
+        // Applied as received: it takes no installation, and the last one survives a restart.
+        let policy = body["desiredConfig"]["resources"].to_string();
+        if self.store.get(crate::governor::POLICY_KEY)?.as_ref() != Some(&policy) {
+            self.store.set(crate::governor::POLICY_KEY, &policy)?;
+            self.shared.resources_hint.notify_one();
+        }
         let state = if body["requiredVersion"].as_str() == Some(VERSION) {
             State::Online
         } else {
             State::VersionMismatch
         };
         Ok(state)
+    }
+
+    fn worker_state(&self) -> &'static str {
+        use crate::resources::Reason;
+        match self.shared.board.get().unavailable {
+            Some(Reason::Paused | Reason::LocalPause | Reason::OutOfSchedule) => "paused",
+            Some(_) => "degraded",
+            None if (self.operations)().is_empty() => "degraded",
+            None => "ready",
+        }
     }
 
     /// Returns only with the reason why the connection ended.
@@ -316,9 +343,18 @@ impl Session<'_> {
                         "type": "worker.heartbeat",
                         "eventId": uuid::Uuid::new_v4().to_string(),
                         "timestamp": log::now(),
-                        "payload": { "version": VERSION, "appliedRevision": applied, "workerState": if (self.operations)().is_empty() { "degraded" } else { "ready" } },
+                        "payload": { "version": VERSION, "appliedRevision": applied, "workerState": self.worker_state() },
                     });
                     socket.send(Message::text(message.to_string())).await?;
+                    if let Some(metrics) = self.shared.board.get().metrics {
+                        let message = json!({
+                            "type": "worker.metrics",
+                            "eventId": uuid::Uuid::new_v4().to_string(),
+                            "timestamp": log::now(),
+                            "payload": metrics.to_json(),
+                        });
+                        socket.send(Message::text(message.to_string())).await?;
+                    }
                     socket.send(Message::Ping(Vec::new().into())).await?;
                 }
                 _ = resync.tick() => self.shared.set(self.data, self.store, self.sync().await?),

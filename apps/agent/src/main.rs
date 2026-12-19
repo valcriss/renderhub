@@ -6,6 +6,9 @@ const USAGE: &str = "usage: renderhub-agent [--data-dir <path>] <command>
   run [--no-tray]       run it in this console
   stop                  stop it
   enroll <server URL>   link this computer; the token is asked for
+  pause                 take no new job (the current one finishes)
+  resume                take jobs again
+  emergency-stop        stop the current job at once, then pause
   status                show its state
   autostart enable|disable|status   start with your Windows session
   version";
@@ -32,7 +35,7 @@ mod windows {
     use super::USAGE;
     use renderhub_agent::data::DataDir;
     use renderhub_agent::store::Store;
-    use renderhub_agent::{BUILD_NOTE, VERSION, autostart, background, link};
+    use renderhub_agent::{BUILD_NOTE, VERSION, autostart, background, governor, link};
     use std::error::Error;
     use std::ffi::OsString;
     use std::io::IsTerminal;
@@ -138,6 +141,15 @@ mod windows {
                     .map_err(|error| error.to_string())?;
                 println!("enrolled as worker {worker}");
             }
+            ["pause" | "resume" | "emergency-stop"] => {
+                let store = Store::open(&DataDir::open(&root)?.database())?;
+                match words[0] {
+                    "pause" => governor::set_local_pause(&store, true)?,
+                    "resume" => governor::set_local_pause(&store, false)?,
+                    _ => governor::emergency_stop(&store)?,
+                }
+                println!("done");
+            }
             ["status"] => {
                 let data = DataDir::open(&root)?;
                 let store = Store::open(&data.database())?;
@@ -150,9 +162,20 @@ mod windows {
                     println!("server: {server}");
                     println!("worker: {}", store.get("worker_id")?.unwrap_or_default());
                 }
+                println!(
+                    "paused locally: {}",
+                    if governor::local_pause(&store) {
+                        "yes"
+                    } else {
+                        "no"
+                    }
+                );
                 // Written by the running agent: stale once it has stopped.
                 if running && let Some(state) = store.get("link")? {
                     println!("link: {state}");
+                }
+                if running && let Some(state) = store.get("availability")? {
+                    println!("availability: {state}");
                 }
             }
             ["autostart", "enable"] => {
