@@ -21,6 +21,16 @@ export function workerStatus(worker: Sample, now = Date.now()): WorkerStatus {
   return worker.ready ? 'ready' : 'not_ready';
 }
 
+type LastUpdate = { version: string; status: string; errorCode: string | null; updatedAt: Date };
+
+/** The last update of a worker, if it left it behind the server: the administrator has to know. */
+function updateAlert(worker: { version: string | null; updates: LastUpdate[] }) {
+  const [last] = worker.updates;
+  if (!last || worker.version === PRODUCT_VERSION || last.version !== PRODUCT_VERSION) return null;
+  return last.status === 'rolled_back' || last.status === 'failed'
+    ? { status: last.status, errorCode: last.errorCode, at: last.updatedAt.toISOString() } : null;
+}
+
 /** Must be registered inside the administration scope, which authenticates every route. */
 export const adminDashboard: FastifyPluginAsync<{ prisma: PrismaClient }> = async (app, { prisma }) => {
   app.get('/dashboard', async () => {
@@ -28,7 +38,10 @@ export const adminDashboard: FastifyPluginAsync<{ prisma: PrismaClient }> = asyn
       queueState(prisma),
       prisma.worker.findMany({
         orderBy: { createdAt: 'asc' },
-        include: { attempts: { where: { status: 'active' }, select: { id: true } } },
+        include: {
+          attempts: { where: { status: 'active' }, select: { id: true } },
+          updates: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1 },
+        },
       }),
       prisma.job.groupBy({ by: ['state'], _count: { _all: true } }),
       // No parameters nor inputs: a dashboard has no use for a prompt.
@@ -50,6 +63,7 @@ export const adminDashboard: FastifyPluginAsync<{ prisma: PrismaClient }> = asyn
         id: worker.id, label: worker.label, kind: worker.kind, version: worker.version,
         status: workerStatus(worker), reason: readAvailability(worker.inventory)?.reason ?? null,
         lastSeenAt: worker.lastSeenAt, metrics: worker.metrics, metricsAt: worker.metricsAt,
+        updateAlert: updateAlert(worker),
       })),
       jobs: Object.fromEntries(states.map((group) => [group.state, group._count._all])),
       recent: recent.map(({ application, ...job }) => ({ ...job, application: application.name })),

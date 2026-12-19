@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cell, JobLink, Live, Table, time } from '../ui.tsx';
 import {
-  activeJobs, blockMessage, formatBytes, formatPercent, formatUse, JOB_STATE, WORKER_STATUS,
+  activeJobs, blockMessage, formatBytes, formatPercent, formatUse, JOB_STATE, updateAlerts, WORKER_STATUS,
   type Dashboard, type WorkerStatus,
 } from '../dashboard-data.ts';
 import { usePolling } from '../usePolling.ts';
@@ -39,6 +39,11 @@ export function DashboardScreen({ onExpired }: { onExpired: () => void }) {
               <strong>{data.queue.blocked ? 'File bloquée. ' : 'File en attente. '}</strong>{blockMessage(data.queue.reason)}
             </p>
           )}
+          {updateAlerts(data.workers).map((message) => (
+            <p key={message} role="alert" className="rounded bg-red-100 px-4 py-2 text-red-900">
+              {message} <a href="#/releases" className="underline">Versions de l’agent</a>
+            </p>
+          ))}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Card title="Workers prêts" value={`${count('ready')} / ${workers.length}`}
               detail={`${count('busy')} occupé(s), ${count('offline')} hors ligne`} />

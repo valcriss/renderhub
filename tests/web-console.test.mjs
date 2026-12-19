@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { webConsole } from '../apps/server/src/web-console.ts';
-import { activeJobs, blockMessage, formatBytes, formatPercent, formatUse } from '../apps/web/src/dashboard-data.ts';
+import { activeJobs, blockMessage, formatBytes, formatPercent, formatUse, updateAlerts } from '../apps/web/src/dashboard-data.ts';
 import { canCancel, canRetry, historyPath, matching } from '../apps/web/src/job-data.ts';
 import { choices, toConfig, toForm, toResources } from '../apps/web/src/worker-data.ts';
 import { checkResources, resourcesSchema } from '../apps/server/src/resources.ts';
@@ -131,4 +131,14 @@ test('the asset screen asks only for the filters in use', () => {
     assetsPath({ ...NO_FILTER, kind: 'image', q: ' a&b ' }, 'cursor-1'), '/assets?kind=image&q=a%26b&state=ready&cursor=cursor-1',
   );
   assert.deepEqual([mediaOf('video/mp4'), mediaOf('text/plain')], ['video', null]);
+});
+
+test('a worker that an update left behind is named in an alert', () => {
+  const at = '2026-12-19T00:00:00.000Z';
+  const alerts = updateAlerts([
+    { label: 'PC A', version: '0.0.9', updateAlert: { status: 'rolled_back', errorCode: 'UPDATE_ROLLED_BACK', at } },
+    { label: 'PC B', version: '0.1.0', updateAlert: null },
+  ]);
+  assert.equal(alerts.length, 1);
+  assert.match(alerts[0], /^PC A .*annulée \(UPDATE_ROLLED_BACK\).*0\.0\.9/);
 });

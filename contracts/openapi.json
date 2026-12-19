@@ -2096,6 +2096,32 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "updateAlert": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "Dernière mise à jour annulée ou échouée d'un worker resté dans une autre version que le serveur.",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "rolled_back",
+                                  "failed"
+                                ]
+                              },
+                              "errorCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            }
                           }
                         }
                       }

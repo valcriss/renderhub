@@ -89,8 +89,16 @@ test('a worker drains, downloads and is up to date only once it runs the version
   // Its check failed afterwards: the former version is back.
   await sync('0.0.1', { deploymentId, state: 'rolled_back', error: 'UPDATE_ROLLED_BACK' });
   assert.equal(await status(), 'rolled_back');
+  const alert = async () => (await call('GET', '/dashboard')).json().workers.find((item) => item.id === worker.id).updateAlert;
+  assert.deepEqual([(await alert()).status, (await alert()).errorCode], ['rolled_back', 'UPDATE_ROLLED_BACK']);
   const [listed] = (await call('GET', '/deployments')).json().items;
   assert.deepEqual([listed.worker, listed.errorCode], ['PC fictif', 'UPDATE_ROLLED_BACK']);
+  // Asked again, the alert waits for the result; up to date, it goes away.
+  assert.equal((await deploy()).statusCode, 201);
+  assert.equal(await alert(), null);
+  await prisma.worker.update({ where: { id: worker.id }, data: { version: PRODUCT_VERSION } });
+  await sync(PRODUCT_VERSION);
+  assert.equal(await alert(), null);
 });
 
 test('nothing starts on a worker being updated, until the update ends or is cancelled', async () => {
@@ -114,4 +122,13 @@ test('nothing starts on a worker being updated, until the update ends or is canc
   assert.equal((await call('DELETE', `/deployments/${deployment.id}`)).statusCode, 404);
   assert.ok(await claimJob(prisma, worker.id));
   assert.equal((await queueState(prisma)).headId, null);
+});
+
+test('what was asked for a former version of the server is dropped, not installed', async () => {
+  await prisma.agentRelease.create({ data: { version: '0.0.5', manifest, signature, complete: true } });
+  const worker = await prisma.worker.create({ data: { label: 'PC en retard', version: '0.0.1' } });
+  const { id } = await prisma.agentDeployment.create({ data: { workerId: worker.id, version: '0.0.5' } });
+  assert.equal(await syncUpdate(prisma, storage, worker.id, '0.0.1', undefined), null);
+  const dropped = await prisma.agentDeployment.findUnique({ where: { id } });
+  assert.deepEqual([dropped.status, dropped.errorCode], ['cancelled', 'VERSION_SUPERSEDED']);
 });

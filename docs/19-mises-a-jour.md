@@ -14,7 +14,7 @@ Version unique serveur/web/MCP/agent. Tags SemVer sans préfixe v. Agent différ
 
 MSI initial peut requérir consentement OS ; prototype doit démontrer qu'une mise à jour de l'agent peut s'effectuer sans privilège permanent ou demander une intervention explicite si requise. Pas de service Windows. Canal update minimal stable, pas de compatibilité job multiversion.
 
-Prototype et essais : [SP-13](66-sp-13-mise-a-jour.md). Réalisation et limites : [RH-45](67-rh-45-validation.md). Au MVP, la version signée est importée dans la console par l'administrateur, sans GitHub Release.
+Prototype et essais : [SP-13](66-sp-13-mise-a-jour.md). Réalisation et limites : [RH-45](67-rh-45-validation.md) et [RH-46](68-rh-46-validation.md). Au MVP, la version signée est importée dans la console par l'administrateur, sans GitHub Release.
 
 ## Mise à jour serveur
 Admin sauvegarde externe cohérente, suspend ou draine les workers, met à jour images taggées, exécute migrations Prisma, vérifie health, déploie agents, puis rouvre file. Jamais de migration destructrice sans plan de restauration. Rollback serveur parfois nécessite restauration DB, documenter.

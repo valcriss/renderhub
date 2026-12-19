@@ -26,6 +26,20 @@ export function ReleasesScreen({ csrf, onExpired }: { csrf: string; onExpired: (
   const server = releases.data?.serverVersion;
   const ready = releases.data?.items.some((release) => release.version === server && release.complete);
   const late = (workers.data?.items ?? []).filter((worker) => worker.kind === 'agent' && worker.version && worker.version !== server);
+  const updating = new Set(deployments.data?.items.filter((item) => OPEN.includes(item.status)).map((item) => item.worker));
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const chosen = late.filter((worker) => !updating.has(worker.label) && !excluded.includes(worker.id));
+
+  // One after the other, so that a refusal names its worker and leaves the others done.
+  async function deploy() {
+    const refused: string[] = [];
+    for (const worker of chosen) {
+      await api('POST', '/deployments', { csrf, body: { version: server, workerId: worker.id } })
+        .catch((failed: unknown) => refused.push(`${worker.label} : ${refusal(failed)}`));
+    }
+    setError(refused.join(' '));
+    refresh();
+  }
 
   async function load(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,24 +86,29 @@ export function ReleasesScreen({ csrf, onExpired }: { csrf: string; onExpired: (
           ))} />
       )}
       {workers.data && (
-        <Table title="Workers à mettre à jour" empty="Tous les agents connus ont la version du serveur."
-          headings={['Worker', 'Version', 'Action']}
-          rows={late.map((worker) => (
-            <tr key={worker.id}>
-              <th scope="row" className={cell}>{worker.label}</th>
-              <td className={cell}>{worker.version}</td>
-              <td className={cell}>
-                {ready
-                  ? <ConfirmButton label={`Mettre à jour vers ${server}`}
-                    question={`Ne plus donner de tâche à ${worker.label}, puis le mettre à jour ?`}
-                    act={async () => {
-                      await api('POST', '/deployments', { csrf, body: { version: server, workerId: worker.id } });
-                      refresh();
-                    }} />
-                  : `Importez d’abord la version ${server}.`}
-              </td>
-            </tr>
-          ))} />
+        <>
+          <Table title="Workers à mettre à jour" empty="Tous les agents connus ont la version du serveur."
+            headings={['Mettre à jour', 'Worker', 'Version']}
+            rows={late.map((worker) => (
+              <tr key={worker.id}>
+                <td className={cell}>
+                  {updating.has(worker.label) ? 'En cours' : (
+                    <input type="checkbox" aria-label={`Mettre à jour ${worker.label}`} checked={!excluded.includes(worker.id)}
+                      onChange={(event) => setExcluded(event.target.checked
+                        ? excluded.filter((id) => id !== worker.id) : [...excluded, worker.id])} />
+                  )}
+                </td>
+                <th scope="row" className={cell}>{worker.label}</th>
+                <td className={cell}>{worker.version}</td>
+              </tr>
+            ))} />
+          {late.length > 0 && !ready && <p className="text-sm">Importez d’abord la version {server}.</p>}
+          {ready && chosen.length > 0 && (
+            <ConfirmButton label={`Mettre à jour ${chosen.length} worker(s) vers ${server}`}
+              question={`Ne plus donner de tâche à ${chosen.map((worker) => worker.label).join(', ')}, puis mettre à jour ?`}
+              act={deploy} />
+          )}
+        </>
       )}
       {deployments.data && (
         <Table title="Mises à jour" empty="Aucune mise à jour demandée." headings={['Worker', 'Version', 'État', 'Code', 'Dernière nouvelle', '']}

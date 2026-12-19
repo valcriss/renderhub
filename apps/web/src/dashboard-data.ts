@@ -14,6 +14,7 @@ export type Dashboard = {
   workers: {
     id: string; label: string; version: string | null; status: WorkerStatus; reason: string | null;
     lastSeenAt: string | null; metrics: Metrics | null; metricsAt: string | null;
+    updateAlert: { status: 'rolled_back' | 'failed'; errorCode: string | null; at: string } | null;
   }[];
   jobs: Partial<Record<string, number>>;
   recent: {
@@ -47,6 +48,13 @@ const BLOCK_REASON: Record<string, string> = {
 };
 
 export const blockMessage = (reason: string) => BLOCK_REASON[reason] ?? reason;
+
+type Updated = Pick<Dashboard['workers'][number], 'label' | 'version' | 'updateAlert'>;
+
+/** One sentence for each worker that an update left behind. */
+export const updateAlerts = (workers: Updated[]) => workers.flatMap(({ label, version, updateAlert }) => (updateAlert
+  ? [`${label} : la mise à jour a ${updateAlert.status === 'rolled_back' ? 'été annulée' : 'échoué'}${updateAlert.errorCode ? ` (${updateAlert.errorCode})` : ''}. L’agent reste en version ${version ?? 'inconnue'} et ne reçoit aucun job.`]
+  : []));
 
 /** Jobs that a worker holds now. */
 export const activeJobs = (jobs: Dashboard['jobs']) =>

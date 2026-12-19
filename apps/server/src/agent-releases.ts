@@ -4,6 +4,7 @@ import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { AssetStorage } from './assets.js';
+import { PRODUCT_VERSION } from './version.js';
 
 export const PROGRAMS = ['renderhub-agent.exe', 'renderhub-agentw.exe'] as const;
 export const OPEN_UPDATES = ['pending', 'downloading', 'installing'];
@@ -37,6 +38,10 @@ export async function syncUpdate(
   prisma: PrismaClient, storage: AssetStorage, workerId: string, version: string, report: UpdateReport | undefined,
 ) {
   const open: Prisma.AgentDeploymentWhereInput = { workerId, status: { in: OPEN_UPDATES } };
+  // One version for all: what was asked for a former version of the server is dropped.
+  await prisma.agentDeployment.updateMany({
+    where: { ...open, version: { not: PRODUCT_VERSION } }, data: { status: 'cancelled', errorCode: 'VERSION_SUPERSEDED' },
+  });
   // The version the agent runs is what proves an update, not what it says about it.
   await prisma.agentDeployment.updateMany({ where: { ...open, version }, data: { status: 'succeeded', errorCode: null } });
   if (report) {
