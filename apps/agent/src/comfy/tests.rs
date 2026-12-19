@@ -66,7 +66,10 @@ fn only_mapped_literals_are_replaced() {
 
     // A video input is written with its own extension.
     job.inputs[0].content_type = "video/mp4".into();
-    assert_eq!(prepare(&job, &folder.0).unwrap()["2"]["inputs"]["image"], "input-0.mp4");
+    assert_eq!(
+        prepare(&job, &folder.0).unwrap()["2"]["inputs"]["image"],
+        "input-0.mp4"
+    );
     assert!(folder.0.join("input-0.mp4").is_file());
     job.inputs[0].content_type = "image/png".into();
 
@@ -282,7 +285,10 @@ async fn measure_the_cases_of_a_file() {
             job.inputs.push(InputFile {
                 name: manifest["inputs"][0]["name"].as_str().unwrap().into(),
                 path: PathBuf::from(source),
-                content_type: manifest["inputs"][0]["mimeTypes"][0].as_str().unwrap().into(),
+                content_type: manifest["inputs"][0]["mimeTypes"][0]
+                    .as_str()
+                    .unwrap()
+                    .into(),
             });
         }
         let start = now();

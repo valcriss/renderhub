@@ -596,7 +596,7 @@
       "AC-19"
     ],
     "acceptance": "RIFE/Real-ESRGAN candidats, limites, output et qualité manuellement vérifiés.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-28",

@@ -145,9 +145,11 @@ try {
   await render('comfyui.image-to-image', { prompt: 'the same desk as a watercolour painting', strength: 0.6 }, { sourceImage: source });
   await render('comfyui.image-inpaint', { prompt: 'a small green plant in a pot' }, { sourceImage: source, maskImage: await upload(mask()) });
   await render('comfyui.image-upscale', {}, { sourceImage: source });
-  await render('comfyui.text-to-video', { prompt: `${prompt}, slow camera push in`, frames: 49, seed: 7 });
+  const clip = await render('comfyui.text-to-video', { prompt: `${prompt}, slow camera push in`, frames: 49, seed: 7 });
   await render('comfyui.image-to-video', { prompt: 'slow camera push in, the light moves gently', frames: 49 }, { sourceImage: source });
   await render('comfyui.ltx-text-to-video', { prompt: `${prompt}, slow camera push in`, frames: 49, seed: 7 });
+  await render('comfyui.video-interpolate', { multiplier: 2 }, { sourceVideo: clip });
+  await render('comfyui.video-upscale', {}, { sourceVideo: clip });
   await render('comfyui.ltx-image-to-video', { prompt: 'slow camera push in, the light moves gently', frames: 49 }, { sourceImage: source });
 } catch (error) {
   console.error(error.message);
