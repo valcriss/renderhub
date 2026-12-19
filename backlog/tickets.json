@@ -804,7 +804,7 @@
       "AC-23"
     ],
     "acceptance": "Ordre, blockage, attempts, cancel/retry/paused, outputs.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-41",

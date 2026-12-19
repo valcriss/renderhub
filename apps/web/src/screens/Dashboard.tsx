@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cell, JobLink, Live, Table, time } from '../ui.tsx';
 import {
   activeJobs, blockMessage, formatBytes, formatPercent, formatUse, JOB_STATE, WORKER_STATUS,
   type Dashboard, type WorkerStatus,
@@ -12,8 +13,6 @@ const TONE: Record<WorkerStatus, string> = {
   not_ready: 'bg-amber-100 text-amber-900', mismatch: 'bg-red-100 text-red-900',
 };
 
-const time = (value: string) => new Date(value).toLocaleString('fr-FR');
-
 function Card({ title, value, detail }: { title: string; value: ReactNode; detail?: string }) {
   return (
     <div className="rounded border border-slate-200 bg-white p-4">
@@ -24,26 +23,6 @@ function Card({ title, value, detail }: { title: string; value: ReactNode; detai
   );
 }
 
-function Table({ title, headings, empty, rows }: { title: string; headings: string[]; empty: string; rows: ReactNode[] }) {
-  return (
-    <section className="rounded border border-slate-200 bg-white">
-      <h2 className="border-b border-slate-200 px-4 py-2 font-semibold">{title}</h2>
-      {rows.length === 0 ? <p className="px-4 py-3 text-slate-600">{empty}</p> : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr>{headings.map((heading) => <th key={heading} scope="col" className="px-4 py-2 font-medium">{heading}</th>)}</tr>
-            </thead>
-            <tbody>{rows}</tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
-
-const cell = 'border-t border-slate-100 px-4 py-2 align-top whitespace-nowrap';
-
 export function DashboardScreen({ onExpired }: { onExpired: () => void }) {
   const { data, at, lost, refresh } = usePolling<Dashboard>('/dashboard', onExpired);
 
@@ -52,15 +31,7 @@ export function DashboardScreen({ onExpired }: { onExpired: () => void }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span>{at ? `Mis à jour à ${at.toLocaleTimeString('fr-FR')}` : 'Chargement…'}</span>
-        <button type="button" onClick={refresh} className="rounded border border-slate-400 px-3 py-1">Rafraîchir</button>
-      </div>
-      {lost && (
-        <p role="alert" className="rounded bg-red-100 px-4 py-2 text-red-900">
-          Connexion au serveur perdue. {at ? 'Les valeurs affichées datent de la dernière mise à jour.' : 'Nouvel essai en cours.'}
-        </p>
-      )}
+      <Live at={at} lost={lost} refresh={refresh} />
       {data && (
         <div className={lost ? 'space-y-4 opacity-60' : 'space-y-4'}>
           {data.queue.reason && (
@@ -101,7 +72,7 @@ export function DashboardScreen({ onExpired }: { onExpired: () => void }) {
           <Table title="Activité récente" empty="Aucun job." headings={['Job', 'Application', 'Opération', 'État', 'Mis à jour']}
             rows={data.recent.map((job) => (
               <tr key={job.id}>
-                <th scope="row" className={`${cell} font-mono`} title={job.id}>{job.id.slice(0, 8)}</th>
+                <th scope="row" className={cell}><JobLink id={job.id} /></th>
                 <td className={cell}>{job.application}</td>
                 <td className={cell}>{job.operationId} {job.operationVersion}</td>
                 <td className={cell}>{JOB_STATE[job.state] ?? job.state}{job.errorCode ? ` (${job.errorCode})` : ''}</td>

@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { webConsole } from '../apps/server/src/web-console.ts';
 import { activeJobs, blockMessage, formatBytes, formatPercent, formatUse } from '../apps/web/src/dashboard-data.ts';
-import { screenOf } from '../apps/web/src/screens.ts';
+import { canCancel, canRetry, historyPath, matching } from '../apps/web/src/job-data.ts';
+import { screenOf, targetOf } from '../apps/web/src/screens.ts';
 
 const Fastify = createRequire(new URL('../apps/server/package.json', import.meta.url))('fastify');
 
@@ -52,4 +53,20 @@ test('an unknown address shows the dashboard', () => {
   assert.equal(screenOf('').label, 'Tableau de bord');
   assert.equal(screenOf('#/queue').label, 'File d’attente');
   assert.equal(screenOf('#/nowhere').label, 'Tableau de bord');
+});
+
+test('the address names a screen and a job, and filters make the request', () => {
+  assert.deepEqual([screenOf('#/history/abc').label, targetOf('#/history/abc'), targetOf('#/history')], ['Historique', 'abc', '']);
+  assert.equal(historyPath({ status: '', applicationId: '' }), '/jobs');
+  assert.equal(historyPath({ status: 'failed', operationId: 'a b&c', cursor: 'x' }), '/jobs?status=failed&operationId=a+b%26c&cursor=x');
+});
+
+test('only what the state allows is offered', () => {
+  assert.equal(canCancel({ status: 'running', cancelRequested: false }), true);
+  assert.equal(canCancel({ status: 'running', cancelRequested: true }), false);
+  assert.equal(canCancel({ status: 'completed', cancelRequested: false }), false);
+  assert.deepEqual(['queued', 'retrying', 'failed', 'cancelled'].map((status) => canRetry({ status })), [false, false, true, true]);
+  const jobs = [{ application: 'Alpha', operationId: 'mock.render' }, { application: 'Beta', operationId: 'voice' }];
+  assert.deepEqual(matching(jobs, ' RENDER ').map((job) => job.application), ['Alpha']);
+  assert.equal(matching(jobs, '').length, 2);
 });

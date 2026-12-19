@@ -7,10 +7,11 @@ export class ApiError extends Error {
 }
 
 /** One call to the administration API. The session travels in its HttpOnly cookie. */
-export async function api<T>(method: 'GET' | 'POST', path: string, options: { body?: unknown; csrf?: string } = {}): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST', path: string, options: { body?: unknown; csrf?: string; idempotencyKey?: string } = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['content-type'] = 'application/json';
   if (options.csrf) headers['x-csrf-token'] = options.csrf;
+  if (options.idempotencyKey) headers['idempotency-key'] = options.idempotencyKey;
   const answer = await fetch(`/api/v1/admin${path}`, {
     method, headers, credentials: 'same-origin', signal: AbortSignal.timeout(10_000),
     ...(options.body !== undefined && { body: JSON.stringify(options.body) }),

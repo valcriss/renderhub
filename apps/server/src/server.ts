@@ -69,6 +69,7 @@ await app.register(adminAuth, {
   throttle: redisThrottle(redis),
   secureCookie: process.env.COOKIE_SECURE !== 'false',
   webhooks,
+  files: { storage, read: objectReader(storage) },
 });
 
 await app.register(clientApi, {

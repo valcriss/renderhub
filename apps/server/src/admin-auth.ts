@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { adminApplications } from './admin-applications.js';
 import { adminWebhooks, type WebhookSettings } from './admin-webhooks.js';
+import { adminJobs, type JobFiles } from './admin-jobs.js';
 import { adminDashboard } from './admin-dashboard.js';
 import { adminCatalog } from './admin-catalog.js';
 import { adminOperations } from './admin-operations.js';
@@ -12,7 +13,7 @@ import { hashPassword, verifyPassword } from './password.js';
 import { problem, problemErrorHandler } from './problem.js';
 import type { Throttle } from './throttle.js';
 
-export type AdminAuthOptions = { prisma: PrismaClient; throttle: Throttle; secureCookie: boolean; webhooks?: WebhookSettings };
+export type AdminAuthOptions = { prisma: PrismaClient; throttle: Throttle; secureCookie: boolean; webhooks?: WebhookSettings; files?: JobFiles };
 
 declare module 'fastify' {
   interface FastifyContextConfig { public?: boolean }
@@ -43,7 +44,7 @@ function readCookie(request: FastifyRequest): string | undefined {
  * Administration scope. Every route registered in it requires a session, and a
  * CSRF token for unsafe methods, unless it declares `config.public`.
  */
-export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { prisma, throttle, secureCookie, webhooks }) => {
+export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { prisma, throttle, secureCookie, webhooks, files }) => {
   const cookie = (value: string, maxAge: number) =>
     `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookie ? '; Secure' : ''}`;
   // Verified when the email is unknown, so that response time does not reveal it.
@@ -144,5 +145,6 @@ export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { pri
   await app.register(adminCatalog, { prisma });
   await app.register(adminQueue, { prisma });
   await app.register(adminDashboard, { prisma });
+  await app.register(adminJobs, { prisma, files: files ?? {} });
   await app.register(adminWorkers, { prisma });
 };

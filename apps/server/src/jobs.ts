@@ -30,6 +30,9 @@ export class IdempotencyConflict extends Error {}
 
 type Db = Prisma.TransactionClient;
 
+/** What to write with an action, in its transaction: the audit of an administrator. */
+type Record = (tx: Db) => Promise<unknown>;
+
 /** With a key, the same payload gives the job it first created. */
 async function once(
   prisma: PrismaClient, applicationId: string, payload: unknown, idempotencyKey: string | undefined,
@@ -89,13 +92,14 @@ const TERMINAL: Job['state'][] = ['completed', 'failed', 'cancelled'];
 
 /** A new job with the request of a finished one, checked again. Null if it is not this application's. */
 export async function retryJob(
-  prisma: PrismaClient, applicationId: string, id: string, idempotencyKey?: string, read?: ReadObject,
+  prisma: PrismaClient, applicationId: string, id: string, idempotencyKey?: string, read?: ReadObject, record?: Record,
 ) {
   const source = await findOwnedJob(prisma, applicationId, id);
   if (!source) return null;
   return once(prisma, applicationId, { retryOf: source.id }, idempotencyKey, async (tx, idempotency) => {
     const current = await tx.job.findUniqueOrThrow({ where: { id: source.id } });
     if (!TERMINAL.includes(current.state)) throw new WrongJobState();
+    await record?.(tx);
     return admit(tx, applicationId, await jobRequest(tx, current), { ...idempotency, retryOfJobId: current.id }, read);
   });
 }
@@ -104,7 +108,7 @@ export async function retryJob(
  * Cancels at once a job that no worker holds. Otherwise the request is recorded
  * and the job stays until its worker stops. Null if it is not this application's.
  */
-export async function cancelJob(prisma: PrismaClient, applicationId: string, id: string) {
+export async function cancelJob(prisma: PrismaClient, applicationId: string, id: string, record?: Record) {
   if (!await findOwnedJob(prisma, applicationId, id)) return null;
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM "jobs" WHERE "id" = ${id}::uuid FOR UPDATE`;
@@ -113,6 +117,7 @@ export async function cancelJob(prisma: PrismaClient, applicationId: string, id:
     if (TERMINAL.includes(job.state)) throw new WrongJobState();
     const waiting = job.state === 'queued' || job.state === 'retrying';
     if (!waiting && job.cancelRequested) return job;
+    await record?.(tx);
     const updated = await tx.job.update({
       where: { id },
       data: {
