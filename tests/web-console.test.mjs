@@ -9,6 +9,7 @@ import { activeJobs, blockMessage, formatBytes, formatPercent, formatUse } from 
 import { canCancel, canRetry, historyPath, matching } from '../apps/web/src/job-data.ts';
 import { choices, toConfig, toForm, toResources } from '../apps/web/src/worker-data.ts';
 import { checkResources, resourcesSchema } from '../apps/server/src/resources.ts';
+import { buildParameters, fieldsOf, initialValues } from '../apps/web/src/form-schema.ts';
 import { screenOf, targetOf } from '../apps/web/src/screens.ts';
 
 const server = createRequire(new URL('../apps/server/package.json', import.meta.url));
@@ -24,11 +25,14 @@ test('the built console is served with a strict policy, and nothing outside of i
   app.get('/health', async () => ({ status: 'alive' }));
   try {
     assert.equal(await webConsole(app, join(root, 'absent')), false);
-    assert.equal(await webConsole(app, root), true);
+    assert.equal(await webConsole(app, root, ['http://files.example']), true);
     const page = await app.inject('/');
     assert.equal(page.statusCode, 200);
     assert.match(page.headers['content-security-policy'], /default-src 'self'.*frame-ancestors 'none'/);
     assert.equal(page.headers['cache-control'], 'no-store');
+    // Files of the storage may be shown, never script or be called.
+    assert.match(page.headers['content-security-policy'], /img-src 'self' data: http:\/\/files\.example; media-src 'self' http:\/\/files\.example;/);
+    assert.doesNotMatch(page.headers['content-security-policy'], /default-src[^;]*files\.example|script-src|connect-src/);
     assert.match((await app.inject('/assets/app-abc.js')).headers['cache-control'], /immutable/);
     assert.equal((await app.inject('/health')).json().status, 'alive');
     for (const url of ['/api/v1/unknown', '/absent.js', '/..%2f..%2fpackage.json']) {
@@ -99,4 +103,23 @@ test('the resource form produces a policy the server accepts', () => {
   assert.deepEqual(checkResources(empty), []);
   const valid = new Ajv().compile(resourcesSchema);
   for (const sent of [policy, empty]) assert.ok(valid(sent), JSON.stringify(valid.errors));
+});
+
+test('a form is built from the schema and sends typed values', () => {
+  const fields = fieldsOf({
+    type: 'object', required: ['prompt'],
+    properties: {
+      prompt: { type: 'string', maxLength: 2000 }, size: { type: 'integer', enum: [512, 768], default: 768 },
+      steps: { type: 'integer', minimum: 1, maximum: 50, default: 20 }, hd: { type: 'boolean' }, seed: { type: 'number' },
+      extra: { type: 'object' }, mode: { type: 'string', const: 'fast' }, name: { type: 'string' },
+    },
+  });
+  assert.deepEqual(fields.map((item) => item.kind), ['longtext', 'choice', 'number', 'boolean', 'number', 'json', 'fixed', 'text']);
+  assert.equal(fields[0].required, true);
+  const values = initialValues(fields);
+  assert.deepEqual([values.size, values.steps, values.hd], ['1', '20', '']);
+  assert.deepEqual(buildParameters(fields, values).parameters, { size: 768, steps: 20, mode: 'fast' });
+  const typed = buildParameters(fields, { ...values, prompt: 'x', hd: 'false', size: '0', extra: '{"a":1}', name: ' ' });
+  assert.deepEqual(typed.parameters, { prompt: 'x', size: 512, steps: 20, hd: false, extra: { a: 1 }, mode: 'fast', name: ' ' });
+  assert.deepEqual(Object.keys(buildParameters(fields, { ...values, extra: '{', seed: 'abc' }).errors), ['seed', 'extra']);
 });

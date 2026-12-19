@@ -103,6 +103,8 @@ model Application {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String   @unique @db.VarChar(128)
   enabled   Boolean  @default(true)
+  // The application of the console Playground. At most one, without API keys.
+  internal  Boolean  @default(false)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   jobs   Job[]

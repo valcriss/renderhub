@@ -5,8 +5,8 @@ export const SCREENS = [
   { path: 'history', label: 'Historique', icon: '↺' },
   { path: 'workers', label: 'Workers', icon: '▣' },
   { path: 'catalog', label: 'Catalogue', icon: '◫' },
-  { path: 'operations', label: 'Opérations', icon: '⚙', ticket: 'RH-42' },
-  { path: 'playground', label: 'Playground', icon: '▷', ticket: 'RH-42' },
+  { path: 'operations', label: 'Opérations', icon: '⚙' },
+  { path: 'playground', label: 'Playground', icon: '▷' },
   { path: 'assets', label: 'Assets', icon: '▤', ticket: 'RH-43' },
   { path: 'applications', label: 'Applications', icon: '⬡', ticket: 'RH-43' },
 ] as const;

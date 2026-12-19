@@ -61,7 +61,8 @@ const app = createApp(async () => {
   ]);
 }, true, (process.env.TRUST_PROXY ?? '').split(',').map((entry) => entry.trim()).filter(Boolean));
 
-await webConsole(app, fileURLToPath(new URL('../../web/dist', import.meta.url)));
+await webConsole(app, fileURLToPath(new URL('../../web/dist', import.meta.url)),
+  process.env.S3_ENDPOINT_PUBLIC ? [new URL(process.env.S3_ENDPOINT_PUBLIC).origin] : []);
 
 await app.register(adminAuth, {
   prefix: '/api/v1/admin',

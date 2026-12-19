@@ -69,11 +69,15 @@ export const adminApplications: FastifyPluginAsync<{ prisma: PrismaClient }> = a
     const { applicationId } = request.params;
     const { key, prefix, secretHash } = createApiKey();
     const created = await prisma.$transaction(async (tx) => {
-      if (!await tx.application.findUnique({ where: { id: applicationId }, select: { id: true } })) return null;
+      const application = await tx.application.findUnique({ where: { id: applicationId }, select: { internal: true } });
+      if (!application) return null;
+      // The Playground is used through the console session only.
+      if (application.internal) return 'internal';
       const apiKey = await tx.apiKey.create({ data: { applicationId, prefix, secretHash }, select: keyFields });
       await audit(tx, 'api_key.created', request, apiKey.id);
       return apiKey;
     });
+    if (created === 'internal') return problem(request, reply, 409, 'internal_application', 'This application cannot have API keys');
     // The only time the key is ever returned.
     return created ? reply.code(201).send({ ...created, key }) : notFound(request, reply);
   });
