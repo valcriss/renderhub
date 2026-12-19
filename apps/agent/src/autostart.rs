@@ -29,7 +29,11 @@ fn check(status: u32) -> io::Result<()> {
 }
 
 pub fn enable(key: &str, command: &str) -> io::Result<()> {
-    let (key, name, data) = (wide(key), wide(VALUE), wide(command));
+    set(key, VALUE, command)
+}
+
+pub(crate) fn set(key: &str, name: &str, command: &str) -> io::Result<()> {
+    let (key, name, data) = (wide(key), wide(name), wide(command));
     let size = u32::try_from(size_of_val(data.as_slice())).map_err(io::Error::other)?;
     // SAFETY: every pointer is a terminated buffer of the announced size.
     check(unsafe {
@@ -45,7 +49,11 @@ pub fn enable(key: &str, command: &str) -> io::Result<()> {
 }
 
 pub fn disable(key: &str) -> io::Result<()> {
-    let (key, name) = (wide(key), wide(VALUE));
+    remove(key, VALUE)
+}
+
+pub(crate) fn remove(key: &str, name: &str) -> io::Result<()> {
+    let (key, name) = (wide(key), wide(name));
     // SAFETY: terminated strings.
     match unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr()) } {
         ERROR_FILE_NOT_FOUND => Ok(()),

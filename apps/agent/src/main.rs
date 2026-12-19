@@ -11,6 +11,7 @@ const USAGE: &str = "usage: renderhub-agent [--data-dir <path>] <command>
   emergency-stop        stop the current job at once, then pause
   status                show its state
   autostart enable|disable|status   start with your Windows session
+  update recover <install directory>   undo an update cut short
   version";
 
 #[cfg(windows)]
@@ -140,6 +141,28 @@ mod windows {
                     .block_on(link::enroll(&data, &server, &token))
                     .map_err(|error| error.to_string())?;
                 println!("enrolled as worker {worker}");
+            }
+            // Run by the agent from a copy of itself, outside the directory it updates.
+            ["update", "apply", install, release, deployment] => {
+                let data = DataDir::open(&root)?;
+                renderhub_agent::update::apply(
+                    &data,
+                    install.as_ref(),
+                    release.as_ref(),
+                    deployment,
+                )?;
+            }
+            ["update", "recover", install] => {
+                let data = DataDir::open(&root)?;
+                let restored = renderhub_agent::update::recover(&data, install.as_ref())?;
+                println!(
+                    "{}",
+                    if restored {
+                        "former version restored"
+                    } else {
+                        "nothing to recover"
+                    }
+                );
             }
             ["pause" | "resume" | "emergency-stop"] => {
                 let store = Store::open(&DataDir::open(&root)?.database())?;

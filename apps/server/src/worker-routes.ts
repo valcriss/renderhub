@@ -3,6 +3,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
+import { syncUpdate, type UpdateReport } from './agent-releases.js';
 import { UploadRejected } from './assets.js';
 import { abandonAttempts, AttemptRejected, failAttempt, reportAttempt } from './attempts.js';
 import { workerDeployment } from './catalog.js';
@@ -27,6 +28,7 @@ function body<T>(schema: Schema) {
 class InvalidBody extends Error {}
 
 type Sync = {
+  update?: UpdateReport;
   version: string; appliedRevision: number; localAttempt?: { attemptId: string } | null;
   inventory: { ready?: boolean; operations?: string[] } & Record<string, unknown>;
 };
@@ -55,6 +57,12 @@ const readSync = body<Sync>(object(['version', 'appliedRevision', 'inventory'], 
       models: reported('modelId'),
     },
   },
+  // How far the update asked of this worker got. An error is a code.
+  update: object(['deploymentId', 'state'], {
+    deploymentId: { type: 'string', pattern: '^[0-9a-f-]{36}$' },
+    state: { type: 'string', enum: ['downloading', 'installing', 'rolled_back', 'failed'] },
+    error: { type: 'string', pattern: '^[A-Z0-9_]{1,64}$' },
+  }),
   localAttempt: {
     type: ['object', 'null'], additionalProperties: false, required: ['attemptId'],
     properties: { attemptId: { type: 'string', maxLength: 36 } },
@@ -99,7 +107,7 @@ export const workerRoutes: FastifyPluginAsync<{ prisma: PrismaClient; storage: O
     ({ workerId: request.worker!.workerId, attemptId: request.params.attemptId, leaseToken: token });
 
   app.post('/sync', { bodyLimit: 256 * 1024 }, async (request) => {
-    const { version, appliedRevision, inventory, localAttempt } = readSync(request);
+    const { version, appliedRevision, inventory, localAttempt, update } = readSync(request);
     const { workerId } = request.worker!;
     // An attempt the agent does not know, and that nothing renews, is lost: the
     // answer of the claim never arrived. No need to wait for the whole grace.
@@ -121,6 +129,7 @@ export const workerRoutes: FastifyPluginAsync<{ prisma: PrismaClient; storage: O
       where: { workerId, status: 'active' },
       select: { id: true, jobId: true, leaseUntil: true, job: { select: { cancelRequested: true } } },
     });
+    const offer = await syncUpdate(prisma, storage, workerId, version, update);
     return {
       desiredRevision: worker.desiredRevision,
       desiredConfig: worker.desiredConfig,
@@ -130,6 +139,7 @@ export const workerRoutes: FastifyPluginAsync<{ prisma: PrismaClient; storage: O
         cancelRequested: active.job.cancelRequested,
       },
       requiredVersion: PRODUCT_VERSION,
+      ...(offer && { update: offer }),
     };
   });
 

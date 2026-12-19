@@ -32,6 +32,8 @@ pub mod store;
 #[cfg(windows)]
 mod system;
 #[cfg(windows)]
+pub mod update;
+#[cfg(windows)]
 mod win;
 #[cfg(windows)]
 pub mod workspace;

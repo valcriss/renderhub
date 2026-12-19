@@ -7,6 +7,7 @@ use crate::installer;
 use crate::link::{self, Shared};
 use crate::provider::{Execution, Provider, Running};
 use crate::store::Store;
+use crate::update;
 use crate::win::StopEvent;
 use crate::{VERSION, log};
 use std::error::Error;
@@ -200,6 +201,8 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
             store.installation_id()?
         ),
     );
+    // What the previous run left says nothing of this one: an update waits for the real state.
+    store.set("link", link::State::Connecting.code())?;
     let tray = if with_tray {
         // The agent works without its icon.
         tray()
@@ -239,6 +242,7 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
                             log::write(&data.logs(), &format!("governor abandoned: {error}"));
                         }
                     }
+                    () = update::run(&data, &shared) => {}
                     result = executor::run(&data, &shared, Some(&engines)) => {
                         if let Err(error) = result {
                             log::write(&data.logs(), &format!("executor abandoned: {error}"));

@@ -1043,6 +1043,7 @@ version = "0.1.0"
 dependencies = [
  "futures-util",
  "jiff",
+ "renderhub-update",
  "reqwest",
  "rusqlite",
  "serde_json",
@@ -1055,7 +1056,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "renderhub-sp13-update"
+name = "renderhub-update"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",

@@ -499,6 +499,8 @@ pub async fn run(
                 && shared.get() == State::Online
                 // Schedule, thresholds and pauses: a new job only starts when all allow it.
                 && shared.board.get().unavailable.is_none()
+                // An update being checked may still be undone: no job in the meantime.
+                && !crate::update::in_progress(data)
                 && let Ok(claim) = api.post("/claim", &Value::Null, None).await
                 && !claim.is_null()
             {

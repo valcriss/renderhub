@@ -10,6 +10,7 @@ import { adminDashboard } from './admin-dashboard.js';
 import { adminCatalog } from './admin-catalog.js';
 import { adminOperations } from './admin-operations.js';
 import { adminPlayground } from './admin-playground.js';
+import { adminReleases } from './admin-releases.js';
 import { adminQueue } from './admin-queue.js';
 import { adminWorkers } from './admin-workers.js';
 import { hashPassword, verifyPassword } from './password.js';
@@ -152,5 +153,6 @@ export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { pri
   await app.register(adminAssets, { prisma, files: files ?? {} });
   await app.register(adminPlayground, { prisma, files: files ?? {} });
   await app.register(adminLogs, { prisma });
+  await app.register(adminReleases, { prisma, files: files ?? {} });
   await app.register(adminWorkers, { prisma });
 };

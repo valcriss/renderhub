@@ -142,6 +142,7 @@ model Worker {
   attempts    Attempt[]
   enrollments EnrollmentToken[]
   credentials WorkerCredential[]
+  updates     AgentDeployment[]
 
   @@map("workers")
 }
@@ -470,4 +471,33 @@ model LogEntry {
   @@index([workerId, id])
   @@index([at])
   @@map("log_entries")
+}
+
+// A signed version of the agent; its two programs are in the object storage.
+model AgentRelease {
+  version   String   @id @db.VarChar(64)
+  manifest  String   @db.VarChar(4096)
+  signature String   @db.VarChar(128)
+  complete  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  deployments AgentDeployment[]
+
+  @@map("agent_releases")
+}
+
+model AgentDeployment {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workerId  String   @map("worker_id") @db.Uuid
+  version   String   @db.VarChar(64)
+  status    String   @default("pending") @db.VarChar(16)
+  errorCode String?  @map("error_code") @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  worker  Worker       @relation(fields: [workerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  release AgentRelease @relation(fields: [version], references: [version], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([workerId, createdAt])
+  @@map("agent_deployments")
 }

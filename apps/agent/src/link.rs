@@ -74,6 +74,9 @@ pub struct Shared {
     pub board: crate::resources::Board,
     installs: Arc<Mutex<BTreeMap<InstallKey, Option<InstallFailure>>>>,
     offers: Arc<Mutex<Vec<Value>>>,
+    /// The version the server asks this computer to install.
+    update: Arc<Mutex<Option<Value>>>,
+    pub update_hint: Arc<Notify>,
 }
 
 use crate::installer::Failure as InstallFailure;
@@ -92,6 +95,8 @@ impl Default for Shared {
             board: crate::resources::Board::default(),
             installs: Arc::default(),
             offers: Arc::default(),
+            update: Arc::default(),
+            update_hint: Arc::default(),
         }
     }
 }
@@ -125,6 +130,19 @@ impl Shared {
         {
             *known = offers;
             self.sync_hint.notify_one();
+        }
+    }
+
+    pub(crate) fn update(&self) -> Option<Value> {
+        self.update.lock().ok().and_then(|update| update.clone())
+    }
+
+    fn set_update(&self, offer: &Value) {
+        if let Ok(mut update) = self.update.lock() {
+            *update = offer.is_object().then(|| offer.clone());
+        }
+        if offer.is_object() {
+            self.update_hint.notify_one();
         }
     }
 
@@ -265,11 +283,8 @@ impl Session<'_> {
             "reason": unavailable.map(crate::resources::Reason::code),
         });
         let applied = self.store.get("applied_revision")?;
-        let answer = self
-            .client
-            .post(endpoint(&self.server, "/api/v1/worker/sync"))
-            .bearer_auth(&self.secret)
-            .json(&json!({
+        let report = crate::update::report_to_send(self.data);
+        let mut request = json!({
                 "version": VERSION,
                 "appliedRevision": applied.and_then(|value| value.parse::<u64>().ok()).unwrap_or(0),
                 "inventory": inventory,
@@ -277,13 +292,25 @@ impl Session<'_> {
                 "localAttempt": crate::workspace::pending(self.data)
                     .first()
                     .map(|attempt| json!({ "attemptId": attempt.attempt_id })),
-            }))
+        });
+        if let Some(report) = &report {
+            request["update"] = report.clone();
+        }
+        let answer = self
+            .client
+            .post(endpoint(&self.server, "/api/v1/worker/sync"))
+            .bearer_auth(&self.secret)
+            .json(&request)
             .send()
             .await?;
         if answer.status() == StatusCode::UNAUTHORIZED {
             return Err(Refused.into());
         }
         let body: Value = answer.error_for_status()?.json().await?;
+        if let Some(report) = &report {
+            crate::update::report_sent(self.data, report);
+        }
+        self.shared.set_update(&body["update"]);
         if let Some(revision) = body["desiredRevision"].as_u64() {
             let revision = revision.to_string();
             if self.store.get("desired_revision")?.as_ref() != Some(&revision) {

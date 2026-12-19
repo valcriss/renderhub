@@ -1,5 +1,5 @@
 //! The programs are text files here: "<version>" and, for a failing one, "broken".
-use renderhub_sp13_update::*;
+use renderhub_update::*;
 use std::cell::Cell;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -53,7 +53,7 @@ struct Bench {
 impl Bench {
     fn new(name: &str) -> (Self, Fake) {
         let root =
-            std::env::temp_dir().join(format!("renderhub-sp13-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("renderhub-update-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let bench = Self {
             install: root.join("install"),

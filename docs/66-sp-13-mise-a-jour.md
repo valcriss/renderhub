@@ -4,7 +4,7 @@
 
 ## Prototype
 
-`prototypes/sp13` (non distribué) :
+Le code a depuis été repris dans `apps/update` ([RH-45](67-rh-45-validation.md)) ; les commandes ci-dessous sont celles de l'essai, au commit `854008e` :
 
 - une version est décrite par `release.json` (numéro, plateforme, taille et SHA-256 des deux programmes) signé en **Ed25519** avec la clé du projet ; rien n'est lu avant la vérification de la signature ;
 - seuls `renderhub-agent.exe` et `renderhub-agentw.exe` peuvent être écrits ; une version égale ou plus ancienne est refusée, même bien signée ;

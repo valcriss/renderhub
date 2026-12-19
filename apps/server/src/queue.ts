@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Job, Prisma, PrismaClient } from '@prisma/client';
 import type { JobRequest, OperationDefinition } from './operation-contract.js';
+import { OPEN_UPDATES } from './agent-releases.js';
 import { addOutboxEvent } from './outbox.js';
 import { readAvailability, readResources } from './resources.js';
 import { PRODUCT_VERSION } from './version.js';
@@ -11,14 +12,17 @@ export const LEASE_MS = 60_000;
 export const GRACE_MS = 30 * 60_000;
 
 export type BlockReason =
-  | 'queue_paused' | 'no_worker' | 'no_worker_online' | 'version_mismatch'
+  | 'queue_paused' | 'no_worker' | 'no_worker_online' | 'version_mismatch' | 'worker_updating'
   | 'worker_not_ready' | 'worker_paused' | 'worker_unavailable' | 'operation_not_supported' | 'workers_busy';
 
 type Db = Prisma.TransactionClient;
 
 const loadWorkers = (db: Db, workerId?: string) => db.worker.findMany({
   where: workerId ? { id: workerId } : {},
-  include: { attempts: { where: { status: 'active' }, select: { id: true } } },
+  include: {
+    attempts: { where: { status: 'active' }, select: { id: true } },
+    updates: { where: { status: { in: OPEN_UPDATES } }, select: { id: true } },
+  },
 });
 type QueuedWorker = Awaited<ReturnType<typeof loadWorkers>>[number];
 
@@ -34,6 +38,8 @@ export function blockReason(job: Pick<Job, 'operationId' | 'operationVersion'>, 
     ['no_worker', () => true],
     ['no_worker_online', (worker) => worker.lastSeenAt !== null && now - worker.lastSeenAt.getTime() < OFFLINE_AFTER_MS],
     ['version_mismatch', (worker) => worker.version === PRODUCT_VERSION],
+    // An update drains the worker: nothing new starts on it.
+    ['worker_updating', (worker) => worker.updates.length === 0],
     ['worker_not_ready', (worker) => worker.ready],
     // Paused by the administrator, then by the worker itself (schedule, thresholds, local pause).
     ['worker_paused', (worker) => readResources(worker.desiredConfig)?.paused !== true],

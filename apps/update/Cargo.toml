@@ -1,6 +1,6 @@
-# Feasibility prototype of the agent update (SP-13). Not shipped: RH-45 will take what it needs.
+# The signed releases of the agent: verification, swap and rollback (RH-45).
 [package]
-name = "renderhub-sp13-update"
+name = "renderhub-update"
 version.workspace = true
 edition.workspace = true
 publish = false

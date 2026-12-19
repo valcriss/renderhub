@@ -80,17 +80,23 @@ pub fn public_key(private_key: &str) -> Outcome<String> {
 
 pub struct Release {
     pub version: String,
-    files: Vec<(&'static str, u64, String)>,
+    /// Name, size and SHA-256 of each program.
+    pub files: Vec<(&'static str, u64, String)>,
 }
 
 /// Nothing of the manifest is read before its signature is verified.
 pub fn verify(release: &Path, public: &str) -> Outcome<Release> {
-    let key = VerifyingKey::from_bytes(&unhex(public)?).map_err(|_| "invalid public key")?;
     let manifest = at(release, fs::read(release.join(MANIFEST)))?;
     let signature = at(release, fs::read_to_string(release.join(SIGNATURE)))?;
-    key.verify_strict(&manifest, &Signature::from_bytes(&unhex(&signature)?))
+    verify_manifest(&manifest, &signature, public)
+}
+
+/// The same check before anything is downloaded.
+pub fn verify_manifest(manifest: &[u8], signature: &str, public: &str) -> Outcome<Release> {
+    let key = VerifyingKey::from_bytes(&unhex(public)?).map_err(|_| "invalid public key")?;
+    key.verify_strict(manifest, &Signature::from_bytes(&unhex(signature)?))
         .map_err(|_| "the signature does not match the release".to_owned())?;
-    let value: Value = serde_json::from_slice(&manifest).map_err(|error| error.to_string())?;
+    let value: Value = serde_json::from_slice(manifest).map_err(|error| error.to_string())?;
     if value["platform"] != PLATFORM {
         return Err("the release is for another platform".into());
     }
@@ -122,6 +128,8 @@ pub trait Agent {
     fn start(&self) -> Outcome<()>;
     /// Fails when the agent just started does not stay up.
     fn check_alive(&self) -> Outcome<()>;
+    /// Told the result of a swap while the lock is still held.
+    fn finished(&self, _result: &Outcome<Applied>) {}
 }
 
 #[derive(Debug, PartialEq)]
@@ -198,8 +206,8 @@ fn restore(places: &Places, agent: &dyn Agent, was_running: bool) -> Outcome<()>
     }
     copy_state(&backup.join("state"), places.state)?;
     if was_running {
+        // Started is enough: the way back must not depend on the server.
         agent.start()?;
-        agent.check_alive()?;
     }
     Ok(())
 }
@@ -271,7 +279,7 @@ pub fn apply(places: &Places, release: &Path, public: &str, agent: &dyn Agent) -
         &found.version,
         was_running,
     )?;
-    match swap(places, &found, agent, was_running) {
+    let result = match swap(places, &found, agent, was_running) {
         Ok(()) => {
             journal(
                 places.updates,
@@ -282,19 +290,26 @@ pub fn apply(places: &Places, release: &Path, public: &str, agent: &dyn Agent) -
             )?;
             Ok(Applied::Updated(found.version))
         }
-        Err(reason) => {
-            restore(places, agent, was_running)
-                .map_err(|error| format!("{reason}; and the rollback failed: {error}"))?;
-            journal(
-                places.updates,
-                "rolled_back",
-                &from,
-                &found.version,
-                was_running,
-            )?;
-            Ok(Applied::RolledBack(reason))
-        }
-    }
+        Err(reason) => restore(places, agent, was_running)
+            .map_err(|error| format!("{reason}; and the rollback failed: {error}"))
+            .and_then(|()| {
+                journal(
+                    places.updates,
+                    "rolled_back",
+                    &from,
+                    &found.version,
+                    was_running,
+                )
+            })
+            .map(|()| Applied::RolledBack(reason)),
+    };
+    agent.finished(&result);
+    result
+}
+
+/// Whether an update holds the lock of this directory.
+pub fn in_progress(updates: &Path) -> bool {
+    updates.is_dir() && lock(updates).is_err()
 }
 
 /// An update cut short, by a logoff or a power cut, goes back to the former version.

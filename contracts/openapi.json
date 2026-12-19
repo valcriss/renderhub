@@ -1222,6 +1222,55 @@
                     "requiredVersion": {
                       "type": "string",
                       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?$"
+                    },
+                    "update": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "deploymentId",
+                        "version",
+                        "manifest",
+                        "signature",
+                        "files"
+                      ],
+                      "properties": {
+                        "deploymentId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+                        },
+                        "manifest": {
+                          "type": "string"
+                        },
+                        "signature": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{128}$"
+                        },
+                        "files": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "name",
+                              "url"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "description": "Mise à jour demandée ; absente sinon."
                     }
                   },
                   "required": [
@@ -1360,6 +1409,33 @@
                       "attemptId"
                     ],
                     "additionalProperties": false
+                  },
+                  "update": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "deploymentId",
+                      "state"
+                    ],
+                    "properties": {
+                      "deploymentId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "downloading",
+                          "installing",
+                          "rolled_back",
+                          "failed"
+                        ]
+                      },
+                      "error": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9_]{1,64}$"
+                      }
+                    }
                   }
                 },
                 "required": [
@@ -3068,6 +3144,55 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createDeployment",
+        "summary": "Administration : mettre à jour un worker",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "workerId"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+                  },
+                  "workerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Déploiement créé ; le worker ne reçoit plus de tâche"
           },
           "default": {
             "description": "Error",
@@ -6683,6 +6808,215 @@
             }
           }
         ]
+      }
+    },
+    "/admin/releases": {
+      "get": {
+        "operationId": "listReleases",
+        "summary": "Administration : versions signées de l'agent",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Version du serveur et versions importées"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRelease",
+        "summary": "Administration : déclarer une version signée",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "manifest",
+                  "signature"
+                ],
+                "properties": {
+                  "manifest": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{128}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Version déclarée"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/releases/{version}/files/{name}": {
+      "parameters": [
+        {
+          "name": "version",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+          }
+        },
+        {
+          "name": "name",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "renderhub-agent.exe",
+              "renderhub-agentw.exe"
+            ]
+          }
+        }
+      ],
+      "post": {
+        "operationId": "sendReleaseFile",
+        "summary": "Administration : envoyer un programme d'une version",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Programme enregistré"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/releases/{version}/complete": {
+      "parameters": [
+        {
+          "name": "version",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "completeRelease",
+        "summary": "Administration : terminer l'import d'une version",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Version prête"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/deployments/{deploymentId}": {
+      "parameters": [
+        {
+          "name": "deploymentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "cancelDeployment",
+        "summary": "Administration : annuler une mise à jour",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Déploiement annulé"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },

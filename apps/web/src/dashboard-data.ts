@@ -38,6 +38,7 @@ const BLOCK_REASON: Record<string, string> = {
   no_worker: 'Aucun worker n’est enregistré.',
   no_worker_online: 'Aucun worker n’est en ligne.',
   version_mismatch: 'Aucun worker en ligne n’a la version du serveur.',
+  worker_updating: 'Le worker compatible est en cours de mise à jour.',
   worker_not_ready: 'Aucun worker en ligne n’est prêt.',
   worker_paused: 'Les workers sont en pause.',
   worker_unavailable: 'Les workers ne sont pas disponibles (plage horaire ou seuil).',
