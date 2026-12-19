@@ -1,0 +1,57 @@
+{
+  "id": "qwen3tts.text-to-speech",
+  "providerId": "qwen3tts",
+  "version": "1.0.0",
+  "displayName": "Texte vers parole",
+  "description": "Qwen3-TTS 1.7B, voix d’un profil de l’application.",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "text",
+      "voiceProfileId"
+    ],
+    "properties": {
+      "text": {
+        "type": "string",
+        "title": "Texte",
+        "minLength": 1,
+        "maxLength": 5000
+      },
+      "voiceProfileId": {
+        "type": "string",
+        "title": "Profil de voix",
+        "minLength": 36,
+        "maxLength": 36
+      },
+      "seed": {
+        "type": "integer",
+        "title": "Graine",
+        "minimum": 0,
+        "maximum": 2147483647
+      }
+    }
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "name": "audio",
+      "mimeTypes": [
+        "audio/wav"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [
+    {
+      "modelId": "qwen3-tts-base",
+      "version": "1.0.0"
+    }
+  ],
+  "requirements": {
+    "gpuRequired": true,
+    "vramMiB": 6144
+  },
+  "timeoutSeconds": 1800
+}

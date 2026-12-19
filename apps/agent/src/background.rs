@@ -6,6 +6,7 @@ use crate::governor;
 use crate::installer;
 use crate::link::{self, Shared};
 use crate::provider::{Execution, Provider, Running};
+use crate::speech::Speech;
 use crate::store::Store;
 use crate::update;
 use crate::win::StopEvent;
@@ -168,12 +169,14 @@ fn wait(
 /// The engines of this computer. A job says which one it needs.
 struct Engines {
     comfy: ComfyUi,
+    speech: Speech,
 }
 
 impl Provider for Engines {
     fn operations(&self) -> Vec<String> {
         #[cfg_attr(not(feature = "mock-provider"), allow(unused_mut))]
         let mut operations = self.comfy.operations();
+        operations.extend(self.speech.operations());
         #[cfg(feature = "mock-provider")]
         operations.extend(crate::mock::Mock.operations());
         operations
@@ -183,6 +186,9 @@ impl Provider for Engines {
         #[cfg(feature = "mock-provider")]
         if execution.definition.is_null() {
             return crate::mock::Mock.execute(execution);
+        }
+        if execution.definition["providerId"] == crate::speech::PROVIDER {
+            return self.speech.execute(execution);
         }
         self.comfy.execute(execution)
     }
@@ -222,6 +228,7 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
         std::thread::spawn(move || {
             let engines = Engines {
                 comfy: ComfyUi::new(data.clone(), shared.clone()),
+                speech: Speech::new(data.clone(), shared.clone()),
             };
             let operations = || engines.operations();
             runtime.block_on(async {

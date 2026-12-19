@@ -172,6 +172,29 @@ export function checkWorkflow(definition: OperationDefinition): FieldError[] {
   return errors;
 }
 
+/** A provider that speaks with the voice profile of the application. */
+export const SPEECH_PROVIDER = 'qwen3tts';
+/** The reference recording, added by the server to the inputs of a job: never declared. */
+export const VOICE_INPUT = 'voice.reference';
+
+export function checkSpeech(definition: OperationDefinition): FieldError[] {
+  if (definition.providerId !== SPEECH_PROVIDER) return [];
+  const { parameterSchema, inputs, outputs } = definition;
+  const properties = (parameterSchema.properties ?? {}) as Record<string, { type?: unknown }>;
+  const required = (parameterSchema.required ?? []) as string[];
+  const errors: FieldError[] = [];
+  for (const name of ['text', 'voiceProfileId']) {
+    if (properties[name]?.type !== 'string' || !required.includes(name)) {
+      errors.push({ path: '/parameterSchema', message: `must declare a required string "${name}"` });
+    }
+  }
+  if (inputs.length > 0) errors.push({ path: '/inputs', message: 'must be empty: the voice profile gives the recording' });
+  if (outputs.length !== 1 || outputs[0]!.mimeTypes.join() !== 'audio/wav') {
+    errors.push({ path: '/outputs', message: 'must be a single audio/wav output' });
+  }
+  return errors;
+}
+
 /** Structure and safety of a manifest. It does not prove that the operation runs. */
 export function checkDefinition(manifest: unknown): FieldError[] {
   if (!operationContract(manifest)) return fieldErrors(operationContract.errors);
@@ -188,6 +211,7 @@ export function checkDefinition(manifest: unknown): FieldError[] {
   }
   errors.push(...checkCompositionInput(definition));
   errors.push(...checkWorkflow(definition));
+  errors.push(...checkSpeech(definition));
   errors.push(...checkParameterSchema(definition.parameterSchema));
   const properties = definition.parameterSchema.properties;
   const declared = new Set([...Object.keys(isObject(properties) ? properties : {}), ...definition.inputs.map((input) => input.name)]);

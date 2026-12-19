@@ -149,6 +149,23 @@ pub fn installed(data: &DataDir, kind: Kind) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The directories of the models a job names, or None if one is not installed.
+pub(crate) fn models(data: &DataDir, models: &Value) -> Option<Vec<PathBuf>> {
+    models
+        .as_array()?
+        .iter()
+        .map(|model| {
+            let id = model["modelId"].as_str()?;
+            let version = model["version"].as_str()?;
+            let directory = directory(data, Kind::Model, id, version)?;
+            directory
+                .join("installed.json")
+                .is_file()
+                .then_some(directory)
+        })
+        .collect()
+}
+
 /// The version of a provider that runs. It only ever names a complete one.
 pub fn active(data: &DataDir, provider: &str) -> Option<String> {
     let found = read(&home(data, Kind::Provider, provider)?.join("active.json"))?;
@@ -353,6 +370,11 @@ async fn environment(root: &Path, python: &Value, log: &Path) -> Result<(), Fail
             .arg(wheels)
             .arg("-r")
             .arg(requirements);
+        // The file lists every package: a declared dependency that the engine
+        // does not need and that has no wheel is left out.
+        if python["completeLock"] == true {
+            install.arg("--no-deps");
+        }
         step(install, log, "ENVIRONMENT_FAILED").await?;
     }
     let modules: Vec<&str> = python["imports"]

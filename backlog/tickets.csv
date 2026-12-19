@@ -40,7 +40,7 @@ RH-24,E07 Providers,ComfyUI adaptateur et image workflows,P0,RH-22;SP-12,AC-05;A
 RH-25,E07 Providers,Wan TI2V workflows vidéo,P0,RH-24;SP-02,AC-17,"I2V/T2V versions exactes, 8 Go benchmark manuel, operation publiée seulement si OK.",done
 RH-26,E07 Providers,LTX-Video,P1,RH-24;SP-03,AC-17,"Intégration, manifestes, limitations visibles, tests réels.",done
 RH-27,E07 Providers,Interpolation et transformations d'image/vidéo,P1,RH-24,AC-17;AC-19,"RIFE/Real-ESRGAN candidats, limites, output et qualité manuellement vérifiés.",done
-RH-28,E07 Providers,Profils de voix et Kokoro,P0,RH-22;RH-13;SP-07,AC-18,"Voix française, profils isolés, sample, schema TTS et test réel.",todo
+RH-28,E07 Providers,Profils de voix et Kokoro,P0,RH-22;RH-13;SP-07,AC-18,"Voix française, profils isolés, sample, schema TTS et test réel.",done
 RH-29,E07 Providers,Chatterbox synthèse/clonage autorisé,P1,RH-28;SP-08,AC-18,"Consentement/provenance, répétabilité, référence et sorties WAV.",todo
 RH-30,E07 Providers,ElevenLabs optionnel côté serveur,P1,RH-09;RH-28;SP-08,AC-18,"Désactivé défaut, clé protégée, exécuteur logique un job, coût opt-in, pas de cloud auto.",todo
 RH-31,E07 Providers,Whisper et sous-titres,P1,RH-22;SP-14,AC-19,"Français, timestamps selon support, SRT/VTT, tests format/écoute.",todo

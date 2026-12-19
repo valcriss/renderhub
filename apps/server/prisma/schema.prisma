@@ -113,6 +113,7 @@ model Application {
   apiKeys ApiKey[]
   webhook           WebhookConfig?
   webhookDeliveries WebhookDelivery[]
+  voiceProfiles     VoiceProfile[]
 
   @@map("applications")
 }
@@ -232,10 +233,31 @@ model Asset {
   inputOf     JobInput[]
   outputOf    JobOutput?
   upload      WorkerUpload?
+  voices      VoiceProfile[]
 
   @@unique([id, applicationId])
   @@index([applicationId, createdAt, id])
   @@map("assets")
+}
+
+// A cloned voice of one application. Immutable: it is only ever disabled.
+model VoiceProfile {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId    String    @map("application_id") @db.Uuid
+  name             String    @db.VarChar(128)
+  language         String    @db.VarChar(16)
+  referenceAssetId String    @map("reference_asset_id") @db.Uuid
+  referenceText    String    @map("reference_text") @db.VarChar(1000)
+  consentBy        String    @map("consent_by") @db.VarChar(255)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  disabledAt       DateTime? @map("disabled_at") @db.Timestamptz(6)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reference   Asset       @relation(fields: [referenceAssetId, applicationId], references: [id, applicationId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([applicationId, name])
+  @@index([referenceAssetId])
+  @@map("voice_profiles")
 }
 
 model JobInput {

@@ -177,6 +177,8 @@ export async function deleteAsset(
     const asset = await tx.asset.findFirst({ where: { id, applicationId } });
     if (asset?.state !== 'ready') return null;
     if (await tx.jobInput.count({ where: { assetId: id } }) > 0) throw new AssetInUse();
+    // The recording of a voice that can still be used.
+    if (await tx.voiceProfile.count({ where: { referenceAssetId: id, disabledAt: null } }) > 0) throw new AssetInUse();
     await record?.(tx);
     return tx.asset.update({ where: { id }, data: { state: 'deleting' } });
   });

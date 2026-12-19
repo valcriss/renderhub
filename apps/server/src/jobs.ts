@@ -118,19 +118,26 @@ export async function cancelJob(prisma: PrismaClient, applicationId: string, id:
     const waiting = job.state === 'queued' || job.state === 'retrying';
     if (!waiting && job.cancelRequested) return job;
     await record?.(tx);
-    const updated = await tx.job.update({
-      where: { id },
-      data: {
-        cancelRequested: true,
-        ...(waiting && { state: 'cancelled', completedAt: new Date(), retryAt: null, errorCode: null, errorMessage: null }),
-      },
-    });
-    await addOutboxEvent(tx, {
-      type: waiting ? 'job.cancelled' : 'job.status_changed', jobId: id, applicationId,
-      payload: waiting ? {} : { cancelRequested: true },
-    });
-    return updated;
+    return requestCancel(tx, job);
   });
+}
+
+/** Cancels a locked job that is not finished, or asks its worker to stop. */
+export async function requestCancel(tx: Db, job: Job) {
+  const { id, applicationId } = job;
+  const waiting = job.state === 'queued' || job.state === 'retrying';
+  const updated = await tx.job.update({
+    where: { id },
+    data: {
+      cancelRequested: true,
+      ...(waiting && { state: 'cancelled', completedAt: new Date(), retryAt: null, errorCode: null, errorMessage: null }),
+    },
+  });
+  await addOutboxEvent(tx, {
+    type: waiting ? 'job.cancelled' : 'job.status_changed', jobId: id, applicationId,
+    payload: waiting ? {} : { cancelRequested: true },
+  });
+  return updated;
 }
 
 /** Public status of jobs, as described by contracts/job-status.schema.json. */

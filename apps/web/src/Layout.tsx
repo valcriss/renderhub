@@ -14,6 +14,7 @@ import { PlaygroundScreen } from './screens/Playground.tsx';
 import { QueueScreen } from './screens/Queue.tsx';
 import { WorkerScreen } from './screens/Worker.tsx';
 import { WorkersScreen } from './screens/Workers.tsx';
+import { VoicesScreen } from './screens/Voices.tsx';
 
 type Props = { session: Session; onExpired: () => void; onSignedOut: () => void };
 
@@ -73,6 +74,7 @@ export function Layout({ session, onExpired, onSignedOut }: Props) {
           {current.path === 'operations' && <OperationsScreen csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'playground' && <PlaygroundScreen csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'assets' && <AssetsScreen csrf={session.csrfToken} onExpired={onExpired} />}
+          {current.path === 'voices' && <VoicesScreen csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'applications' && <ApplicationsScreen applicationId={targetOf(hash)} csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'releases' && <ReleasesScreen csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'logs' && <LogsScreen key={targetOf(hash)} jobId={targetOf(hash)} onExpired={onExpired} />}

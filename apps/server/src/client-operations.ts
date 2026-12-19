@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync } from 'fastify';
 import type { OperationDefinition } from './operation-contract.js';
 import { problem } from './problem.js';
+import { clientVoice } from './voices.js';
 
 const withPublished = {
   versions: { where: { status: 'published' }, orderBy: { createdAt: 'desc' } },
@@ -44,6 +45,14 @@ export const clientOperations: FastifyPluginAsync<{ prisma: PrismaClient }> = as
       items: page.map((operation) => view(operation, operation.defaultVersion)),
       nextCursor: found.length > limit ? page.at(-1)!.id : null,
     };
+  });
+
+  // The voices this application can name in a speech job. Its own only.
+  app.get('/voice-profiles', async (request) => {
+    const found = await prisma.voiceProfile.findMany({
+      where: { applicationId: request.client!.applicationId, disabledAt: null }, orderBy: [{ name: 'asc' }], take: 200,
+    });
+    return { items: found.map(clientVoice) };
   });
 
   app.get<{ Params: { operationId: string }; Querystring: { version?: string } }>('/operations/:operationId', {

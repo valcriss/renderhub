@@ -18,7 +18,7 @@ Le schéma Prisma sera généré pendant l'implémentation. UUID opaques, timest
 | Model | id, providerId, version, files, digest, license, requirements | Référence exacte et provenance |
 | Operation | id, providerId, defaultVersion, enabled | ID qualifié |
 | OperationVersion | operationId, version, schema, outputSpec, dependencies, workflow, timeout | Version épinglée à chaque job |
-| VoiceProfile | id, applicationId ou profil système, provider, language, voiceRef, consentRef, config | Pas de partage entre applications par défaut |
+| VoiceProfile | id, applicationId, name, language, referenceAssetId, referenceText, consentBy, disabledAt | Une voix appartient à une application ; immuable, seulement désactivable |
 | RenderProfile | id, resolution, fps, quality, concurrency, encoder | Admin ; copie snapshot dans job |
 | Job | id, applicationId, operationId/version, sequence, state, parameters, progress, queuedAt, completedAt, externalId, cancelRequested, errorCode | Sequence unique ; version et params figés |
 | JobInput | jobId, inputName, assetId | Propriétaire identique, références protégées |

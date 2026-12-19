@@ -9,6 +9,7 @@ export const SCREENS = [
   { path: 'operations', label: 'Opérations', icon: '⚙' },
   { path: 'playground', label: 'Playground', icon: '▷' },
   { path: 'assets', label: 'Assets', icon: '▤' },
+  { path: 'voices', label: 'Voix', icon: '♪' },
   { path: 'applications', label: 'Applications', icon: '⬡' },
   { path: 'logs', label: 'Journaux', icon: '☰' },
 ] as const;

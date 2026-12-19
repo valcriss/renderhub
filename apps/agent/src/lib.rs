@@ -28,6 +28,8 @@ mod meter;
 mod mock;
 pub mod provider;
 pub mod resources;
+#[cfg(windows)]
+mod speech;
 pub mod store;
 #[cfg(windows)]
 mod system;

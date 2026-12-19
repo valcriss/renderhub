@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Job, Prisma, PrismaClient } from '@prisma/client';
-import type { JobRequest, OperationDefinition } from './operation-contract.js';
+import { SPEECH_PROVIDER, type JobRequest, type OperationDefinition } from './operation-contract.js';
 import { OPEN_UPDATES } from './agent-releases.js';
 import { addOutboxEvent } from './outbox.js';
 import { readAvailability, readResources } from './resources.js';
+import { normalizeFrench, segment } from './speech-text.js';
 import { PRODUCT_VERSION } from './version.js';
 
 export const OFFLINE_AFTER_MS = 60_000;
@@ -98,6 +99,18 @@ export async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
 const execution = ({ providerId, workflow, mapping, dependencies, outputs }: OperationDefinition) =>
   workflow ? { providerId, workflow, mapping: mapping ?? [], models: dependencies, output: outputs[0]!.name, contentType: outputs[0]!.mimeTypes[0]! } : null;
 
+/** What the speech engine needs: the text ready to be read, and the voice. */
+async function speech(tx: Db, job: Job, { providerId, dependencies, outputs }: OperationDefinition) {
+  const { text, voiceProfileId, seed } = job.parameters as { text: string; voiceProfileId: string; seed?: number };
+  const profile = await tx.voiceProfile.findFirstOrThrow({ where: { id: voiceProfileId, applicationId: job.applicationId } });
+  return {
+    providerId, models: dependencies, output: outputs[0]!.name, contentType: outputs[0]!.mimeTypes[0]!,
+    voice: {
+      segments: segment(normalizeFrench(text)), referenceText: profile.referenceText, language: profile.language, seed: seed ?? 0,
+    },
+  };
+}
+
 // A retry that has waited long enough goes back to the tail, with a new number.
 export async function requeueDueJobs(tx: Db) {
   const due = await tx.$queryRaw<{ id: string }[]>`
@@ -144,7 +157,9 @@ export function claimJob(prisma: PrismaClient, workerId: string) {
       job: await jobRequest(tx, job),
       // Enforced by the agent: the server only sees a lease being renewed.
       timeoutSeconds: (version.definition as unknown as OperationDefinition).timeoutSeconds,
-      execution: execution(version.definition as unknown as OperationDefinition),
+      execution: job.operationId.startsWith(`${SPEECH_PROVIDER}.`)
+        ? await speech(tx, job, version.definition as unknown as OperationDefinition)
+        : execution(version.definition as unknown as OperationDefinition),
     };
   });
 }

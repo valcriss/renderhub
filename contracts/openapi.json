@@ -143,6 +143,79 @@
         ]
       }
     },
+    "/voice-profiles": {
+      "get": {
+        "operationId": "listVoiceProfiles",
+        "summary": "Voix actives de l'application",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": [
+              "renderhub.production"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profils de cette application seulement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "name",
+                          "language",
+                          "createdAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "language": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/providers": {
       "get": {
         "operationId": "listProviders",
@@ -3085,7 +3158,7 @@
     "/admin/voice-profiles": {
       "get": {
         "operationId": "getVoiceProfiles",
-        "summary": "Administration : VoiceProfiles",
+        "summary": "Administration : profils de voix et dernier échantillon",
         "security": [
           {
             "adminSession": []
@@ -3093,12 +3166,164 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Profils de toutes les applications"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createVoiceProfile",
+        "summary": "Administration : créer un profil de voix, consentement compris",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "applicationId",
+                  "name",
+                  "language",
+                  "referenceAssetId",
+                  "referenceText",
+                  "consentBy",
+                  "consent"
+                ],
+                "properties": {
+                  "applicationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "fr"
+                    ]
+                  },
+                  "referenceAssetId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "referenceText": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "consentBy": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Profil créé"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/voice-profiles/{voiceId}/disable": {
+      "parameters": [
+        {
+          "name": "voiceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "disableVoiceProfile",
+        "summary": "Administration : désactiver une voix et annuler ses jobs",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Profil désactivé"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/voice-profiles/{voiceId}/sample": {
+      "parameters": [
+        {
+          "name": "voiceId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "sampleVoiceProfile",
+        "summary": "Administration : générer un échantillon avec cette voix",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Job soumis",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "description": "Structure détaillée à spécifier avant implémentation du module admin."
+                  "$ref": "#/components/schemas/JobStatus"
                 }
               }
             }

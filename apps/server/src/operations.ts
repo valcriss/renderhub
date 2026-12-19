@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import {
   checkJobRequest, resolveInputs, resolveParameters, COMPOSITION_INPUT, COMPOSITION_PROVIDER,
+  SPEECH_PROVIDER, VOICE_INPUT,
   type FieldError, type JobRequest, type OperationDefinition,
 } from './operation-contract.js';
 import { MAX_COMPOSITION_BYTES, readComposition } from './composition.js';
@@ -43,6 +44,18 @@ async function compositionInputs(tx: Prisma.TransactionClient, applicationId: st
   return { errors, inputs: [...inputs.values()] };
 }
 
+/** The recording of an enabled voice profile of this application, locked like the profile. */
+async function voiceInput(tx: Prisma.TransactionClient, applicationId: string, id: unknown) {
+  const invalid = () => new RequestRejected('invalid_job', 'The request does not match the contract',
+    [{ path: '/parameters/voiceProfileId', message: 'voice profile is not available' }]);
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw invalid();
+  // A concurrent disabling waits for this job, then cancels it.
+  await tx.$queryRaw`SELECT 1 FROM "voice_profiles" WHERE "id" = ${id}::uuid FOR SHARE`;
+  const profile = await tx.voiceProfile.findFirst({ where: { id, applicationId, disabledAt: null } });
+  if (!profile || !await usableAsset(tx, applicationId, profile.referenceAssetId)) throw invalid();
+  return { name: VOICE_INPUT, position: 0, assetId: profile.referenceAssetId };
+}
+
 /**
  * Validates a job request of an application and pins the version it will run.
  * Call it in the transaction that inserts the job: the lock makes a concurrent
@@ -83,6 +96,9 @@ export async function resolveJobRequest(
   if (errors.length > 0) throw invalid(errors);
 
   const links = inputs.links.map(({ name, position, assetId }) => ({ name, position, assetId }));
+  if (operation!.providerId === SPEECH_PROVIDER) {
+    links.push(await voiceInput(tx, applicationId, parameters.values.voiceProfileId));
+  }
   if (composition) {
     if (composition.sizeBytes > BigInt(MAX_COMPOSITION_BYTES)) {
       throw invalid([{ path: `/inputs/${COMPOSITION_INPUT}`, message: `must not exceed ${MAX_COMPOSITION_BYTES} bytes` }]);

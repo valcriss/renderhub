@@ -612,7 +612,7 @@
       "AC-18"
     ],
     "acceptance": "Voix française, profils isolés, sample, schema TTS et test réel.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-29",

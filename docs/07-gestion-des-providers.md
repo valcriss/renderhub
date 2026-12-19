@@ -14,7 +14,8 @@ Administrateur peut étendre le catalogue via manifestes déclaratifs et sources
 | Provider | Mode | Opérations candidates qualifiées |
 |---|---|---|
 | ComfyUI | Local API loopback | text-to-image, image-to-image, image-to-video, text-to-video, image-upscale, video-interpolate, image-inpaint |
-| Kokoro | Local | text-to-speech |
+| Qwen3-TTS | Local, moteur vocal principal | text-to-speech avec une voix clonée |
+| Kokoro | Local, écarté pour l'instant | text-to-speech |
 | Chatterbox Multilingual | Local | text-to-speech, voice-cloning |
 | Whisper | Local | transcribe, generate-subtitles |
 | FFmpeg | Local | video-convert, audio-convert, extract-audio, extract-frames, video-concat, video-resize |

@@ -49,22 +49,6 @@ impl ComfyUi {
         Self { data, shared }
     }
 
-    fn model_directories(&self, models: &Value) -> Option<Vec<PathBuf>> {
-        models
-            .as_array()?
-            .iter()
-            .map(|model| {
-                let id = model["modelId"].as_str()?;
-                let version = model["version"].as_str()?;
-                let directory = installer::directory(&self.data, Kind::Model, id, version)?;
-                directory
-                    .join("installed.json")
-                    .is_file()
-                    .then_some(directory)
-            })
-            .collect()
-    }
-
     fn root(&self) -> Option<PathBuf> {
         let version = installer::active(&self.data, PROVIDER)?;
         installer::directory(&self.data, Kind::Provider, PROVIDER, &version)
@@ -88,9 +72,7 @@ impl ComfyUi {
         if !python.is_file() {
             return Err(UNAVAILABLE);
         }
-        let models = self
-            .model_directories(&definition["models"])
-            .ok_or(MISSING)?;
+        let models = installer::models(&self.data, &definition["models"]).ok_or(MISSING)?;
         Ok(Launch {
             python,
             main,
@@ -109,7 +91,7 @@ impl Provider for ComfyUi {
             .offers()
             .iter()
             .filter(|offer| offer["providerId"] == PROVIDER)
-            .filter(|offer| self.model_directories(&offer["models"]).is_some())
+            .filter(|offer| installer::models(&self.data, &offer["models"]).is_some())
             .filter_map(|offer| offer["operation"].as_str().map(str::to_owned))
             .collect()
     }
