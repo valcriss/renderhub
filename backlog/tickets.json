@@ -106,7 +106,7 @@
       "AC-20"
     ],
     "acceptance": "Mesurer 30 s puis 5 min 1080p30, preview, synchro, pics ressources, cache.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-10",

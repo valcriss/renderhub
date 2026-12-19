@@ -1,0 +1,239 @@
+{
+  "bundleSeconds": {
+    "cold": 6.244,
+    "warm": 1.324
+  },
+  "cpus": 32,
+  "runs": {
+    "30s": {
+      "totalSeconds": 17.6,
+      "framesPerSecond": 51,
+      "afterLastFrameSeconds": 0.6,
+      "slowestFrameMs": 365.5601000000006,
+      "extraRamGiB": 2.7,
+      "gpu": {
+        "memoryMiB": 272,
+        "utilization": 0,
+        "temperature": 56.29
+      },
+      "video": "h264 1920x1080 30/1 900 frames",
+      "audio": "aac 48000 Hz",
+      "seconds": 30.016,
+      "megabytes": 2.7,
+      "sync": {
+        "flashes": 6,
+        "clicks": 6,
+        "firstOffsetMs": 0,
+        "lastOffsetMs": 0,
+        "worstOffsetMs": 0.2
+      }
+    },
+    "30s-concurrency-1": {
+      "totalSeconds": 57.9,
+      "framesPerSecond": 15.5,
+      "afterLastFrameSeconds": 0.6,
+      "slowestFrameMs": 149.0568999999996,
+      "extraRamGiB": 1.7,
+      "gpu": {
+        "memoryMiB": 272,
+        "utilization": 0,
+        "temperature": 56.32
+      },
+      "video": "h264 1920x1080 30/1 900 frames",
+      "audio": "aac 48000 Hz",
+      "seconds": 30.016,
+      "megabytes": 2.7,
+      "sync": {
+        "flashes": 6,
+        "clicks": 6,
+        "firstOffsetMs": 0,
+        "lastOffsetMs": 0,
+        "worstOffsetMs": 0.2
+      }
+    },
+    "30s-concurrency-8": {
+      "totalSeconds": 17,
+      "framesPerSecond": 53.1,
+      "afterLastFrameSeconds": 0.6,
+      "slowestFrameMs": 337.2963000000018,
+      "extraRamGiB": 3,
+      "gpu": {
+        "memoryMiB": 272,
+        "utilization": 0,
+        "temperature": 55.82
+      },
+      "video": "h264 1920x1080 30/1 900 frames",
+      "audio": "aac 48000 Hz",
+      "seconds": 30.016,
+      "megabytes": 2.7,
+      "sync": {
+        "flashes": 6,
+        "clicks": 6,
+        "firstOffsetMs": 0,
+        "lastOffsetMs": 0,
+        "worstOffsetMs": 0.2
+      }
+    },
+    "30s-angle": {
+      "totalSeconds": 18.8,
+      "framesPerSecond": 48,
+      "afterLastFrameSeconds": 0.6,
+      "slowestFrameMs": 398.66389999999956,
+      "extraRamGiB": 4,
+      "gpu": {
+        "memoryMiB": 272,
+        "utilization": 0,
+        "temperature": 56.38
+      },
+      "video": "h264 1920x1080 30/1 900 frames",
+      "audio": "aac 48000 Hz",
+      "seconds": 30.016,
+      "megabytes": 2.6,
+      "sync": {
+        "flashes": 6,
+        "clicks": 6,
+        "firstOffsetMs": 0,
+        "lastOffsetMs": 0,
+        "worstOffsetMs": 0.2
+      }
+    },
+    "30s-nvenc": {
+      "totalSeconds": 17.2,
+      "framesPerSecond": 52.2,
+      "afterLastFrameSeconds": 0.6,
+      "slowestFrameMs": 388.1273999999976,
+      "extraRamGiB": 2.2,
+      "gpu": {
+        "memoryMiB": 494,
+        "utilization": 57.2,
+        "temperature": 58.51
+      },
+      "video": "h264 1920x1080 30/1 900 frames",
+      "audio": "aac 48000 Hz",
+      "seconds": 30.016,
+      "megabytes": 4.6,
+      "sync": {
+        "flashes": 6,
+        "clicks": 6,
+        "firstOffsetMs": 0,
+        "lastOffsetMs": 0,
+        "worstOffsetMs": 0.2
+      }
+    },
+    "30s-preview": {
+      "totalSeconds": 9.6,
+      "framesPerSecond": 93.6,
+      "afterLastFrameSeconds": 0.5,
+      "slowestFrameMs": 349.77390000000014,
+      "extraRamGiB": 2.3,
+      "gpu": {
+        "memoryMiB": 272,
+        "utilization": 0,
+        "temperature": 56.93
+      },
+      "video": "h264 640x360 30/1 900 frames",
+      "audio": "aac 48000 Hz",
+      "seconds": 30.016,
+      "megabytes": 1.7,
+      "sync": {
+        "flashes": 6,
+        "clicks": 6,
+        "firstOffsetMs": 0,
+        "lastOffsetMs": 0,
+        "worstOffsetMs": 0.2
+      }
+    },
+    "5min-preview": {
+      "totalSeconds": 91.6,
+      "framesPerSecond": 98.2,
+      "afterLastFrameSeconds": 2.8,
+      "slowestFrameMs": 302.30590000000666,
+      "extraRamGiB": 3.2,
+      "gpu": {
+        "memoryMiB": 272,
+        "utilization": 57.87,
+        "temperature": 58.13
+      },
+      "video": "h264 640x360 30/1 9000 frames",
+      "audio": "aac 48000 Hz",
+      "seconds": 300.011,
+      "megabytes": 17.5,
+      "sync": {
+        "flashes": 60,
+        "clicks": 60,
+        "firstOffsetMs": 0,
+        "lastOffsetMs": 0,
+        "worstOffsetMs": 0.2
+      }
+    },
+    "5min": {
+      "totalSeconds": 168.3,
+      "framesPerSecond": 53.5,
+      "afterLastFrameSeconds": 2.9,
+      "slowestFrameMs": 370.10150000001886,
+      "extraRamGiB": 3.5,
+      "gpu": {
+        "memoryMiB": 272,
+        "utilization": 58.02,
+        "temperature": 58.22
+      },
+      "video": "h264 1920x1080 30/1 9000 frames",
+      "audio": "aac 48000 Hz",
+      "seconds": 300.011,
+      "megabytes": 27.7,
+      "sync": {
+        "flashes": 60,
+        "clicks": 60,
+        "firstOffsetMs": 0,
+        "lastOffsetMs": 0,
+        "worstOffsetMs": 0.2
+      }
+    },
+    "5min-nvenc": {
+      "totalSeconds": 165.5,
+      "framesPerSecond": 54.4,
+      "afterLastFrameSeconds": 3,
+      "slowestFrameMs": 385.82769999996526,
+      "extraRamGiB": 2,
+      "gpu": {
+        "memoryMiB": 494,
+        "utilization": 58.57,
+        "temperature": 60.29
+      },
+      "video": "h264 1920x1080 30/1 9000 frames",
+      "audio": "aac 48000 Hz",
+      "seconds": 300.011,
+      "megabytes": 50.9,
+      "sync": {
+        "flashes": 60,
+        "clicks": 60,
+        "firstOffsetMs": 0,
+        "lastOffsetMs": 0,
+        "worstOffsetMs": 0.2
+      }
+    },
+    "30s-cache-240mb": {
+      "totalSeconds": 23.2,
+      "framesPerSecond": 38.7,
+      "afterLastFrameSeconds": 0.8,
+      "slowestFrameMs": 402.33400000000074,
+      "extraRamGiB": 2.4,
+      "gpu": {
+        "memoryMiB": 272,
+        "utilization": 0,
+        "temperature": 56.35
+      },
+      "video": "h264 1920x1080 30/1 900 frames",
+      "audio": "aac 48000 Hz",
+      "seconds": 30.016,
+      "megabytes": 2.7,
+      "sync": {
+        "flashes": 6,
+        "clicks": 6,
+        "firstOffsetMs": 0,
+        "lastOffsetMs": 0,
+        "worstOffsetMs": 0.2
+      }
+    }
+  }
+}
