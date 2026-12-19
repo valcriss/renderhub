@@ -1920,7 +1920,7 @@
     "/admin/dashboard": {
       "get": {
         "operationId": "getDashboard",
-        "summary": "Administration : Dashboard",
+        "summary": "État des workers, de la file, des jobs et du stockage, sans paramètres ni prompts",
         "security": [
           {
             "adminSession": []
@@ -1933,7 +1933,150 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "description": "Structure détaillée à spécifier avant implémentation du module admin."
+                  "properties": {
+                    "version": {
+                      "type": "string"
+                    },
+                    "generatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "queue": {
+                      "type": "object",
+                      "properties": {
+                        "paused": {
+                          "type": "boolean"
+                        },
+                        "reason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "blocked": {
+                          "type": "boolean"
+                        },
+                        "headId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "workers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ready",
+                              "busy",
+                              "offline",
+                              "mismatch",
+                              "paused",
+                              "unavailable",
+                              "not_ready"
+                            ]
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "lastSeenAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "metrics": {
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "metricsAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "jobs": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      },
+                      "description": "Nombre de jobs par état"
+                    },
+                    "recent": {
+                      "type": "array",
+                      "maxItems": 10,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "application": {
+                            "type": "string"
+                          },
+                          "operationId": {
+                            "type": "string"
+                          },
+                          "operationVersion": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "errorCode": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "assets": {
+                          "type": "integer"
+                        },
+                        "bytes": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }

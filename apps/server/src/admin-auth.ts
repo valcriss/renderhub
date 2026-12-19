@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { adminApplications } from './admin-applications.js';
 import { adminWebhooks, type WebhookSettings } from './admin-webhooks.js';
+import { adminDashboard } from './admin-dashboard.js';
 import { adminCatalog } from './admin-catalog.js';
 import { adminOperations } from './admin-operations.js';
 import { adminQueue } from './admin-queue.js';
@@ -142,5 +143,6 @@ export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { pri
   await app.register(adminOperations, { prisma });
   await app.register(adminCatalog, { prisma });
   await app.register(adminQueue, { prisma });
+  await app.register(adminDashboard, { prisma });
   await app.register(adminWorkers, { prisma });
 };

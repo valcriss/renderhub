@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react';
+import { api, ApiError, type Session } from './api.ts';
+import { screenOf, SCREENS } from './screens.ts';
+import { DashboardScreen } from './screens/Dashboard.tsx';
+
+type Props = { session: Session; onExpired: () => void; onSignedOut: () => void };
+
+export function Layout({ session, onExpired, onSignedOut }: Props) {
+  const [hash, setHash] = useState(window.location.hash);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const changed = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, []);
+  const current = screenOf(hash);
+
+  async function signOut() {
+    setError('');
+    try {
+      await api<void>('POST', '/auth/logout', { csrf: session.csrfToken });
+      onSignedOut();
+    } catch (failed) {
+      // Saying "signed out" before the server did would leave an open session behind.
+      if (failed instanceof ApiError && failed.status === 401) onSignedOut();
+      else setError('La déconnexion a échoué. Réessayez.');
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:flex-row">
+      <nav aria-label="Navigation principale" className="bg-slate-900 text-slate-100 md:w-56 md:shrink-0">
+        <p className="px-4 py-3 text-lg font-semibold">RenderHub</p>
+        <ul className="flex overflow-x-auto pb-2 md:block">
+          {SCREENS.map((screen) => (
+            <li key={screen.path}>
+              <a href={`#/${screen.path}`} aria-current={screen === current ? 'page' : undefined}
+                className="flex gap-2 px-4 py-2 whitespace-nowrap hover:bg-slate-700 aria-[current=page]:bg-slate-700 aria-[current=page]:font-semibold">
+                <span aria-hidden="true">{screen.icon}</span>{screen.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="min-w-0 flex-1">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
+          <h1 className="text-xl font-semibold">{current.label}</h1>
+          <div className="flex items-center gap-3 text-sm">
+            {error && <span role="alert" className="text-red-700">{error}</span>}
+            <span>{session.email}</span>
+            <button type="button" onClick={signOut} className="rounded border border-slate-400 px-3 py-1">Se déconnecter</button>
+          </div>
+        </header>
+        <main className="p-4">
+          {'ticket' in current
+            ? <p>Cet écran n’est pas encore disponible ({current.ticket}). L’API d’administration reste utilisable.</p>
+            : <DashboardScreen onExpired={onExpired} />}
+        </main>
+      </div>
+    </div>
+  );
+}

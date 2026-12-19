@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import websocket from '@fastify/websocket';
 import { PrismaClient } from '@prisma/client';
 import { Redis } from 'ioredis';
@@ -14,6 +15,7 @@ import { startNotifications } from './notifications.js';
 import { checkBucket, ensureBucket, objectReader } from './storage.js';
 import { readSecretKey } from './secrets.js';
 import { startSweeper } from './sweeper.js';
+import { webConsole } from './web-console.js';
 import { readNamedHosts } from './webhook-target.js';
 import { enqueueWebhook, startWebhooks } from './webhooks.js';
 import { redisThrottle } from './throttle.js';
@@ -58,6 +60,8 @@ const app = createApp(async () => {
       checkBucket(s3, bucket),
   ]);
 }, true, (process.env.TRUST_PROXY ?? '').split(',').map((entry) => entry.trim()).filter(Boolean));
+
+await webConsole(app, fileURLToPath(new URL('../../web/dist', import.meta.url)));
 
 await app.register(adminAuth, {
   prefix: '/api/v1/admin',

@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+:focus-visible { outline: 2px solid var(--color-sky-600); outline-offset: 2px; }
+
+/* One light theme: without these, a dark browser paints its own canvas under dark text. */
+:root { color-scheme: light; }
+body { background: var(--color-slate-50); color: var(--color-slate-900); }

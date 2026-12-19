@@ -43,6 +43,11 @@ async function send(method, path, { body, headers, expect = [200, 201, 202, 204]
 async function scenario() {
   await send('GET', '/health');
   await send('GET', '/ready');
+  // The console is built into the image and served by the same server.
+  const page = await fetch(`${base}/`);
+  assert.match(page.headers.get('content-security-policy'), /default-src 'self'/);
+  const script = (await page.text()).match(/src="(\/assets\/[^"]+\.js)"/)[1];
+  assert.ok((await fetch(`${base}${script}`)).ok, 'the script of the console');
 
   const password = secret();
   compose(['exec', '-T', '-e', 'ADMIN_EMAIL=admin@example.invalid', 'server', 'npm', 'run', 'seed:admin', '-w', '@renderhub/server'],

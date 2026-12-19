@@ -786,7 +786,7 @@
       "AC-23"
     ],
     "acceptance": "Interface originale responsive, métriques état et accès, déconnexion signalée.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-40",

@@ -51,7 +51,7 @@ RH-35,E08 Remotion,"Profils, cache, encodeur et benchmark",P1,RH-34;RH-32;SP-09;
 RH-36,E09 Intégrations,Webhooks HMAC et polling,P1,RH-12;RH-05,AC-14,"Outbox, delivery/retry, signature stable, replay, URL contrôlée SSRF.",done
 RH-37,E09 Intégrations,MCP tools jobs et assets,P0,RH-06;RH-10;RH-15,AC-15;AC-16,"SDK MCP distant, tools discovery/jobs/assets, aucune admin, tests isolation.",todo
 RH-38,E09 Intégrations,MCP recette réelle ChatGPT/Claude,P1,RH-37;SP-05;SP-06,AC-16,"Connexion et tool submit mock/réel, refresh/révocation, guide compte.",todo
-RH-39,E10 Web,"Navigation, login, dashboard",P1,RH-04;RH-18,AC-23,"Interface originale responsive, métriques état et accès, déconnexion signalée.",todo
+RH-39,E10 Web,"Navigation, login, dashboard",P1,RH-04;RH-18,AC-23,"Interface originale responsive, métriques état et accès, déconnexion signalée.",done
 RH-40,E10 Web,Queue et historique jobs,P1,RH-39;RH-10;RH-12,AC-08;AC-11;AC-23,"Ordre, blockage, attempts, cancel/retry/paused, outputs.",todo
 RH-41,E10 Web,"Workers, configurations et installations",P1,RH-39;RH-20;RH-22,AC-03;AC-04;AC-05;AC-21;AC-23,"Enrollment, desired/actual, catalogue, modèles/installation, métriques.",todo
 RH-42,E10 Web,"Opérations, profils et Playground dynamique",P1,RH-39;RH-07;RH-15;RH-28;RH-33,AC-06;AC-18;AC-20;AC-23,"Forms issus schema, assets picker, preview, soumission même file, versions.",todo

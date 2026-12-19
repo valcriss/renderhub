@@ -3,12 +3,20 @@ import { readFileSync } from 'node:fs';
 
 const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
 const packages = Object.entries(lock.packages).filter(([path, metadata]) => path.startsWith('node_modules/') && !metadata.link);
+// A bundled package travels inside the tarball of its parent, whose checksum covers it.
+const bundled = (path, metadata) => {
+  const at = path.lastIndexOf('/node_modules/');
+  const parent = lock.packages[path.slice(0, at)];
+  return metadata.inBundle === true && parent?.bundleDependencies?.includes(path.slice(at + 14)) && /^sha512-/.test(parent.integrity ?? '');
+};
 const missing = [];
 const licenses = new Map();
 for (const [path, metadata] of packages) {
   if (!metadata.version) missing.push(`${path}: version`);
-  if (!metadata.resolved?.startsWith('https://registry.npmjs.org/')) missing.push(`${path}: registry URL`);
-  if (!/^sha(256|384|512)-/.test(metadata.integrity ?? '')) missing.push(`${path}: integrity`);
+  if (!bundled(path, metadata)) {
+    if (!metadata.resolved?.startsWith('https://registry.npmjs.org/')) missing.push(`${path}: registry URL`);
+    if (!/^sha(256|384|512)-/.test(metadata.integrity ?? '')) missing.push(`${path}: integrity`);
+  }
   if (!metadata.license) missing.push(`${path}: declared license`);
   licenses.set(metadata.license, (licenses.get(metadata.license) ?? 0) + 1);
 }
