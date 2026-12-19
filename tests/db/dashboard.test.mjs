@@ -64,6 +64,9 @@ test('it shows workers, jobs and storage, without prompts or secrets', async () 
   assert.equal(shown.storage.assets, before_.storage.assets + 1);
   assert.equal(shown.storage.bytes, before_.storage.bytes + 2048);
   assert.equal(shown.workers.find((item) => item.id === worker.id).status, 'ready');
+  const listed = (await app.inject({ method: 'GET', url: '/admin/workers', headers: admin })).json().items.find((item) => item.id === worker.id);
+  assert.deepEqual([listed.status, listed.config, listed.resources], ['ready', { providers: [], models: [] }, null]);
+  assert.ok(!('attempts' in listed) && !('credentials' in listed));
   assert.deepEqual([shown.recent[0].id, shown.recent[0].application, shown.recent[0].state], [job.id, application.name, 'queued']);
   assert.equal(typeof shown.queue.paused, 'boolean');
   assert.doesNotMatch(JSON.stringify(shown), /fictional private prompt|passwordHash|tokenHash|desiredConfig|inventory/);

@@ -53,7 +53,7 @@ RH-37,E09 Intégrations,MCP tools jobs et assets,P0,RH-06;RH-10;RH-15,AC-15;AC-1
 RH-38,E09 Intégrations,MCP recette réelle ChatGPT/Claude,P1,RH-37;SP-05;SP-06,AC-16,"Connexion et tool submit mock/réel, refresh/révocation, guide compte.",todo
 RH-39,E10 Web,"Navigation, login, dashboard",P1,RH-04;RH-18,AC-23,"Interface originale responsive, métriques état et accès, déconnexion signalée.",done
 RH-40,E10 Web,Queue et historique jobs,P1,RH-39;RH-10;RH-12,AC-08;AC-11;AC-23,"Ordre, blockage, attempts, cancel/retry/paused, outputs.",done
-RH-41,E10 Web,"Workers, configurations et installations",P1,RH-39;RH-20;RH-22,AC-03;AC-04;AC-05;AC-21;AC-23,"Enrollment, desired/actual, catalogue, modèles/installation, métriques.",todo
+RH-41,E10 Web,"Workers, configurations et installations",P1,RH-39;RH-20;RH-22,AC-03;AC-04;AC-05;AC-21;AC-23,"Enrollment, desired/actual, catalogue, modèles/installation, métriques.",done
 RH-42,E10 Web,"Opérations, profils et Playground dynamique",P1,RH-39;RH-07;RH-15;RH-28;RH-33,AC-06;AC-18;AC-20;AC-23,"Forms issus schema, assets picker, preview, soumission même file, versions.",todo
 RH-43,E10 Web,"Assets, applications et OAuth/webhooks",P1,RH-39;RH-15;RH-36;RH-06,AC-12;AC-13;AC-14;AC-23,"Preview/download, suppression contrôlée, clés, grants et revoke.",todo
 RH-44,E11 Maintenance,Logs natifs et audit,P1,RH-03;RH-18,AC-24,"Pino/tracing, health, logs par job, rotation, redaction et pas de Sentry.",todo

@@ -1,7 +1,8 @@
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
+import { workerStatus } from './admin-dashboard.js';
 import { auditAdmin } from './audit.js';
-import { checkConfig, deploymentStatus, lockCatalog, type DesiredConfig } from './catalog.js';
+import { checkConfig, deploymentStatus, lockCatalog, readConfig, type DesiredConfig } from './catalog.js';
 import { problem } from './problem.js';
 import { checkResources, readAvailability, readResources, resourcesSchema, type Resources } from './resources.js';
 import { createEnrollment, ENROLLMENT_SECONDS, revokeWorker } from './worker-identity.js';
@@ -30,11 +31,12 @@ export const adminWorkers: FastifyPluginAsync<{ prisma: PrismaClient }> = async 
         id: true, kind: true, label: true, version: true, os: true, ready: true, lastSeenAt: true, createdAt: true,
         desiredRevision: true, appliedRevision: true, inventory: true, desiredConfig: true, metrics: true, metricsAt: true,
         credentials: { where: { revokedAt: null }, select: { createdAt: true } },
+        attempts: { where: { status: 'active' }, select: { id: true } },
       },
     });
     return {
-      items: workers.map(({ credentials, desiredConfig, ...worker }) => ({
-        ...worker, enrolledAt: credentials[0]?.createdAt ?? null,
+      items: workers.map(({ credentials, desiredConfig, attempts, ...worker }) => ({
+        ...worker, status: workerStatus({ ...worker, desiredConfig, attempts }), config: readConfig(desiredConfig), enrolledAt: credentials[0]?.createdAt ?? null,
         // What is wanted of its resources, and what the worker says of its availability.
         resources: readResources(desiredConfig), availability: readAvailability(worker.inventory),
       })),

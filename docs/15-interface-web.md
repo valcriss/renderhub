@@ -1,6 +1,6 @@
 # Console d'administration et Playground
 
-État : connexion, navigation et tableau de bord sont en place ([RH-39](60-rh-39-validation.md)) ; la file et l’historique aussi ([RH-40](61-rh-40-validation.md)) ; les autres écrans viennent avec RH-41 à RH-43.
+État : connexion, navigation et tableau de bord sont en place ([RH-39](60-rh-39-validation.md)) ; la file et l’historique aussi ([RH-40](61-rh-40-validation.md)) ; les workers et le catalogue aussi ([RH-41](62-rh-41-validation.md)) ; les autres écrans viennent avec RH-42 et RH-43.
 
 ## Principes UI
 Console technique claire, originale et desktop-first, responsive. Navigation latérale avec icônes, barre d'état, contenu principal. Status explicites textuels et couleurs accessibles, données temps réel avec indicateur de dernière mise à jour, pas de graphiques décoratifs, navigation clavier et contrastes. Français par défaut proposé. Les maquettes décrivent l'organisation, pas des copies d'un produit existant.

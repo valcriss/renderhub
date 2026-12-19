@@ -2249,7 +2249,7 @@
     "/admin/workers": {
       "get": {
         "operationId": "getWorkers",
-        "summary": "Administration : Workers",
+        "summary": "Workers avec leur état, la configuration voulue, la politique et les mesures",
         "security": [
           {
             "adminSession": []

@@ -7,9 +7,13 @@ import { join } from 'node:path';
 import { webConsole } from '../apps/server/src/web-console.ts';
 import { activeJobs, blockMessage, formatBytes, formatPercent, formatUse } from '../apps/web/src/dashboard-data.ts';
 import { canCancel, canRetry, historyPath, matching } from '../apps/web/src/job-data.ts';
+import { choices, toConfig, toForm, toResources } from '../apps/web/src/worker-data.ts';
+import { checkResources, resourcesSchema } from '../apps/server/src/resources.ts';
 import { screenOf, targetOf } from '../apps/web/src/screens.ts';
 
-const Fastify = createRequire(new URL('../apps/server/package.json', import.meta.url))('fastify');
+const server = createRequire(new URL('../apps/server/package.json', import.meta.url));
+const Fastify = server('fastify');
+const Ajv = server('ajv/dist/2020.js');
 
 test('the built console is served with a strict policy, and nothing outside of it', async () => {
   const root = mkdtempSync(join(tmpdir(), 'renderhub-web-'));
@@ -69,4 +73,30 @@ test('only what the state allows is offered', () => {
   const jobs = [{ application: 'Alpha', operationId: 'mock.render' }, { application: 'Beta', operationId: 'voice' }];
   assert.deepEqual(matching(jobs, ' RENDER ').map((job) => job.application), ['Alpha']);
   assert.equal(matching(jobs, '').length, 2);
+});
+
+test('a worker configuration offers approved versions and keeps what it already has', () => {
+  const catalog = [
+    { id: 'comfyui', version: '1.0.0', status: 'approved' }, { id: 'comfyui', version: '0.9.0', status: 'deprecated' },
+    { id: 'whisper', version: '1.0.0', status: 'draft' },
+  ];
+  assert.deepEqual(choices(catalog, []).map((item) => item.key), ['comfyui@1.0.0']);
+  assert.deepEqual(choices(catalog, ['comfyui@0.9.0', 'gone@2']).map((item) => [item.key, item.status]),
+    [['comfyui@1.0.0', 'approved'], ['comfyui@0.9.0', 'deprecated'], ['gone@2', 'missing']]);
+  assert.deepEqual(toConfig(['comfyui@1.0.0'], ['a@b@2']), {
+    providers: [{ providerId: 'comfyui', version: '1.0.0' }], models: [{ modelId: 'a@b', version: '2' }],
+  });
+});
+
+test('the resource form produces a policy the server accepts', () => {
+  const policy = {
+    paused: true, endPolicy: 'cancel', timezone: 'Europe/Paris', windows: [{ days: [1, 5], start: '20:00', end: '07:00' }],
+    limits: { minFreeDiskBytes: 10 * 1024 ** 3, maxRamPercent: 90, maxGpuTemperatureC: 80 },
+  };
+  assert.deepEqual(toResources(toForm(policy, 'UTC')), policy);
+  const empty = toResources(toForm(null, 'UTC'));
+  assert.deepEqual(empty, { paused: false, endPolicy: 'finish', timezone: 'UTC', windows: [], limits: {} });
+  assert.deepEqual(checkResources(empty), []);
+  const valid = new Ajv().compile(resourcesSchema);
+  for (const sent of [policy, empty]) assert.ok(valid(sent), JSON.stringify(valid.errors));
 });

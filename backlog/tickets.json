@@ -824,7 +824,7 @@
       "AC-23"
     ],
     "acceptance": "Enrollment, desired/actual, catalogue, modèles/installation, métriques.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-42",

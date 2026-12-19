@@ -46,6 +46,11 @@ export function Live({ at, lost, refresh }: { at: Date | null; lost: boolean; re
   );
 }
 
+/** What the server said, field by field when it does. */
+export const refusal = (failed: unknown) => (failed instanceof ApiError
+  ? `Refusé par le serveur (${failed.code}). ${failed.errors.map((error) => (error.path ? `${error.path} : ${error.message}` : error.message)).join(' ; ')}`.trim()
+  : 'Le serveur ne répond pas.');
+
 /**
  * An action that asks before it acts. It never claims success: the screen is read
  * again, and a refusal of the server is shown.
@@ -60,7 +65,7 @@ export function ConfirmButton({ label, question, act }: { label: string; questio
     try {
       await act();
     } catch (failed) {
-      setError(failed instanceof ApiError ? `Refusé par le serveur (${failed.code}).` : 'Le serveur ne répond pas.');
+      setError(refusal(failed));
     }
     setState('idle');
   }
