@@ -82,7 +82,7 @@
       "AC-18"
     ],
     "acceptance": "Générer le texte commun, écouter plusieurs voix, mesurer débit et droits.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-08",

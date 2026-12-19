@@ -36,7 +36,7 @@ La [licence HunyuanVideo](https://huggingface.co/tencent/HunyuanVideo/blob/main/
 ## Ce que l'exploitant doit savoir
 
 - Remotion : l'exploitant du MVP a déclaré être éligible à la licence gratuite. Tout autre exploitant doit faire sa propre déclaration.
-- La voix française de Kokoro est unique (`ff_siwis`), avec moins de 11 heures de données d'entraînement annoncées. Sa qualité reste à écouter (SP-07).
+- La voix française de Kokoro est unique (`ff_siwis`), avec moins de 11 heures de données d'entraînement annoncées. À l'écoute, sa qualité est jugée insuffisante pour une voix par défaut ([SP-07](69-sp-07-kokoro.md)).
 - Les licences RAIL et LTXV imposent des restrictions d'usage (usurpation, désinformation, contenu non signalé comme généré, etc.) qui s'appliquent aux utilisateurs de RenderHub.
 - La licence Remotion annonce des changements en version 5.0.
 
