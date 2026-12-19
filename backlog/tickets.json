@@ -94,7 +94,7 @@
       "AC-18"
     ],
     "acceptance": "Tester narration et voix de référence autorisée ; noter coûts/contraintes de cloud éventuel.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-09",

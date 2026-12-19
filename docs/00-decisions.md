@@ -34,7 +34,7 @@
 | D28 | Windows 11 x64 et GPU NVIDIA au MVP ; Linux seulement pour serveur | V |
 | D29 | **Dernier arbitrage : application Windows en arrière-plan, dans la session utilisateur, Tauri facultatif ; aucun service Windows** | V |
 | D30 | Wan 2.2 TI2V 5B et LTX-Video 2B 0.9.8, sous réserve des tests ; FramePack écarté ([ADR 0002](adr/0002-moteurs-et-licences.md)) | V/T |
-| D31 | Kokoro + Chatterbox Multilingual + ElevenLabs facultatif ; profils vocaux | V/T |
+| D31 | Kokoro + Chatterbox Multilingual + ElevenLabs facultatif ; profils vocaux. Comparaison élargie à d'autres moteurs à la demande de l'exploitant ([SP-08](70-sp-08-voix.md)) ; aucun ajout retenu à ce jour | V/T |
 | D32 | Remotion Preview/Standard/Haute qualité, cache, concurrence interne configurable, NVENC si compatible, benchmark | V/T |
 | D33 | MCP : OAuth intégré et clés API ; bibliothèque oidc-provider préférée à confirmer | V/T |
 

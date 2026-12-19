@@ -1,0 +1,118 @@
+{
+  "chatterbox/Cangjie5_TC.json": [
+    1920163,
+    "7073fd9de919443ae88e0bd2449917a65fe54898a4413ed1edcc4b67f28bce8c"
+  ],
+  "chatterbox/conds.pt": [
+    107374,
+    "6552d70568833628ba019c6b03459e77fe71ca197d5c560cef9411bee9d87f4e"
+  ],
+  "chatterbox/grapheme_mtl_merged_expanded_v1.json": [
+    69989,
+    "69632f47220a788a52ce2661d096453c5655e9bf25289d89a8d832c46ee07dbf"
+  ],
+  "chatterbox/s3gen.pt": [
+    1057165844,
+    "9b9ff07e60b20c136e2b1b3d7563a24604e8d2c4c267888d1ee929dd0151d2a3"
+  ],
+  "chatterbox/t3_mtl23ls_v2.safetensors": [
+    2143989752,
+    "b1237586127ce98e7800a68e49938eb5092846862aabcb6e17b2fda7889a6c75"
+  ],
+  "chatterbox/ve.pt": [
+    5698626,
+    "4b16d836bc598509860f6fa068165a8bb5e9ac84f05582dfcf278a5a372879f1"
+  ],
+  "qwen/.gitattributes": [
+    1519,
+    "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+  ],
+  "qwen/config.json": [
+    4494,
+    "b4f01752d15a488abde3e1ab44723ae4f4b9e68a4037257b098b3737893cc1f9"
+  ],
+  "qwen/generation_config.json": [
+    245,
+    "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa"
+  ],
+  "qwen/merges.txt": [
+    1671839,
+    "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+  ],
+  "qwen/model.safetensors": [
+    3857413744,
+    "38fc7fc51c5e776e840414b6fd443962e9411b9654888fd7913e4da643cb857c"
+  ],
+  "qwen/preprocessor_config.json": [
+    127,
+    "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119"
+  ],
+  "qwen/README.md": [
+    57817,
+    "621b7e88f1867bc03d817176fc1f7f55f4b5a70654b2a07fdcda1e169efb024b"
+  ],
+  "qwen/speech_tokenizer/config.json": [
+    2336,
+    "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167"
+  ],
+  "qwen/speech_tokenizer/configuration.json": [
+    76,
+    "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd"
+  ],
+  "qwen/speech_tokenizer/model.safetensors": [
+    682293092,
+    "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"
+  ],
+  "qwen/speech_tokenizer/preprocessor_config.json": [
+    234,
+    "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb"
+  ],
+  "qwen/tokenizer_config.json": [
+    7344,
+    "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670"
+  ],
+  "qwen/vocab.json": [
+    2776833,
+    "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  ],
+  "xtts/config.json": [
+    4368,
+    "ef262b1454dd2a77e1461b0b2cd53e19b8a7624cc131b837d36df67356bc75e8"
+  ],
+  "xtts/LICENSE.txt": [
+    4014,
+    "190f6d7c19b8984f91b97712b94ce92d2b2e640fc677dacab966e955ece9d043"
+  ],
+  "xtts/model.pth": [
+    1867929118,
+    "c7ea20001c6a0a841c77e252d8409f6a74fb423e79b3206a0771ba5989776187"
+  ],
+  "xtts/speakers_xtts.pth": [
+    7754818,
+    "f0f6137c19a4eab0cbbe4c99b5babacf68b1746e50da90807708c10e645b943b"
+  ],
+  "xtts/vocab.json": [
+    361219,
+    "928260878a59da8a72a2a5b7687fea29d5106137669d90945430fe17e415304a"
+  ],
+  "f5/model_last_reduced.pt": [
+    1348767438,
+    "812347d5dcd375e5d84fd3cb156468ca4ee99bd6fbe29d86f487a3c964b69e34"
+  ],
+  "f5/README.md": [
+    1272,
+    "10aaf54dda4f0023fd1e3cd3883f10ad4e214f741941bab68ae87c019de63a19"
+  ],
+  "f5/vocab.txt": [
+    13800,
+    "2a05f992e00af9b0bd3800a8d23e78d520dbd705284ed2eedb5f4bd29398fa3c"
+  ],
+  "vocos/config.yaml": [
+    461,
+    "da9033922f969a47f0c160010226919e59f27761fd5066f3828d46de6650b0fc"
+  ],
+  "vocos/pytorch_model.bin": [
+    54365991,
+    "97ec976ad1fd67a33ab2682d29c0ac7df85234fae875aefcc5fb215681a91b2a"
+  ]
+}
