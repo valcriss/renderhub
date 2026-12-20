@@ -10,7 +10,7 @@
       "AC-09"
     ],
     "acceptance": "Tester CUDA/ComfyUI/Chromium/NVENC en session ouverte/verrouillée, fermeture UI, logoff, veille, reboot ; rapport et limites.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-02",

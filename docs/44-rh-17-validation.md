@@ -1,6 +1,6 @@
 # RH-17 — cœur de l'agent Windows
 
-Le démarrage automatique et la reprise de la file ont réussi le 20 décembre 2026. Le ticket reste ouvert en attendant la fin de SP-01.
+Le démarrage automatique et la reprise de la file ont réussi le 20 décembre 2026. Le redémarrage complet a également été vérifié avec un rendu interrompu. Les vérifications manuelles de l’icône restent ouvertes.
 
 ## Réalisation du 17 décembre 2026
 

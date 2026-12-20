@@ -1,6 +1,6 @@
-# SP-01 — état initial du PC Windows
+# SP-01 — exécution dans la session Windows
 
-État au 20 décembre 2026 — **trois opérations réussies en session verrouillée et un rendu poursuivi après verrouillage** sur le PC inventorié. SP-01 reste ouvert pour les autres transitions de session et d'alimentation.
+Essais terminés le 20 décembre 2026 sur un seul PC. Le verrouillage et la fermeture du terminal permettent au rendu de continuer. Après redémarrage, RenderHub relance le calcul. L’extinction forcée a aussi déclenché la veille moderne, ce qui empêche d’isoler le cas écran éteint avec PC actif.
 
 ## Inventaire observé
 
@@ -78,6 +78,23 @@ Agent 0.1.0 construit en release sur d52c0b3, sans MSI. La recette Remotion adap
 
 Le MP4 téléchargé est identique au témoin de 30 s sous verrouillage (SHA-256 `dbbe60ada6f2f9db9c443fd74474c8ee5ed0ba0d1e6a22d9b2c6f44d9882db6e`). H.264 1920×1080, 900 images, AAC, durée 30,02 s. Écart maximal de 0,2 ms sur six repères. Démarrage automatique désactivé et contrôlé après l'essai, agent arrêté et projet Compose de test supprimé.
 
-## Suite
+## Déconnexion pendant un calcul et redémarrage du PC le 20 décembre 2026
 
-Le test couvre la reprise de la file après reconnexion. L'agent était déjà arrêté lors de la déconnexion. Restent à vérifier la déconnexion pendant un calcul et le redémarrage du PC. Le cas écran éteint avec PC actif reste non isolé sur ce matériel.
+Agent 0.1.0 construit sur 9d9f25f, même composition Remotion standard de 300 s que pour le verrouillage. Le serveur Compose local et l'agent ont tous deux subi le redémarrage. Le scénario mesure la reprise après réouverture de session avec serveur local. Il ne couvre pas un serveur distant resté en ligne pendant toute la coupure.
+
+| Heure locale | Observation |
+|---|---|
+| 11 h 31 min 41 s | Début de la tentative 76b6f133 du job a9e62711. La recette relève 6 % à 11 h 31 min 56 s |
+| 11 h 33 min 05 s | Fermeture de session (événement 23) pendant la tentative |
+| 11 h 33 min 16 s puis 11 h 40 min 43 s | Arrêt puis démarrage du système (Kernel-General 13 et 12) |
+| 11 h 41 min 06 s | Ouverture de session (événement 21) |
+| 11 h 41 min 59 s | Démarrage automatique de renderhub-agentw, même identifiant d'installation |
+| 11 h 42 min 00 s | Reconnexion et signalement de PROVIDER_CRASH pour la tentative interrompue |
+| 11 h 42 min 39 s | Démarrage automatique de la tentative 49fa3b14 du même job, six entrées reprises du cache. Progression repartie à 0 % |
+| 11 h 54 min 25 s | Envoi du résultat et fin du job après 11 min 46 s de recalcul |
+
+PostgreSQL confirme un seul job, deux tentatives et une seule sortie. La première tentative est en échec sans sortie, la seconde a réussi. Le répertoire de travail est vide après livraison.
+
+Le MP4 téléchargé a la même empreinte SHA-256 que le témoin de cinq minutes. Deux contrôles locaux simultanés du même fichier ont provoqué une lecture partielle. Un téléchargement et une analyse isolés confirment 9 000 images H.264 en 1920×1080, audio AAC, durée 300,01 s et 60 repères audiovisuels avec un écart maximal de 0,2 ms.
+
+Le démarrage automatique de test a été désactivé et contrôlé. L'agent a été arrêté et le projet Compose temporaire supprimé. La reprise conserve le job et ses entrées. Les images déjà calculées ne sont pas reprises dans cet essai.
