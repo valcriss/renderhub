@@ -22,6 +22,8 @@ Logs JSON Pino/tracing proposés, requestId, appId/jobId/attemptId/workerId (san
 ## Sauvegarde externe
 Pas de scheduler/écran intégré. Procédure documentée : drainer admissions et uploads ou utiliser snapshot cohérent DB+objets, dump PostgreSQL, snapshot/miroir S3, sauvegarder .env et clé maître/credentials sous chiffrement externe, versions de déploiement. Documenter exclusion des caches, modèles et runtimes locaux reconstruits. Retenir copies hors site et faire test de restauration.
 
+Les scripts et la procédure sont décrits dans [RH-47](84-rh-47-sauvegarde-restauration.md).
+
 Restauration : environnement isolé, restaurer clé/config, S3 et DB, appliquer migrations compatibles, reconstruire Redis/outbox à partir DB, vérifier checksums et références, invalider anciennes leases, reprendre jobs récupérables, vérifier OAuth/grants/credentials et ré-enregistrer si besoin, valider test job puis rouvrir accès. Pas de garantie de récupération si interruption avant commit asset.
 
 ## OAuth

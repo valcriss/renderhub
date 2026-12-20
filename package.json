@@ -18,6 +18,7 @@
     "lint": "eslint apps/server/src apps/web/src apps/mcp/src packages/contracts/src apps/agent/src/render/runner.mjs tests prototypes/sp-11 scripts",
     "check:agent": "cargo fmt --all --check && cargo clippy --all-targets -- -D warnings && cargo test && cargo clippy --all-targets --features renderhub-agent/mock-provider -- -D warnings && cargo test --features renderhub-agent/mock-provider mock::",
     "test:compose-e2e": "node scripts/test-compose-e2e.mjs",
+    "test:backup-restore": "node scripts/test-backup-restore.mjs",
     "test:agent-e2e": "node scripts/test-agent-e2e.mjs",
     "check": "npm run typecheck && npm run lint && npm run audit:dependencies && npm run build:web && npm test"
   },

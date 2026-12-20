@@ -1,2 +1,4 @@
 # Served as is by GitHub and pinned by hash in a manifest.
 catalog/**/requirements-*.txt text eol=lf
+# Run by a Linux shell: a carriage return would break them.
+*.sh text eol=lf

@@ -32,6 +32,8 @@ jobs:
       - run: npm run test:db
       # Builds the container image, then drives it with a simulated worker.
       - run: npm run test:compose-e2e
+      # Backs the stack up, destroys it and restores it.
+      - run: npm run test:backup-restore
 
   agent:
     name: Windows agent and MSI
