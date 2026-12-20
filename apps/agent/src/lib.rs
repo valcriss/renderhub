@@ -36,6 +36,7 @@ mod speech;
 pub mod store;
 #[cfg(windows)]
 mod system;
+mod transcribe;
 #[cfg(windows)]
 pub mod update;
 #[cfg(windows)]

@@ -10,6 +10,7 @@ use crate::provider::{Execution, Provider, Running};
 use crate::render::Render;
 use crate::speech::Speech;
 use crate::store::Store;
+use crate::transcribe::Transcribe;
 use crate::update;
 use crate::win::StopEvent;
 use crate::{VERSION, log};
@@ -174,6 +175,7 @@ struct Engines {
     speech: Speech,
     render: Render,
     ffmpeg: Ffmpeg,
+    transcribe: Transcribe,
 }
 
 impl Provider for Engines {
@@ -183,6 +185,7 @@ impl Provider for Engines {
         operations.extend(self.speech.operations());
         operations.extend(self.render.operations());
         operations.extend(self.ffmpeg.operations());
+        operations.extend(self.transcribe.operations());
         #[cfg(feature = "mock-provider")]
         operations.extend(crate::mock::Mock.operations());
         operations
@@ -201,6 +204,9 @@ impl Provider for Engines {
         }
         if execution.definition["providerId"] == crate::ffmpeg::PROVIDER {
             return self.ffmpeg.execute(execution);
+        }
+        if execution.definition["providerId"] == crate::transcribe::PROVIDER {
+            return self.transcribe.execute(execution);
         }
         self.comfy.execute(execution)
     }
@@ -243,6 +249,7 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
                 speech: Speech::new(data.clone(), shared.clone()),
                 render: Render::new(data.clone(), shared.clone()),
                 ffmpeg: Ffmpeg::new(data.clone(), shared.clone()),
+                transcribe: Transcribe::new(data.clone(), shared.clone()),
             };
             let operations = || engines.operations();
             runtime.block_on(async {

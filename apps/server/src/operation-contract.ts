@@ -250,6 +250,36 @@ export function checkWorkflow(definition: OperationDefinition): FieldError[] {
   return errors;
 }
 
+/** A provider whose two operations write what was heard in a recording. */
+export const WHISPER_PROVIDER = 'whisper';
+const WHISPER_ACTIONS: Record<string, string> = {
+  transcribe: 'transcript:application/json',
+  'generate-subtitles': 'srt:application/x-subrip,vtt:text/vtt',
+};
+
+export function checkWhisper(definition: OperationDefinition): FieldError[] {
+  if (definition.providerId !== WHISPER_PROVIDER) return [];
+  const action = definition.id.slice(WHISPER_PROVIDER.length + 1);
+  const wanted = Object.hasOwn(WHISPER_ACTIONS, action) ? WHISPER_ACTIONS[action]! : undefined;
+  if (!wanted) return [{ path: '/id', message: `must be one of ${Object.keys(WHISPER_ACTIONS).join(', ')}` }];
+  const errors: FieldError[] = [];
+  const { inputs, outputs, dependencies = [], parameterSchema } = definition;
+  const [audio] = inputs;
+  if (inputs.length !== 1 || audio!.name !== 'audio' || !audio!.required || audio!.multiple
+      || audio!.mimeTypes.some((type) => !AUDIO_TYPES.includes(type))) {
+    errors.push({ path: '/inputs', message: `must be a required single "audio" of type ${AUDIO_TYPES.join(', ')}` });
+  }
+  if (outputs.map((output) => `${output.name}:${output.mimeTypes.join('|')}`).join() !== wanted
+      || outputs.some((output) => !output.required || output.multiple)) {
+    errors.push({ path: '/outputs', message: `must be ${wanted}` });
+  }
+  if (dependencies.length !== 1) errors.push({ path: '/dependencies', message: 'must name the one model to listen with' });
+  if (Object.keys((parameterSchema.properties ?? {}) as object).length > 0) {
+    errors.push({ path: '/parameterSchema', message: 'declares no parameter' });
+  }
+  return errors;
+}
+
 /** A provider that speaks with the voice profile of the application. */
 export const SPEECH_PROVIDER = 'qwen3tts';
 /** The reference recording, added by the server to the inputs of a job: never declared. */
@@ -291,6 +321,7 @@ export function checkDefinition(manifest: unknown): FieldError[] {
   errors.push(...checkWorkflow(definition));
   errors.push(...checkSpeech(definition));
   errors.push(...checkFfmpeg(definition));
+  errors.push(...checkWhisper(definition));
   errors.push(...checkParameterSchema(definition.parameterSchema));
   const properties = definition.parameterSchema.properties;
   const declared = new Set([...Object.keys(isObject(properties) ? properties : {}), ...definition.inputs.map((input) => input.name)]);

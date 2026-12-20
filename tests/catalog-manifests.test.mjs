@@ -106,3 +106,27 @@ test('the FFmpeg manifests are accepted, and nothing outside the closed list is'
     o.parameterSchema.properties.format = { type: 'string', enum: ['mp3'], default: 'mp3' };
   }), []);
 });
+
+test('the Whisper manifests are valid, locked, and keep to the two known operations', () => {
+  const [[, provider]] = folder('../catalog/whisper/providers/');
+  assert.deepEqual(checkManifest('provider', provider), []);
+  const lock = readFileSync(new URL('../catalog/whisper/requirements-4.57.3.txt', import.meta.url));
+  const pinned = provider.files.find((file) => file.relativePath === 'requirements.txt');
+  assert.equal(pinned.sizeBytes, lock.length);
+  assert.equal(pinned.sha256, createHash('sha256').update(lock).digest('hex'));
+  const wheels = provider.files.filter((file) => file.relativePath.startsWith('wheels/'));
+  assert.equal(lock.toString().trim().split('\n').length, wheels.length, 'one wheel for each pinned package');
+  for (const wheel of wheels) assert.ok(lock.toString().includes(wheel.sha256), wheel.relativePath);
+
+  const [[, model]] = folder('../catalog/whisper/models/');
+  assert.deepEqual(checkManifest('model', model), []);
+  const operations = new Map(folder('../catalog/whisper/operations/'));
+  assert.equal(operations.size, 2);
+  for (const [name, operation] of operations) assert.deepEqual(checkDefinition(operation), [], name);
+  const subtitles = operations.get('generate-subtitles.json');
+  const paths = (change) => checkDefinition({ ...subtitles, ...change }).map((error) => error.path);
+  assert.deepEqual(paths({ id: 'whisper.translate' }), ['/id']);
+  assert.deepEqual(paths({ outputs: subtitles.outputs.slice(1) }), ['/outputs']);
+  assert.deepEqual(paths({ inputs: [{ ...subtitles.inputs[0], mimeTypes: ['video/mp4'] }] }), ['/inputs']);
+  assert.deepEqual(paths({ dependencies: [] }), ['/dependencies']);
+});

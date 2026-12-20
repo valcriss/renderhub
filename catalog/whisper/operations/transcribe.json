@@ -1,0 +1,45 @@
+{
+  "id": "whisper.transcribe",
+  "providerId": "whisper",
+  "version": "1.0.0",
+  "displayName": "Transcription",
+  "description": "Parole française vers texte horodaté (phrases et mots).",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "inputs": [
+    {
+      "name": "audio",
+      "mimeTypes": [
+        "audio/wav",
+        "audio/mpeg",
+        "audio/flac",
+        "audio/ogg"
+      ],
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "transcript",
+      "mimeTypes": [
+        "application/json"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [
+    {
+      "modelId": "whisper-large-v3-turbo",
+      "version": "1.0.0"
+    }
+  ],
+  "requirements": {
+    "gpuRequired": true,
+    "vramMiB": 6144
+  },
+  "timeoutSeconds": 1800
+}

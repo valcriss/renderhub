@@ -1,0 +1,52 @@
+{
+  "id": "whisper.generate-subtitles",
+  "providerId": "whisper",
+  "version": "1.0.0",
+  "displayName": "Sous-titres",
+  "description": "Sous-titres SRT et VTT d’un enregistrement en français.",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "inputs": [
+    {
+      "name": "audio",
+      "mimeTypes": [
+        "audio/wav",
+        "audio/mpeg",
+        "audio/flac",
+        "audio/ogg"
+      ],
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "srt",
+      "mimeTypes": [
+        "application/x-subrip"
+      ],
+      "required": true
+    },
+    {
+      "name": "vtt",
+      "mimeTypes": [
+        "text/vtt"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [
+    {
+      "modelId": "whisper-large-v3-turbo",
+      "version": "1.0.0"
+    }
+  ],
+  "requirements": {
+    "gpuRequired": true,
+    "vramMiB": 6144
+  },
+  "timeoutSeconds": 1800
+}

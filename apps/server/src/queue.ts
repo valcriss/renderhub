@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Job, Prisma, PrismaClient } from '@prisma/client';
-import { COMPOSITION_PROVIDER, FFMPEG_PROVIDER, SPEECH_PROVIDER, type JobRequest, type OperationDefinition } from './operation-contract.js';
+import { COMPOSITION_PROVIDER, FFMPEG_PROVIDER, SPEECH_PROVIDER, WHISPER_PROVIDER, type JobRequest, type OperationDefinition } from './operation-contract.js';
 import { OPEN_UPDATES } from './agent-releases.js';
 import { addOutboxEvent } from './outbox.js';
 import { readAvailability, readResources } from './resources.js';
@@ -98,10 +98,10 @@ export async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
 /**
  * What an engine needs from the pinned version: a workflow for those driven by
  * one, nothing but the output for the renderer, whose composition is an input,
- * and for FFmpeg, whose operation id says what to do.
+ * and for FFmpeg and Whisper, whose operation id says what to do.
  */
 function execution({ providerId, workflow, mapping, dependencies, outputs }: OperationDefinition) {
-  if (!workflow && providerId !== COMPOSITION_PROVIDER && providerId !== FFMPEG_PROVIDER) return null;
+  if (!workflow && ![COMPOSITION_PROVIDER, FFMPEG_PROVIDER, WHISPER_PROVIDER].includes(providerId)) return null;
   return {
     providerId, ...(workflow && { workflow, mapping: mapping ?? [] }),
     models: dependencies, output: outputs[0]!.name, contentType: outputs[0]!.mimeTypes[0]!,
