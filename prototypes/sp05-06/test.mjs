@@ -9,21 +9,30 @@ import { prototype, callbacks } from "./server.mjs";
 const random = () => randomBytes(32).toString("base64url");
 test("DCR, PKCE, consent, MCP ownership, expiry, rotation and revocation", async (t) => {
   let time = Date.now();
-  const password = random();
-  const server = (await import("node:http"))
-    .createServer()
-    .listen(0, "127.0.0.1");
-  t.after(() => server.close());
-  await once(server, "listening");
-  const origin = "http://127.0.0.1:" + server.address().port;
-  server.on(
-    "request",
-    prototype(
-      origin,
-      createHash("sha256").update(password).digest(),
-      () => time,
-    ),
-  );
+  const remote = process.env.RENDERHUB_SPIKE_LIVE === "1";
+  let origin, password;
+  if (remote) {
+    origin = "https://renderhub.asterie.eu";
+    password = (await import("node:fs")).readFileSync(0, "utf8").trim();
+    if (!/^[0-9A-F]{64}$/.test(password))
+      throw Error("Missing test password on stdin");
+  } else {
+    password = random();
+    const server = (await import("node:http"))
+      .createServer()
+      .listen(0, "127.0.0.1");
+    t.after(() => server.close());
+    await once(server, "listening");
+    origin = "http://127.0.0.1:" + server.address().port;
+    server.on(
+      "request",
+      prototype(
+        origin,
+        createHash("sha256").update(password).digest(),
+        () => time,
+      ),
+    );
+  }
   const resource = origin + "/mcp";
   const form = (url, body) =>
     fetch(url, {
@@ -50,6 +59,13 @@ test("DCR, PKCE, consent, MCP ownership, expiry, rotation and revocation", async
   const as = await (
     await fetch(origin + "/.well-known/oauth-authorization-server")
   ).json();
+  for (const [field, path] of Object.entries({
+    registration_endpoint: "/register",
+    authorization_endpoint: "/authorize",
+    token_endpoint: "/token",
+    revocation_endpoint: "/revoke",
+  }))
+    assert.equal(as[field], origin + path);
   assert.deepEqual(as.code_challenge_methods_supported, ["S256"]);
   const register = (uri) =>
     fetch(as.registration_endpoint, {
@@ -167,8 +183,18 @@ test("DCR, PKCE, consent, MCP ownership, expiry, rotation and revocation", async
     client.callTool({ name: "get_job", arguments: { jobId: job.jobId } });
   assert.deepEqual(JSON.parse((await get(a.client)).content[0].text), job);
   assert.equal((await get(b.client)).isError, true);
+  if (remote) {
+    console.log(
+      "MCP ownership verified. Waiting for the real access token expiry.",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 121000));
+  }
   time += 121000;
   assert.equal((await probe(a.access_token)).status, 401);
+  await form(as.revocation_endpoint, {
+    client_id: b.client_id,
+    token: b.refresh_token,
+  });
   const refresh = (changes) =>
     form(as.token_endpoint, {
       client_id: a.client_id,

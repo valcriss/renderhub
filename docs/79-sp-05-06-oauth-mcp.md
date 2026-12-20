@@ -1,6 +1,6 @@
 # SP-05 et SP-06 — OAuth MCP
 
-Essais du 20 décembre 2026. **Validation locale réussie, connecteurs ChatGPT et Claude à exécuter.** Les deux tickets restent ouverts. Le [prototype](../prototypes/sp05-06/) est indépendant des services RenderHub. Il ne valide ni le compte des utilisateurs ni AC-16.
+Essais du 20 décembre 2026. **Validations locale et HTTPS par SDK réussies, connecteurs ChatGPT et Claude à exécuter.** Les deux tickets restent ouverts. Le [prototype](../prototypes/sp05-06/) est indépendant des services RenderHub. Il ne valide ni le compte des utilisateurs ni AC-16.
 
 ## Résultats
 
@@ -29,11 +29,20 @@ node prototypes/sp05-06/cli.mjs --codex
 
 Dépendances npm et intégrité dans le verrou dédié. SDK, Express 5.3.0, Zod 4.6.7 et node-pty 1.1.0 sous MIT. Licences déclarées des dépendances transitives MIT, ISC, BSD-2-Clause et BSD-3-Clause. Aucun avis npm audit lors de l'essai. node-pty sert uniquement aux CLI sur Windows. Image de base Node épinglée sur la même empreinte que le serveur.
 
-## Recette distante à exécuter
+## Déploiement d'essai du 20 décembre 2026
 
-Créer une stack temporaire dans Infrastructure avec [le modèle Compose](../prototypes/sp05-06/infrastructure.yaml), l'image locale et une empreinte SHA-256 sensible d'un secret aléatoire de 32 octets réservé à l'essai. Traefik doit joindre le réseau externe renderhub_edge. Autoriser uniquement /mcp, /.well-known/oauth-protected-resource/mcp, /.well-known/oauth-authorization-server, /register, /authorize, /consent, /token et /revoke sur le domaine dédié. Ne pas journaliser les paramètres, corps ou jetons.
+Révision 1 de la stack temporaire renderhub-oauth créée et déployée dans Infrastructure avec [le modèle Compose](../prototypes/sp05-06/infrastructure.yaml), l'image locale et une empreinte SHA-256 sensible d'un secret aléatoire de 32 octets réservé à l'essai. Traefik a été raccordé à chaud au réseau Docker interne renderhub_edge, externe à Compose. Si Traefik est recréé, vérifier ce raccordement. La configuration dynamique autorise uniquement /mcp, /.well-known/oauth-protected-resource/mcp, /.well-known/oauth-authorization-server, /register, /authorize, /consent, /token et /revoke sur le domaine dédié. Ne pas journaliser les paramètres, corps ou jetons.
 
-1. Vérifier la découverte et les URL HTTPS annoncées. Contrôler dans chaque compte la disponibilité des connecteurs et l'URL de retour exacte avant de consentir.
+Le SDK a réussi la recette distante en 126 s sur https://renderhub.asterie.eu/mcp avec deux clients simulés. Création et lecture du job, isolation entre A et B, expiration réelle, renouvellement, rejet de la réutilisation et révocation ont été contrôlés. La découverte HTTPS fonctionne et /mcp répond 401 avec le challenge attendu. /admin donne 404. Pour rejouer la recette depuis le compte Windows ayant créé le secret, exécuter dans un processus PowerShell dédié. Le test lit le mot de passe déchiffré sur son entrée standard et attend 121 s pour mesurer l'expiration.
+
+```powershell
+$env:RENDERHUB_SPIKE_LIVE='1'
+Get-Content "$env:LOCALAPPDATA/RenderHub/sp05/consent.dpapi" | ConvertTo-SecureString | ConvertFrom-SecureString -AsPlainText | node prototypes/sp05-06/test.mjs
+```
+
+## Essais à exécuter dans les comptes web
+
+1. Contrôler dans chaque compte la disponibilité des connecteurs et l'URL de retour exacte avant de consentir.
 2. Connecter ChatGPT à l'application fictive A, Claude à B. Refuser puis accepter. Vérifier la liste des outils et appeler submit_job avec operation mock et une clé unique, puis get_job avec le jobId reçu. Essayer de lire le même identifiant dans l'autre application.
 3. Après 120 secondes, rappeler get_job et vérifier le renouvellement dans les traces. Déconnecter chaque client et vérifier les appels de révocation. Consigner les résultats par compte sans secret. Retirer la route et arrêter la stack après recette.
 
