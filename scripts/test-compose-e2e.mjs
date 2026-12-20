@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { verifyWebhook } from '../examples/verify-webhook.mjs';
+import { consoleScenario } from './e2e-console.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -15,6 +16,8 @@ const secret = () => randomBytes(24).toString('hex');
 const env = {
   ...process.env, POSTGRES_PASSWORD: secret(), S3_ACCESS_KEY: randomBytes(12).toString('hex'), S3_SECRET_KEY: secret(),
   ALLOW_TEST_PROVIDER: 'true',
+  // OAuth on the loopback interface, so that an assistant can be connected.
+  PUBLIC_BASE_URL: 'http://127.0.0.1:13000',
   SECRETS_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
   // The receiver of this test is a container of the same network, on a private address.
   WEBHOOK_ALLOWED_PRIVATE_HOSTS: 'renderhub-compose-e2e-sink',
@@ -122,6 +125,12 @@ async function scenario() {
   assert.deepEqual([event.type, event.jobId, event.status], ['job.completed', job.id, 'completed']);
   const [delivery] = await asAdmin('GET', `/applications/${application.id}/webhook/deliveries`).then((found) => found.items);
   assert.equal(delivery.status, 'delivered');
+
+  await consoleScenario({
+    base, password, asAdmin, client, send, asWorker,
+    sync: (operations = ['mock.render@1.0.0', 'mock.echo@1.0.0']) =>
+      asWorker('/sync', { version, appliedRevision: 0, inventory: { ready: true, operations } }),
+  });
 
   assert.doesNotMatch(compose(['logs', 'server']), /rh[weak]_[A-Za-z0-9]|whsec_/);
 }

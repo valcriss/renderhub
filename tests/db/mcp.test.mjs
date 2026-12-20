@@ -135,6 +135,26 @@ test('offers the tools of production, and no administration', async () => {
   assert.equal((await call('get_operation', { operationId: 'none' })).failed, true);
 });
 
+test('a revoked key, a workflow of a client and a path as a name give nothing', async () => {
+  const revoked = await application();
+  const { call } = await connect(revoked.key);
+  const workflow = { 1: { class_type: 'Fictional', inputs: {} } };
+  const request = { operationId, parameters: {}, idempotencyKey: randomUUID(), workflow };
+  assert.equal((await call('submit_job', request)).failed, false, 'an unknown argument is dropped');
+  assert.equal((await prisma.job.findFirst({ where: { applicationId: revoked.id } })).parameters.workflow, undefined);
+  assert.equal((await call('submit_job', { ...request, parameters: { workflow }, idempotencyKey: randomUUID() })).body.code, 'invalid_job');
+
+  const name = '../../etc/<script>.png';
+  const upload = (await call('import_asset', {
+    name, contentType: 'image/png', sizeBytes: png.length, sha256: createHash('sha256').update(png).digest('hex'),
+  })).body;
+  // The name is only a label: the object is kept under identifiers.
+  if (upload.uploadUrl) assert.ok(!decodeURIComponent(new URL(upload.uploadUrl).pathname).includes('..'));
+
+  await prisma.apiKey.updateMany({ where: { applicationId: revoked.id }, data: { revokedAt: new Date() } });
+  assert.equal((await post({ authorization: `Bearer ${revoked.key}` })).status, 401);
+});
+
 test('says whether a computer can work, without naming it', async () => {
   const { call } = await connect(first.key);
   const worker = await prisma.worker.create({

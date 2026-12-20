@@ -7,7 +7,7 @@ import { AttemptRejected, expireLeases, failAttempt } from '../../apps/server/sr
 import { clientApi } from '../../apps/server/src/client-api.ts';
 import { clientAssets } from '../../apps/server/src/client-assets.ts';
 import { clientJobs } from '../../apps/server/src/client-jobs.ts';
-import { cancelJob, submitJob } from '../../apps/server/src/jobs.ts';
+import { cancelJob, submitJob, WrongJobState } from '../../apps/server/src/jobs.ts';
 import { cleanOutputs, completeAttempt, OutputRejected, prepareOutput, verifyOutput } from '../../apps/server/src/outputs.ts';
 import { claimJob, GRACE_MS } from '../../apps/server/src/queue.ts';
 import { ensureBucket } from '../../apps/server/src/storage.ts';
@@ -195,6 +195,26 @@ test('a requested cancellation refuses the result', async () => {
   await cleanOutputs(prisma, storage);
   assert.equal((await job(jobId)).status, 'cancelled');
   assert.equal(await objects(`assets/${id}`), 0);
+});
+
+test('a cancellation and a completion at the same instant leave one outcome', async () => {
+  for (let round = 0; round < 6; round += 1) {
+    const { jobId, proof } = await hold();
+    await upload(proof, png());
+    const [cancel, commit] = await Promise.allSettled([cancelJob(prisma, applicationId, jobId), completeAttempt(prisma, proof)]);
+    assert.equal(commit.status, 'fulfilled', String(commit.reason));
+    if (commit.value.completed) {
+      // The result won: the job is over and the cancellation came too late, or had not yet been asked for.
+      assert.equal((await job(jobId)).status, 'completed');
+      assert.equal((await job(jobId)).outputs.length, 1);
+      assert.equal(cancel.status, 'rejected');
+      assert.ok(cancel.reason instanceof WrongJobState, String(cancel.reason));
+    } else {
+      assert.equal(cancel.status, 'fulfilled', String(cancel.reason));
+      await failAttempt(prisma, proof.workerId, proof.attemptId, proof.leaseToken, { code: 'CANCELLED', retryable: false });
+      assert.deepEqual([(await job(jobId)).status, (await job(jobId)).outputs], ['cancelled', []]);
+    }
+  }
 });
 
 test('a replaced single output keeps only the last file', async () => {
