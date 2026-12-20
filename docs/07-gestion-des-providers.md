@@ -20,7 +20,7 @@ Administrateur peut étendre le catalogue via manifestes déclaratifs et sources
 | Whisper | Local | transcribe, generate-subtitles |
 | FFmpeg | Local | video-convert, audio-convert, extract-audio, extract-frames, video-concat, video-resize |
 | Remotion | Local | video-render |
-| ElevenLabs | Serveur facultatif | text-to-speech |
+| [ElevenLabs](86-rh-30-validation.md) | Serveur facultatif, désactivé par défaut | text-to-speech avec accord de facturation par job |
 
 20 opérations candidates, 7 providers dont 1 externe. Les opérations prêtes nécessitent installation et tests effectifs. Les workflows exacts, modèles et licences restent à figer. Le provider mock est uniquement test.
 

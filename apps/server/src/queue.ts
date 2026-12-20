@@ -6,6 +6,7 @@ import { addOutboxEvent } from './outbox.js';
 import { readAvailability, readResources } from './resources.js';
 import { normalizeFrench, segment } from './speech-text.js';
 import { PRODUCT_VERSION } from './version.js';
+import { CLOUD_SPEECH, CLOUD_WORKER } from './elevenlabs-operation.js';
 
 export const OFFLINE_AFTER_MS = 60_000;
 export const LEASE_MS = 60_000;
@@ -48,7 +49,8 @@ export function blockReason(job: Pick<Job, 'operationId' | 'operationVersion'>, 
     ['operation_not_supported', (worker) => worker.readyOperations.includes(operation)],
     ['workers_busy', (worker) => worker.attempts.length === 0],
   ];
-  let candidates = workers;
+  let candidates = workers.filter((worker) => job.operationId === CLOUD_SPEECH
+    ? worker.id === CLOUD_WORKER && worker.kind === 'server' : worker.id !== CLOUD_WORKER);
   for (const [reason, eligible] of steps) {
     candidates = candidates.filter(eligible);
     if (candidates.length === 0) return reason;

@@ -5,6 +5,7 @@ import { JOB_ERRORS, type JobErrorCode } from './job-errors.js';
 import { addOutboxEvent } from './outbox.js';
 import { findOwnedJob } from './ownership.js';
 import { jobRequest, queueState } from './queue.js';
+import { CLOUD_SPEECH } from './elevenlabs-operation.js';
 
 const MAX_DEPTH = 32;
 
@@ -96,6 +97,7 @@ export async function retryJob(
 ) {
   const source = await findOwnedJob(prisma, applicationId, id);
   if (!source) return null;
+  if (source.operationId === CLOUD_SPEECH) throw new RequestRejected('invalid_job', 'Submit a new request to confirm charges again');
   return once(prisma, applicationId, { retryOf: source.id }, idempotencyKey, async (tx, idempotency) => {
     const current = await tx.job.findUniqueOrThrow({ where: { id: source.id } });
     if (!TERMINAL.includes(current.state)) throw new WrongJobState();
@@ -178,7 +180,7 @@ export async function describeJobs(prisma: PrismaClient, jobs: Job[]) {
       retryOf: job.retryOfJobId,
       error: job.errorCode ? {
         code: job.errorCode, message: job.errorMessage ?? '',
-        retryable: JOB_ERRORS[job.errorCode as JobErrorCode]?.retryable ?? false,
+        retryable: job.operationId !== CLOUD_SPEECH && (JOB_ERRORS[job.errorCode as JobErrorCode]?.retryable ?? false),
       } : null,
       outputs: outputs.filter((output) => output.jobId === job.id).map((output) => ({
         name: output.name, assetId: output.assetId,

@@ -7,7 +7,11 @@ import { AttemptRejected, expireLeases, failAttempt } from '../../apps/server/sr
 import { clientApi } from '../../apps/server/src/client-api.ts';
 import { clientAssets } from '../../apps/server/src/client-assets.ts';
 import { clientJobs } from '../../apps/server/src/client-jobs.ts';
-import { cancelJob, submitJob, WrongJobState } from '../../apps/server/src/jobs.ts';
+import { cancelJob, retryJob, submitJob, WrongJobState } from '../../apps/server/src/jobs.ts';
+import { configureCloud, runCloud } from '../../apps/server/src/elevenlabs.ts';
+import { CLOUD_WORKER, CLOUD_SPEECH, cloudDefinition } from '../../apps/server/src/elevenlabs-operation.ts';
+import { checkDefinition } from '../../apps/server/src/operation-contract.ts';
+import { encryptSecret } from '../../apps/server/src/secrets.ts';
 import { cleanOutputs, completeAttempt, OutputRejected, prepareOutput, verifyOutput } from '../../apps/server/src/outputs.ts';
 import { claimJob, GRACE_MS } from '../../apps/server/src/queue.ts';
 import { ensureBucket } from '../../apps/server/src/storage.ts';
@@ -69,6 +73,76 @@ after(async () => {
   await app.close();
   s3.destroy();
   await prisma.$disconnect();
+});
+
+test('paid speech needs consent, respects FIFO and never repeats a charge', async (t) => {
+  const key = randomBytes(32);
+  const secret = randomBytes(32).toString('hex');
+  const voice = randomUUID();
+  const env = {
+    ELEVENLABS_ENABLED: 'false', SECRETS_ENCRYPTION_KEY: key.toString('base64'),
+    ELEVENLABS_APPLICATION_ID: applicationId, ELEVENLABS_VOICE_ID: voice,
+    ELEVENLABS_ENCRYPTED_KEY: encryptSecret(key, secret, `elevenlabs:${applicationId}:${voice}`),
+  };
+  const previous = { ...process.env };
+  t.after(async () => {
+    process.env.ELEVENLABS_ENABLED = 'false';
+    await configureCloud(prisma);
+    for (const name of Object.keys(env)) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
+  });
+  Object.assign(process.env, env);
+  const text = 'Vous économisez 75 euros.';
+  const request = { operationId: CLOUD_SPEECH, parameters: { text, acceptCost: true } };
+  const submit = () => submitJob(prisma, applicationId, request);
+  assert.deepEqual(checkDefinition(cloudDefinition), []);
+  assert.equal(await configureCloud(prisma), false);
+  await assert.rejects(submit, { code: 'operation_unavailable' });
+  process.env.ELEVENLABS_ENABLED = 'true';
+  process.env.ELEVENLABS_VOICE_ID = randomUUID();
+  assert.equal(await configureCloud(prisma), false);
+  process.env.ELEVENLABS_VOICE_ID = voice;
+  assert.equal(await configureCloud(prisma), true);
+  await assert.rejects(submitJob(prisma, randomUUID(), request), { code: 'operation_unavailable' });
+  for (const parameters of [{ text }, { text, acceptCost: false }, { text: 'a'.repeat(2001), acceptCost: true }]) {
+    await assert.rejects(submitJob(prisma, applicationId, { ...request, parameters }), { code: 'invalid_job' });
+  }
+  const local = await submitJob(prisma, applicationId, { operationId, version: '1.0.0', parameters: {} });
+  const first = await submit();
+  const second = await submit();
+  assert.equal(await claimJob(prisma, CLOUD_WORKER), null);
+  await cancelJob(prisma, applicationId, local.id);
+  assert.equal(await claimJob(prisma, workerA), null);
+  let calls = 0;
+  const send = async (url, options) => {
+    calls++;
+    assert.equal(url, `https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_128`);
+    assert.equal(options.headers['xi-api-key'], secret);
+    assert.equal(options.redirect, 'error');
+    assert.deepEqual(JSON.parse(options.body), { text, model_id: 'eleven_multilingual_v2' });
+    assert.equal(await claimJob(prisma, CLOUD_WORKER), null);
+    return new globalThis.Response('ID3' + 'x'.repeat(512), { headers: { 'content-type': 'audio/mpeg' } });
+  };
+  const job = (id) => prisma.job.findUniqueOrThrow({ where: { id }, include: { outputs: { include: { asset: true } } } });
+  await runCloud(prisma, storage, send);
+  const done = await job(first.id);
+  assert.equal(done.state, 'completed', done.errorCode);
+  assert.equal(done.outputs[0].asset.applicationId, applicationId);
+  assert.equal(done.outputs[0].asset.contentType, 'audio/mpeg');
+  assert.equal(calls, 1);
+  await runCloud(prisma, storage, async () => new globalThis.Response(secret, { status: 429 }));
+  const failed = await job(second.id);
+  assert.equal(failed.state, 'failed');
+  assert.equal(failed.errorCode, 'EXTERNAL_RATE_LIMIT');
+  assert.ok(!failed.errorMessage.includes(secret));
+  await assert.rejects(retryJob(prisma, applicationId, second.id), { code: 'invalid_job' });
+  const lost = await submit();
+  const attempt = await claimJob(prisma, CLOUD_WORKER);
+  await prisma.attempt.update({ where: { id: attempt.attemptId }, data: { leaseUntil: new Date(Date.now() - GRACE_MS - 1000) } });
+  await expireLeases(prisma);
+  assert.equal((await job(lost.id)).state, 'failed');
 });
 
 async function hold(workerId = workerA) {

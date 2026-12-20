@@ -159,6 +159,7 @@ function Run({ operationId, version, assets, csrf, added, submitted }: {
     };
     try {
       const job = await api<{ id: string }>('POST', '/playground/jobs', { csrf, body, idempotencyKey: key });
+      if (operationId === 'elevenlabs.text-to-speech') setValues((previous) => ({ ...previous, acceptCost: '' }));
       changed();
       submitted(job.id);
     } catch (failed) {

@@ -5,6 +5,7 @@ import { Redis } from 'ioredis';
 import { S3Client } from '@aws-sdk/client-s3';
 import { adminAuth } from './admin-auth.js';
 import { createApp } from './app.js';
+import { startCloud } from './elevenlabs.js';
 import { cleanOutputs } from './outputs.js';
 import { cleanStaging, DEFAULT_MAX_ASSET_BYTES, purgeDeleted } from './assets.js';
 import { clientApi } from './client-api.js';
@@ -137,7 +138,11 @@ const stopWebhooks = webhooks.key ? startWebhooks({
   onError: (error) => recordFailure(prisma, app.log, 'webhook.failed', error),
 }) : null;
 
+await ensureBucket(s3, bucket);
+const stopCloud = await startCloud(prisma, { ...storage, maxBytes }, () => app.log.error('elevenlabs.executor.failed'));
+
 async function shutdown() {
+  await stopCloud();
   await stopSweeper();
   await stopWebhooks?.();
   await stopNotifications();
@@ -148,5 +153,4 @@ async function shutdown() {
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);
 
-await ensureBucket(s3, bucket);
 await app.listen({ host: '0.0.0.0', port: Number(process.env.PORT ?? '3000') });

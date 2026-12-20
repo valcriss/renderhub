@@ -77,6 +77,16 @@ function register(prisma: PrismaClient, proof: Proof, file: OutputFile, maxBytes
   });
 }
 
+/** A server executor writes directly to staging. Verification and publication are shared with agents. */
+export async function serverOutput(prisma: PrismaClient, storage: OutputStorage, proof: Proof, file: OutputFile, body: Buffer) {
+  const upload = await register(prisma, proof, file, storage.maxBytes ?? DEFAULT_MAX_ASSET_BYTES);
+  await storage.s3.send(new PutObjectCommand({
+    Bucket: storage.bucket, Key: stagingKey(upload.assetId), ContentType: file.contentType, Body: body,
+  }));
+  await verifyOutput(prisma, storage, proof, upload.assetId);
+  return completeAttempt(prisma, proof);
+}
+
 async function uploadedParts(storage: AssetStorage, key: string, uploadId: string) {
   const parts: { PartNumber: number; ETag: string; Size: number }[] = [];
   let marker: string | undefined;

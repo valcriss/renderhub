@@ -28,12 +28,16 @@ services:
       CATALOG_SOURCE_HOSTS: ${CATALOG_SOURCE_HOSTS:-}
       ALLOW_TEST_PROVIDER: ${ALLOW_TEST_PROVIDER:-}
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
+      ELEVENLABS_ENABLED: ${ELEVENLABS_ENABLED:-false}
+      ELEVENLABS_APPLICATION_ID: ${ELEVENLABS_APPLICATION_ID:-}
+      ELEVENLABS_VOICE_ID: ${ELEVENLABS_VOICE_ID:-}
+      ELEVENLABS_ENCRYPTED_KEY: ${ELEVENLABS_ENCRYPTED_KEY:-}
       WEBHOOK_ALLOWED_PRIVATE_HOSTS: ${WEBHOOK_ALLOWED_PRIVATE_HOSTS:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-30}
     networks:
       - backend
-      # Outbound only, for webhooks. The data services stay on the internal network.
+      # Outbound only, for webhooks and optional ElevenLabs requests.
       - egress
     depends_on:
       postgres:

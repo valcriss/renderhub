@@ -100,7 +100,9 @@ export function JobScreen({ jobId, csrf, onExpired }: { jobId: string; csrf: str
             </dl>
             <div className="mt-3 flex flex-wrap gap-3">
               {canCancel(job) && <ConfirmButton label="Annuler le job" question="Annuler ce job ?" act={cancel} />}
-              {canRetry(job) && <ConfirmButton label="Relancer" question="Créer un nouveau job avec la même demande ?" act={retry} />}
+              {canRetry(job) && (job.operationId === 'elevenlabs.text-to-speech'
+                ? <p>Pour relancer cette synthèse payante, soumettez une nouvelle demande et confirmez son coût.</p>
+                : <ConfirmButton label="Relancer" question="Créer un nouveau job avec la même demande ?" act={retry} />)}
             </div>
           </section>
           <section className="rounded border border-slate-200 bg-white p-4">

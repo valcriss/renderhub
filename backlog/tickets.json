@@ -643,7 +643,7 @@
       "AC-18"
     ],
     "acceptance": "Désactivé défaut, clé protégée, exécuteur logique un job, coût opt-in, pas de cloud auto.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-31",

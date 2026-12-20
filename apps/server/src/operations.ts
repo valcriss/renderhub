@@ -1,3 +1,4 @@
+import { cloudConfig } from './elevenlabs-config.js';
 import type { Prisma } from '@prisma/client';
 import {
   checkJobRequest, resolveInputs, resolveParameters, COMPOSITION_INPUT, COMPOSITION_PROVIDER,
@@ -6,6 +7,7 @@ import {
 } from './operation-contract.js';
 import { MAX_COMPOSITION_BYTES, readComposition, STANDARD_SIDE } from './composition.js';
 import { findOwnedAsset } from './ownership.js';
+import { CLOUD_SPEECH, CLOUD_VERSION } from './elevenlabs-operation.js';
 
 export class RequestRejected extends Error {
   constructor(readonly code: string, title: string, readonly fieldErrors: FieldError[] = []) {
@@ -68,6 +70,9 @@ export async function resolveJobRequest(
   const shape = checkJobRequest(body);
   if (shape.length > 0) throw invalid(shape);
   const request = body as JobRequest;
+  if (request.operationId === CLOUD_SPEECH && cloudConfig()?.applicationId !== applicationId) {
+    throw new RequestRejected('operation_unavailable', 'No such published operation');
+  }
 
   await tx.$queryRaw`SELECT 1 FROM "operations" WHERE "id" = ${request.operationId} FOR SHARE`;
   const operation = await tx.operation.findUnique({ where: { id: request.operationId } });
@@ -78,6 +83,9 @@ export async function resolveJobRequest(
   }) : null;
   // One answer for unknown, draft and disabled.
   if (!published) throw new RequestRejected('operation_unavailable', 'No such published operation');
+  if (request.operationId === CLOUD_SPEECH && (published.version !== CLOUD_VERSION || request.parameters.acceptCost !== true)) {
+    throw new RequestRejected('invalid_job', 'Explicit acceptance of ElevenLabs charges is required');
+  }
   const definition = published.definition as unknown as OperationDefinition;
 
   const parameters = resolveParameters(definition.parameterSchema, request.parameters);

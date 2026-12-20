@@ -4,6 +4,7 @@ import type { AttemptStatus, Job, Prisma, PrismaClient } from '@prisma/client';
 import { JOB_ERRORS, MAX_ATTEMPTS, retryDelayMs, type JobErrorCode } from './job-errors.js';
 import { addOutboxEvent, type NewOutboxEvent } from './outbox.js';
 import { GRACE_MS, LEASE_MS } from './queue.js';
+import { CLOUD_SPEECH } from './elevenlabs-operation.js';
 
 /** Unknown, foreign, ended, expired or badly proven attempt: the worker must drop it. */
 export class AttemptRejected extends Error {}
@@ -79,7 +80,7 @@ async function endAttempt(
   }
   const attempts = await tx.attempt.count({ where: { jobId: job.id } });
   const error = { errorCode: code, errorMessage: JOB_ERRORS[code].message, progress: null };
-  if (JOB_ERRORS[code].retryable && failure.retryable && attempts < MAX_ATTEMPTS) {
+  if (job.operationId !== CLOUD_SPEECH && JOB_ERRORS[code].retryable && failure.retryable && attempts < MAX_ATTEMPTS) {
     const retryAt = new Date(now.getTime() + retryDelayMs(attempts));
     await tx.job.update({ where: { id: job.id }, data: { ...error, state: 'retrying', retryAt } });
     await event(tx, job, 'job.status_changed', { status: 'retrying', attempt: attempts });

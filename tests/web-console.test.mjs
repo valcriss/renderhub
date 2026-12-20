@@ -10,6 +10,14 @@ import { canCancel, canRetry, historyPath, matching } from '../apps/web/src/job-
 import { choices, toConfig, toForm, toResources } from '../apps/web/src/worker-data.ts';
 import { checkResources, resourcesSchema } from '../apps/server/src/resources.ts';
 import { buildParameters, fieldsOf, initialValues } from '../apps/web/src/form-schema.ts';
+import { cloudDefinition } from '../apps/server/src/elevenlabs-operation.ts';
+
+test('the playground never preselects acceptance of ElevenLabs charges', () => {
+  const fields = fieldsOf(cloudDefinition.parameterSchema);
+  const values = { ...initialValues(fields), text: 'Un exemple.' };
+  assert.equal(buildParameters(fields, values).parameters.acceptCost, undefined);
+  assert.equal(buildParameters(fields, { ...values, acceptCost: 'true' }).parameters.acceptCost, true);
+});
 import { assetsPath, mediaOf, NO_FILTER } from '../apps/web/src/asset-data.ts';
 import { screenOf, targetOf } from '../apps/web/src/screens.ts';
 
