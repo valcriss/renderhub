@@ -116,9 +116,21 @@ test("DCR, PKCE, consent, MCP ownership, expiry, rotation and revocation", async
     const consent = async (choice) => {
       const page = await authorize({});
       assert.equal(page.status, 200);
+      assert.equal(page.headers.get("referrer-policy"), "strict-origin");
       const nonce = (await page.text()).match(
         /name="nonce" value="([^"]+)"/,
       )[1];
+      if (choice === "deny") {
+        for (const foreign of ["null", "https://other.invalid"]) {
+          const denied = await fetch(origin + "/consent", {
+            method: "POST",
+            headers: { origin: foreign },
+            body: new URLSearchParams({ nonce, choice, app }),
+            redirect: "manual",
+          });
+          assert.equal(denied.status, 403);
+        }
+      }
       const response = await form(origin + "/consent", {
         nonce,
         password,

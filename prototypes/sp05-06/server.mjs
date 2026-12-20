@@ -176,7 +176,8 @@ export function prototype(
       return res.sendStatus(403);
     res.set({
       "Cache-Control": "no-store",
-      "Referrer-Policy": "no-referrer",
+      // no-referrer also turns Origin into "null" on browser form POSTs.
+      "Referrer-Policy": req.path === "/authorize" ? "strict-origin" : "no-referrer",
       "Content-Security-Policy":
         "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
     });

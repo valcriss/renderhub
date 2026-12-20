@@ -49,3 +49,9 @@ Get-Content "$env:LOCALAPPDATA/RenderHub/sp05/consent.dpapi" | ConvertTo-SecureS
 Les jobs, autorisations et jetons sont éphémères. Le prototype accepte uniquement la portée renderhub.production et une audience MCP unique. Il utilise un mot de passe de test et le routeur OAuth du SDK. La bibliothèque définitive pour RH-06 reste à choisir. CIMD, clés API, session administrateur réelle et persistance PostgreSQL ne sont pas évalués ici.
 
 Références consultées le 20 décembre 2026 — [MCP Authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization), [OpenAI Authentication](https://developers.openai.com/apps-sdk/build/auth/), [Claude Custom Connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+
+## Incident de consentement dans le navigateur
+
+Le 20 décembre, le connecteur a atteint /register (201) et /authorize (200), puis l'utilisateur a signalé Forbidden. Le rejet avant journalisation de /consent est compatible avec le contrôle Origin. Reproduction locale dans Chromium 158 avec un formulaire POST de même origine. La politique no-referrer produit Origin null, strict-origin transmet l'origine attendue sans chemin ni paramètres. Le SDK fournissait explicitement Origin et ne reproduisait donc pas le problème.
+
+La correction limite strict-origin à /authorize et conserve le rejet des origines nulles ou étrangères. Tests réussis sous Windows et à la construction Linux de renderhub-oauth:f7b4b6f569e4befc. Une nouvelle inscription du client est nécessaire après remplacement du conteneur car le prototype garde ses clients en mémoire.
