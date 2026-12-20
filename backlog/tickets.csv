@@ -8,7 +8,7 @@ SP-06,E00 Phase 0,Prototype OAuth MCP Claude,P0,,AC-16,"Même validation réelle
 SP-07,E00 Phase 0,Évaluer Kokoro en français,P1,,AC-18,"Générer le texte commun, écouter plusieurs voix, mesurer débit et droits.",done
 SP-08,E00 Phase 0,Évaluer Chatterbox / ElevenLabs,P1,,AC-18,Tester narration et voix de référence autorisée ; noter coûts/contraintes de cloud éventuel.,done
 SP-09,E00 Phase 0,Benchmark Remotion 5 minutes,P1,,AC-20,"Mesurer 30 s puis 5 min 1080p30, preview, synchro, pics ressources, cache.",done
-SP-10,E00 Phase 0,Tester NVENC / fallback CPU,P1,,AC-19;AC-20,"Encoder réellement, vérifier ffprobe et comparer CPU/GPU avec pipeline Remotion.",todo
+SP-10,E00 Phase 0,Tester NVENC / fallback CPU,P1,,AC-19;AC-20,"Encoder réellement, vérifier ffprobe et comparer CPU/GPU avec pipeline Remotion.",done
 SP-11,E00 Phase 0,Choisir et valider S3 embarqué,P0,,AC-01;AC-10;AC-12;AC-25,"Comparer licence, URLs signées, multipart, checksum et backup/restore ; décision tracée.",done
 SP-12,E00 Phase 0,Revue des licences et provenance tierces,P0,,AC-05;AC-17;AC-18;AC-20;AC-26,Produire fichier inventaire exact versions/poids/voix/code et décisions usage/redistribution.,done
 SP-13,E00 Phase 0,Prototype MSI et updater en session,P1,,AC-02;AC-22,"Installer, démarrer à l'ouverture, signer/vérifier, simuler échec d'update et restaurer.",todo

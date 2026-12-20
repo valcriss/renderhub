@@ -31,7 +31,7 @@ Valeurs proposées. Carré via profil/config personnalisable. Le profil de rendu
 Worker télécharge tous les assets, vérifie digest, met en cache, démarre renderer Chromium contrôlé, remonte progression de frames, encode FFmpeg via chemin testé, vérifie avec ffprobe (résolution, FPS, durée, audio). L'accélération dépend de Remotion/configuration ; vérifier la chaîne de bout en bout, possibilité d'encoder après rendu. Une seule tâche worker, mais concurrence interne Chromium configurable, pas d'auto-tuning au MVP. Cache local borné, nettoyage temporaires après commit.
 
 ## Benchmark
-Composition de 5 min 1080p30 = 9 000 frames ; mesurer FPS effectif, temps rendu/encodage, peak RAM/VRAM, température, poids, exactitude A/V. Tester 30 s puis 5 min, preview et standard, puis HQ si ressources valides. Évaluer différence CPU/NVENC. Pas de SLA temporel non mesuré. Premières mesures : [SP-09](72-sp-09-remotion.md).
+Composition de 5 min 1080p30 = 9 000 frames ; mesurer FPS effectif, temps rendu/encodage, peak RAM/VRAM, température, poids, exactitude A/V. Tester 30 s puis 5 min, preview et standard, puis HQ si ressources valides. Évaluer différence CPU/NVENC. Pas de SLA temporel non mesuré. Premières mesures : [SP-09](72-sp-09-remotion.md) ; encodage : [SP-10](74-sp-10-nvenc.md).
 
 ## Licence
 RenderHub Apache-2.0 pour son code original ; Remotion a sa propre licence. Vérifier conditions applicables à la redistribution/intégration open source et à chaque exploitant avant publication. Préférer installation officielle et notice de licence plutôt que redistribution automatique de code tiers non autorisé. Le moteur peut être désactivé si non éligible. Voir phase 0.

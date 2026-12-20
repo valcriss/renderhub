@@ -119,7 +119,7 @@
       "AC-20"
     ],
     "acceptance": "Encoder réellement, vérifier ffprobe et comparer CPU/GPU avec pipeline Remotion.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-11",

@@ -1,0 +1,141 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU, 621.01",
+  "pipeline": {
+    "budget": {
+      "cpu": {
+        "seconds": 17.6,
+        "video": "h264 100 yuvj420p 1920x1080 900 frames",
+        "videoKbps": 386,
+        "megabytes": 2.7,
+        "psnrDb": 56.04,
+        "ssim": 0.99981,
+        "worstFrameSsim": 0.99927
+      },
+      "nvenc": {
+        "seconds": 17.3,
+        "video": "h264 77 yuvj420p 1920x1080 900 frames",
+        "videoKbps": 897,
+        "megabytes": 4.6,
+        "psnrDb": 62.07,
+        "ssim": 0.99993,
+        "worstFrameSsim": 0.99925
+      },
+      "nvenc-cpu-bitrate": {
+        "seconds": 16.7,
+        "video": "h264 77 yuvj420p 1920x1080 900 frames",
+        "videoKbps": 221,
+        "megabytes": 2.1,
+        "psnrDb": 46.1,
+        "ssim": 0.99848,
+        "worstFrameSsim": 0.98635
+      },
+      "nvenc-8M": {
+        "seconds": 17.3,
+        "video": "h264 77 yuvj420p 1920x1080 900 frames",
+        "videoKbps": 1309,
+        "megabytes": 6.1,
+        "psnrDb": 64.62,
+        "ssim": 0.99997,
+        "worstFrameSsim": 0.99986
+      }
+    },
+    "filmed": {
+      "cpu": {
+        "seconds": 23.7,
+        "video": "h264 100 yuvj420p 1920x1080 900 frames",
+        "videoKbps": 10222,
+        "megabytes": 38.3,
+        "psnrDb": 46.38,
+        "ssim": 0.99251,
+        "worstFrameSsim": 0.9904
+      },
+      "nvenc": {
+        "seconds": 19.8,
+        "video": "h264 77 yuvj420p 1920x1080 900 frames",
+        "videoKbps": 2069,
+        "megabytes": 7.8,
+        "psnrDb": 40.24,
+        "ssim": 0.97857,
+        "worstFrameSsim": 0.9649
+      },
+      "nvenc-cpu-bitrate": {
+        "seconds": 19.6,
+        "video": "h264 77 yuvj420p 1920x1080 900 frames",
+        "videoKbps": 10419,
+        "megabytes": 39.1,
+        "psnrDb": 47.56,
+        "ssim": 0.99234,
+        "worstFrameSsim": 0.98988
+      },
+      "nvenc-8M": {
+        "seconds": 19.6,
+        "video": "h264 77 yuvj420p 1920x1080 900 frames",
+        "videoKbps": 8164,
+        "megabytes": 30.6,
+        "psnrDb": 46.63,
+        "ssim": 0.99121,
+        "worstFrameSsim": 0.98857
+      }
+    }
+  },
+  "ffmpeg": {
+    "libx264-medium-crf23": {
+      "secondsFor120s": 27.5,
+      "video": "h264 100 yuvj420p 1920x1080 900 frames",
+      "videoKbps": 5391,
+      "megabytes": 20.2,
+      "psnrDb": 43.55,
+      "ssim": 0.98805,
+      "worstFrameSsim": 0.98458
+    },
+    "libx264-veryfast-crf23": {
+      "secondsFor120s": 14,
+      "video": "h264 100 yuvj420p 1920x1080 900 frames",
+      "videoKbps": 5116,
+      "megabytes": 19.2,
+      "psnrDb": 42.59,
+      "ssim": 0.98672,
+      "worstFrameSsim": 0.98272
+    },
+    "nvenc-p5-cq23": {
+      "secondsFor120s": 12,
+      "video": "h264 77 yuvj420p 1920x1080 900 frames",
+      "videoKbps": 9331,
+      "megabytes": 35,
+      "psnrDb": 47.3,
+      "ssim": 0.99204,
+      "worstFrameSsim": 0.98969
+    },
+    "nvenc-p5-cq28": {
+      "secondsFor120s": 10.9,
+      "video": "h264 77 yuvj420p 1920x1080 900 frames",
+      "videoKbps": 5180,
+      "megabytes": 19.4,
+      "psnrDb": 44.76,
+      "ssim": 0.9885,
+      "worstFrameSsim": 0.98467
+    }
+  },
+  "withoutGpu": {},
+  "fallback": {
+    "probe": {
+      "usable": true,
+      "milliseconds": 1705
+    },
+    "probeWithoutGpu": {
+      "usable": false,
+      "milliseconds": 1024,
+      "message": "[h264_nvenc @ 0000021ba0e48e80] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected\r"
+    },
+    "renderWithoutGpu": {
+      "if-possible": {
+        "exitCode": 1,
+        "error": "Error: write EPIPE"
+      },
+      "required": {
+        "exitCode": 1,
+        "error": "Error: write EPIPE"
+      }
+    }
+  }
+}
