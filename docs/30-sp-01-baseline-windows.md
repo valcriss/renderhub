@@ -64,6 +64,20 @@ La veille moderne S0 a interrompu les mesures. L'essai ne valide donc pas un cal
 
 La tentative initiale a abouti à 11 h 23 min 17 s, en 341 s côté client, veille comprise. Le MP4 récupéré a la même empreinte SHA-256 que le témoin ci-dessus, avec 9 000 images et 60 repères synchronisés à 0,2 ms près.
 
+## Déconnexion et démarrage automatique le 20 décembre 2026
+
+Agent 0.1.0 construit en release sur d52c0b3, sans MSI. La recette Remotion adaptée arrête l'agent après son enrôlement, soumet une composition standard de 30 s et vérifie que le job reste en file. La commande `autostart enable` inscrit le binaire de fond et son répertoire de données dans la clé Run de l'utilisateur. Aucun lancement manuel après reconnexion.
+
+| Heure locale | Preuve |
+|---|---|
+| 11 h 25 min 04 s | Job d1f62a5e enregistré, état queued vérifié avant déconnexion |
+| 11 h 26 min 43 s puis 11 h 26 min 51 s | Fermeture puis ouverture de session, événements 23 et 21 de TerminalServices-LocalSessionManager |
+| 11 h 27 min 07 s | renderhub-agentw démarre en session 4, sans fenêtre principale, avec la même installation |
+| 11 h 27 min 09 s puis 11 h 27 min 29 s | Échec de la synchronisation avec le serveur local puis reconnexion automatique |
+| 11 h 27 min 37 s à 11 h 28 min 59 s | Exécution, envoi et fin de la tentative 931afeec. Le même job atteint completed à 100 % |
+
+Le MP4 téléchargé est identique au témoin de 30 s sous verrouillage (SHA-256 `dbbe60ada6f2f9db9c443fd74474c8ee5ed0ba0d1e6a22d9b2c6f44d9882db6e`). H.264 1920×1080, 900 images, AAC, durée 30,02 s. Écart maximal de 0,2 ms sur six repères. Démarrage automatique désactivé et contrôlé après l'essai, agent arrêté et projet Compose de test supprimé.
+
 ## Suite
 
-Restent à vérifier pour SP-01 la déconnexion, le redémarrage et la réouverture de session. Le cas écran éteint avec PC actif reste non isolé sur ce matériel.
+Le test couvre la reprise de la file après reconnexion. L'agent était déjà arrêté lors de la déconnexion. Restent à vérifier la déconnexion pendant un calcul et le redémarrage du PC. Le cas écran éteint avec PC actif reste non isolé sur ce matériel.

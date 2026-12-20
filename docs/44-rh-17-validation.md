@@ -1,6 +1,6 @@
 # RH-17 — cœur de l'agent Windows
 
-État : implémenté et testé sur le PC de développement ; recette d'ouverture de session à exécuter. Le ticket reste ouvert jusque-là.
+Le démarrage automatique et la reprise de la file ont réussi le 20 décembre 2026. Le ticket reste ouvert en attendant la fin de SP-01.
 
 ## Réalisation du 17 décembre 2026
 
@@ -28,7 +28,7 @@ Essai de la version `release` sur ce PC (Windows 11, build 26300) : démarrage, 
 
 Les dépendances du binaire Windows comptent 34 crates, sous licences MIT, Apache-2.0, Zlib ou Unicode-3.0 déclarées (`cargo metadata`). SQLite est compilé dans le binaire. La revue des notices reste à faire avant distribution.
 
-## À exécuter sur votre PC
+## Recette sur le PC de développement
 
 1. `cargo build --release`, puis `.\target\release\renderhub-agent.exe start`.
 2. Vérifier l'icône, ouvrir les journaux, puis fermer le terminal : `status` répond toujours `running: yes`.
@@ -38,6 +38,6 @@ Les dépendances du binaire Windows comptent 34 crates, sous licences MIT, Apach
 
 ## Limites
 
-- [SP-01](30-sp-01-baseline-windows.md) confirme trois traitements sous verrouillage. La recette de démarrage automatique ci-dessus reste à exécuter.
+- [SP-01](30-sp-01-baseline-windows.md) documente la fermeture du terminal et les étapes 4 et 5 avec le binaire release. L’ouverture des journaux et la sortie par l’icône restent à vérifier manuellement.
 - Un répertoire choisi hors du profil ne reçoit pas de droits d'accès restreints.
 - La fermeture de session arrête l'agent sans ligne `stopped` au journal.
