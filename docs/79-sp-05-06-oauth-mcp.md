@@ -1,6 +1,6 @@
 # SP-05 et SP-06 — OAuth MCP
 
-Essais du 20 décembre 2026. **Validations locale et HTTPS par SDK réussies, connecteurs ChatGPT et Claude à exécuter.** Les deux tickets restent ouverts. Le [prototype](../prototypes/sp05-06/) est indépendant des services RenderHub. Il ne valide ni le compte des utilisateurs ni AC-16.
+Essais du 20 décembre 2026. **Validations locale, HTTPS par SDK et connecteurs ChatGPT et Claude réussies, sauf la révocation à la déconnexion, non observée.** La clôture des deux tickets reste à décider. Le [prototype](../prototypes/sp05-06/) est indépendant des services RenderHub. Il ne valide ni le compte des utilisateurs ni AC-16.
 
 ## Résultats
 
@@ -40,7 +40,7 @@ $env:RENDERHUB_SPIKE_LIVE='1'
 Get-Content "$env:LOCALAPPDATA/RenderHub/sp05/consent.dpapi" | ConvertTo-SecureString | ConvertFrom-SecureString -AsPlainText | node prototypes/sp05-06/test.mjs
 ```
 
-## Essais à exécuter dans les comptes web
+## Procédure des essais dans les comptes web
 
 1. Contrôler dans chaque compte la disponibilité des connecteurs et l'URL de retour exacte avant de consentir.
 2. Connecter ChatGPT à l'application fictive A, Claude à B. Refuser puis accepter. Vérifier la liste des outils et appeler submit_job avec operation mock et une clé unique, puis get_job avec le jobId reçu. Essayer de lire le même identifiant dans l'autre application.
@@ -55,3 +55,13 @@ Références consultées le 20 décembre 2026 — [MCP Authorization](https://mo
 Le 20 décembre, le connecteur a atteint /register (201) et /authorize (200), puis l'utilisateur a signalé Forbidden. Le rejet avant journalisation de /consent est compatible avec le contrôle Origin. Reproduction locale dans Chromium 158 avec un formulaire POST de même origine. La politique no-referrer produit Origin null, strict-origin transmet l'origine attendue sans chemin ni paramètres. Le SDK fournissait explicitement Origin et ne reproduisait donc pas le problème.
 
 La correction limite strict-origin à /authorize et conserve le rejet des origines nulles ou étrangères. Tests réussis sous Windows et à la construction Linux de renderhub-oauth:f7b4b6f569e4befc. Une nouvelle inscription du client est nécessaire après remplacement du conteneur car le prototype garde ses clients en mémoire.
+
+La révision 2 de la stack, avec cette image, a été déployée dans Infrastructure le 20 décembre. Vérifié ensuite : conteneur sain, raccordement de Traefik à renderhub_edge conservé, `/authorize` répond 200 avec `Referrer-Policy: strict-origin` en HTTPS et `/mcp` répond 401. Le consentement depuis les comptes web restait alors à exécuter.
+
+ChatGPT web, 20 décembre : après redéploiement, l'application existante présentait son ancien identifiant (`invalid_client`) et a dû être recréée. Les traces montrent ensuite `/register` 201, consentement 303, échange du code, renouvellement et `tools/list` 200, avec une réponse 400 sur `/mcp` avant la négociation réussie.
+
+Connecteur claude.ai (application B), 20 décembre : `/register` 201, consentement, jeton et `tools/list` réussis. `submit_job` puis `get_job` ont réussi, appelés par l'intermédiaire de ce connecteur depuis une session Claude Code de bureau. ChatGPT (application A) a ensuite réussi `submit_job`. La lecture de son jobId depuis B a renvoyé `not_found` (trace `get_job` 404). Des renouvellements de jeton figurent dans les traces des deux sessions. ChatGPT a ensuite réussi `get_job` sur son propre job.
+
+Déconnexion : après la déconnexion de RenderHub dans ChatGPT et dans Claude, signalée par l'utilisateur, aucun appel à `/revoke` n'apparaît dans les traces relevées environ trois minutes après. Le serveur ne doit donc pas compter sur les clients pour révoquer : il faut une expiration bornée et une révocation côté RenderHub (à reprendre dans RH-06). Le refus explicite au consentement n'a pas été essayé depuis les comptes web.
+
+À corriger avant tout usage durable : derrière Traefik, `express-rate-limit` signale `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` car `trust proxy` est désactivé ; les clients partagent alors la même limite de requêtes.
