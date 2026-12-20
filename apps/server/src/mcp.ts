@@ -10,7 +10,8 @@ import { authenticateApiKey } from './client-api.js';
 import { clientAssets } from './client-assets.js';
 import { clientJobs } from './client-jobs.js';
 import { clientOperations } from './client-operations.js';
-import type { AssetStorage } from './assets.js';
+import { assetView, storeBuffer, UploadRejected, type AssetStorage } from './assets.js';
+import { ACCEPTED_TYPES, looksLike } from './media-types.js';
 import type { OAuth } from './oauth.js';
 import type { ReadObject } from './operations.js';
 import { problem, problemErrorHandler } from './problem.js';
@@ -26,6 +27,7 @@ const INSTRUCTIONS = [
   'Find an operation with list_operations, read its contract with get_operation, then call submit_job.',
   'submit_job returns at once with a job id: keep it and come back later with get_job. Do not wait in a loop.',
   'To give a file to a job: import_asset, send the bytes over HTTPS as instructed, then complete_asset_import.',
+  'If direct HTTPS uploads are unavailable, use import_asset_inline for small files with known base64 bytes.',
 ].join(' ');
 
 const id = z.string().uuid();
@@ -169,6 +171,29 @@ export const mcpRoutes: FastifyPluginAsync<McpOptions> = async (app, { prisma, o
       },
       annotations: writes,
     }, (file) => forward('POST', '/assets/uploads', { payload: file }));
+
+    // Keep the entire encoded request below the 256 KiB transport limit.
+    const inlineLimit = Math.min(maxBytes, 128 * 1024);
+    server.registerTool('import_asset_inline', {
+      description: `Import one file up to ${inlineLimit} bytes in this call. Use exact standard padded base64, no data URL. Returns a ready asset id without a separate upload or completion. Never guess file bytes.`,
+      inputSchema: {
+        name: z.string().min(1).max(255), contentType: z.enum(ACCEPTED_TYPES as [string, ...string[]]),
+        dataBase64: z.string().min(4).max(4 * Math.ceil(inlineLimit / 3)),
+      },
+      annotations: writes,
+    }, async ({ name, contentType, dataBase64 }) => {
+      const content = Buffer.from(dataBase64, 'base64');
+      if (!name.isWellFormed() || /\p{Cc}/u.test(name) || content.length > inlineLimit
+          || content.toString('base64') !== dataBase64 || !looksLike(contentType, content.subarray(0, 4096))) {
+        return text({ code: 'invalid_asset' }, true);
+      }
+      try {
+        const asset = await storeBuffer(prisma, storage, applicationId, name, contentType, content);
+        return asset ? text(assetView(asset)) : text({ code: 'upload_missing' }, true);
+      } catch (error) {
+        return text({ code: error instanceof UploadRejected ? error.code : 'storage_unavailable' }, true);
+      }
+    });
 
     server.registerTool('complete_asset_import', {
       description: 'Checks the bytes that were sent and makes the file usable.',

@@ -115,6 +115,16 @@ test('refuses the unknown, foreign pages, other methods and tokens of another au
   assert.equal((await post({ authorization: `Bearer ${await issue(oauth.resources.api)}` })).status, 401);
   const delegated = await connect(await issue(oauth.resources.mcp));
   assert.deepEqual((await delegated.call('list_jobs')).body, { items: [], nextCursor: null });
+  const file = { name: 'pixel.png', contentType: 'image/png', dataBase64: png.toString('base64') };
+  const imported = await delegated.call('import_asset_inline', file);
+  assert.equal(imported.body.state, 'ready');
+  assert.equal(imported.body.sha256, createHash('sha256').update(png).digest('hex'));
+  const assetId = imported.body.id;
+  const other = await connect(second.key);
+  assert.equal((await other.call('get_asset', { assetId })).body.code, 'not_found');
+  const { download } = (await delegated.call('get_asset', { assetId })).body;
+  assert.deepEqual(Buffer.from(await (await fetch(download.url)).arrayBuffer()), png);
+  assert.equal((await delegated.call('delete_asset', { assetId })).failed, false);
 });
 
 test('offers the tools of production, and no administration', async () => {
@@ -122,7 +132,7 @@ test('offers the tools of production, and no administration', async () => {
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [
     'cancel_job', 'complete_asset_import', 'delete_asset', 'get_asset', 'get_job', 'get_operation', 'get_queue_status',
-    'import_asset', 'list_assets', 'list_jobs', 'list_operations', 'list_providers', 'list_workers', 'retry_job', 'submit_job',
+    'import_asset', 'import_asset_inline', 'list_assets', 'list_jobs', 'list_operations', 'list_providers', 'list_workers', 'retry_job', 'submit_job',
   ]);
   const annotations = Object.fromEntries(tools.map((tool) => [tool.name, tool.annotations]));
   assert.equal(annotations.get_job.readOnlyHint, true);
@@ -166,6 +176,21 @@ test('says whether a computer can work, without naming it', async () => {
   assert.ok(!body.operations.includes('hidden@1.0.0'));
   assert.ok(!JSON.stringify(body).includes('secret name') && !JSON.stringify(body).includes(worker.id));
   await prisma.worker.update({ where: { id: worker.id }, data: { ready: false, lastSeenAt: new Date(0) } });
+});
+
+test('inline import rejects invalid bytes and enforces the decoded size before storage', async () => {
+  const { call } = await connect(first.key);
+  const file = { name: 'tiny.txt', contentType: 'text/plain', dataBase64: 'QQ==' };
+  const before = await prisma.asset.count({ where: { applicationId: first.id } });
+  const encoded = (size) => Buffer.alloc(size, 65).toString('base64');
+  for (const change of [
+    { dataBase64: 'QQ=!' }, { dataBase64: 'QR==' }, { name: 'bad\nname' }, { contentType: 'image/png' },
+    { contentType: 'text/html' }, { dataBase64: encoded(131073) }, { dataBase64: encoded(131074) },
+  ]) assert.equal((await call('import_asset_inline', { ...file, ...change })).failed, true);
+  assert.equal(await prisma.asset.count({ where: { applicationId: first.id } }), before);
+  const accepted = await call('import_asset_inline', { ...file, dataBase64: encoded(131072) });
+  assert.equal(accepted.body.sizeBytes, 131072);
+  assert.equal((await call('delete_asset', { assetId: accepted.body.id })).failed, false);
 });
 
 test('imports a file, runs the life of jobs, and keeps applications apart', async () => {

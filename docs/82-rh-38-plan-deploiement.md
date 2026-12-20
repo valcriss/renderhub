@@ -1,6 +1,6 @@
 # RH-38 — plan de déploiement pour la recette réelle
 
-Plan du 20 décembre 2026, validé. **Le serveur est déployé ; la recette reste à exécuter** (voir « Déroulement »). Il remplace le prototype d'essai par le serveur RenderHub sur `renderhub.asterie.eu`, géré par Infrastructure.
+Plan du 20 décembre 2026, validé. Le serveur est déployé. Voir les [résultats de la recette](#résultats-de-la-recette) et la suite des essais en fin de document.
 
 ## Relevé en lecture seule
 
@@ -79,3 +79,9 @@ Vérifié depuis le PC : `/` et la découverte OAuth répondent 200 ; `/mcp` et 
 **Révocation et refus (ChatGPT) : réussis.** Accès révoqué depuis la console à 13:12:05 UTC (`oauth.revoked`), puis demande de jeton refusée (400). Refus au consentement à 13:12:35 (`oauth.denied`). Un premier signalement de réussite précédait ces requêtes ; l'essai a été refait.
 
 **Bilan.** Les critères de la recette sont vérifiés, sauf l'envoi de fichier depuis ChatGPT, qui n'a pas pu joindre le stockage. Observé aussi : ChatGPT fait précéder ses échanges d'une requête `/mcp` qui reçoit 400, puis continue normalement ; cause non examinée.
+
+## Import dans le message MCP
+
+Après mise à jour, actualiser la liste des outils du connecteur associé à `https://renderhub.asterie.eu/mcp`. Vérifier que `import_asset_inline` apparaît parmi les 16 outils. Pour un essai sans données personnelles, demander au client d’appeler cet outil avec `{"name":"rh38.txt","contentType":"text/plain","dataBase64":"UkgtMzg="}`, puis `get_asset` avec l’identifiant obtenu. Vérifier l’état `ready`, les cinq octets de `RH-38` et l’absence d’accès depuis l’autre application. Supprimer uniquement ce fichier de test. L’envoi d’une pièce jointe choisie dans l’interface du client reste un essai distinct.
+
+Tests locaux réussis avec le SDK MCP, OAuth, PostgreSQL et RustFS. Relecture identique du PNG, refus interapplication, contrôle du type, du nom et du base64, acceptation à 128 Kio et refus au-delà. Les 59 tests généraux et les 146 tests d’intégration passent.

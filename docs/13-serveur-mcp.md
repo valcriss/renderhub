@@ -24,7 +24,8 @@ Transport distant Streamable HTTP proposé : /mcp sur HTTPS. SDK TypeScript MCP.
 | retry_job | jobId, idempotencyKey? | nouveau job |
 | list_assets | filtres, cursor | assets propriétaires |
 | get_asset | assetId | métadonnées + lien signé |
-| import_asset | métadonnées upload (ou asset encodé borné si support validé) | instructions upload et ID après completion |
+| import_asset | métadonnées du fichier | instructions HTTPS puis appel à complete_asset_import |
+| import_asset_inline | name, contentType, dataBase64 | fichier vérifié et prêt, avec id et sha256 |
 | complete_asset_import | uploadId, parts? | asset READY |
 | delete_asset | assetId | confirmation ou conflit |
 | get_queue_status | aucun | statut et positions propres |
@@ -38,4 +39,4 @@ Voir phase 0 : compatibilité actualisée et tests login, consentement, tool dis
 
 ## État
 
-`/mcp` et ces outils sont implémentés ([RH-37](81-rh-37-validation.md)). La [recette avec ChatGPT et Claude](82-rh-38-plan-deploiement.md) a été faite le 20 décembre 2026 ; l'envoi de fichier depuis ChatGPT n'a pas abouti.
+`/mcp` et ces outils sont implémentés ([RH-37](81-rh-37-validation.md)). Lors de la [recette avec ChatGPT et Claude](82-rh-38-plan-deploiement.md), ChatGPT n’a pas pu joindre directement le stockage. Le nouvel outil `import_asset_inline` transfère les octets dans le message MCP. Limite de 128 Kio après décodage, ou moins si le plafond global est inférieur. Utiliser du base64 standard avec remplissage, sans préfixe ni blancs. Le client doit disposer des octets exacts et peut imposer une limite inférieure. Ne pas reconstruire un fichier de mémoire. Les fichiers plus grands nécessitent le parcours HTTPS ou un dépôt préalable dans la console.

@@ -35,6 +35,21 @@ export function assetView(asset: Asset) {
   };
 }
 
+/** The caller authenticates the application and bounds the in-memory file before admission. */
+export async function storeBuffer(
+  prisma: PrismaClient, storage: AssetStorage, applicationId: string, name: string, contentType: string, content: Buffer,
+) {
+  const id = randomUUID();
+  const asset = await prisma.asset.create({
+    data: {
+      id, applicationId, objectKey: `assets/${id}`, name, contentType,
+      sizeBytes: BigInt(content.length), sha256: createHash('sha256').update(content).digest('hex'),
+    },
+  });
+  await storage.s3.send(new PutObjectCommand({ Bucket: storage.bucket, Key: stagingKey(id), Body: content, ContentType: contentType }));
+  return completeUpload(prisma, storage, asset);
+}
+
 export async function startUpload(
   prisma: PrismaClient, storage: AssetStorage & { signer: S3Client }, applicationId: string,
   file: { name: string; contentType: string; sizeBytes: number; sha256: string },

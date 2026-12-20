@@ -1,12 +1,10 @@
 // The files of every application, seen by the administrator (decision P08): browse,
 // import, preview, download and delete, under the same rules as for clients.
-import { createHash, randomUUID } from 'node:crypto';
-import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { AssetState, type Application, type Prisma, type PrismaClient } from '@prisma/client';
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { JobFiles } from './admin-jobs.js';
 import {
-  AssetInUse, assetView, completeUpload, deleteAsset, downloadLink, isPreviewable, stagingKey, UploadRejected,
+  AssetInUse, assetView, deleteAsset, downloadLink, isPreviewable, storeBuffer, UploadRejected,
 } from './assets.js';
 import { auditAdmin } from './audit.js';
 import { ACCEPTED_TYPES } from './media-types.js';
@@ -43,16 +41,8 @@ export async function receiveFile(
   if (!storage) return problem(request, reply, 503, 'storage_unavailable', 'File storage is not configured');
   if (!application.enabled) return problem(request, reply, 409, 'application_disabled', 'This application is disabled');
   const { name, contentType } = request.query as FileQuery;
-  const id = randomUUID();
-  const asset = await prisma.asset.create({
-    data: {
-      id, applicationId: application.id, objectKey: `assets/${id}`, name, contentType,
-      sizeBytes: BigInt(content.length), sha256: createHash('sha256').update(content).digest('hex'),
-    },
-  });
-  await storage.s3.send(new PutObjectCommand({ Bucket: storage.bucket, Key: stagingKey(id), Body: content, ContentType: contentType }));
   try {
-    const completed = await completeUpload(prisma, storage, asset);
+    const completed = await storeBuffer(prisma, storage, application.id, name, contentType, content);
     if (!completed) return problem(request, reply, 409, 'upload_missing', 'The upload was abandoned');
     await auditAdmin(prisma, 'asset.imported', request, completed.id);
     return reply.code(201).send(assetView(completed));
