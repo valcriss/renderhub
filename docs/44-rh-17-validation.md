@@ -38,8 +38,6 @@ Les dépendances du binaire Windows comptent 34 crates, sous licences MIT, Apach
 
 ## Limites
 
-- [SP-01](30-sp-01-baseline-windows.md), dont dépend ce ticket, reste bloqué : l'agent n'exécute encore aucun travail. Rien n'est prouvé en session verrouillée ou après veille.
-- Pas d'enrôlement, de connexion au serveur ni de stockage du credential (RH-18).
-- Pas de MSI (RH-45). Le démarrage automatique pointe vers l'exécutable construit localement.
+- [SP-01](30-sp-01-baseline-windows.md) confirme trois traitements sous verrouillage. La recette de démarrage automatique ci-dessus reste à exécuter.
 - Un répertoire choisi hors du profil ne reçoit pas de droits d'accès restreints.
 - La fermeture de session arrête l'agent sans ligne `stopped` au journal.
