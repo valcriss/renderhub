@@ -8,6 +8,7 @@ compile_error!("mock-provider is for tests: it cannot be built in release");
 pub mod autostart;
 #[cfg(windows)]
 pub mod background;
+mod cache;
 #[cfg(windows)]
 mod comfy;
 #[cfg(windows)]

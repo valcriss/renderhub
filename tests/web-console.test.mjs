@@ -97,6 +97,7 @@ test('the resource form produces a policy the server accepts', () => {
   const policy = {
     paused: true, endPolicy: 'cancel', timezone: 'Europe/Paris', windows: [{ days: [1, 5], start: '20:00', end: '07:00' }],
     limits: { minFreeDiskBytes: 10 * 1024 ** 3, maxRamPercent: 90, maxGpuTemperatureC: 80 },
+    renderConcurrency: 4, assetCacheMiB: 0,
   };
   assert.deepEqual(toResources(toForm(policy, 'UTC')), policy);
   const empty = toResources(toForm(null, 'UTC'));

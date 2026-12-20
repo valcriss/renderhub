@@ -4,7 +4,7 @@ import {
   SPEECH_PROVIDER, VOICE_INPUT,
   type FieldError, type JobRequest, type OperationDefinition,
 } from './operation-contract.js';
-import { MAX_COMPOSITION_BYTES, readComposition } from './composition.js';
+import { MAX_COMPOSITION_BYTES, readComposition, STANDARD_SIDE } from './composition.js';
 import { findOwnedAsset } from './ownership.js';
 
 export class RequestRejected extends Error {
@@ -41,7 +41,7 @@ async function compositionInputs(tx: Prisma.TransactionClient, applicationId: st
     else if (!asset.contentType.startsWith(`${kind}/`)) errors.push({ path: `${base}${path}`, message: `must be of type ${kind}` });
     else inputs.set(assetId, { name: `asset:${assetId}`, position: 0, assetId: asset.id });
   }
-  return { errors, inputs: [...inputs.values()] };
+  return { errors, inputs: [...inputs.values()], longestSide: composition.longestSide };
 }
 
 /** The recording of an enabled voice profile of this application, locked like the profile. */
@@ -106,6 +106,9 @@ export async function resolveJobRequest(
     if (!read) throw new RequestRejected('storage_unavailable', 'Compositions cannot be read on this server');
     const media = await compositionInputs(tx, applicationId, composition.objectKey, read);
     if (media.errors.length > 0) throw invalid(media.errors);
+    if (parameters.values.profile === 'standard' && (media.longestSide ?? 0) > STANDARD_SIDE) {
+      throw invalid([{ path: '/parameters/profile', message: `renders up to ${STANDARD_SIDE} pixels: choose high or preview` }]);
+    }
     links.push(...media.inputs);
   }
 

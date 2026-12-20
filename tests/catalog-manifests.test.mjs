@@ -69,6 +69,8 @@ test('the Remotion manifests are accepted and place every package as the lock do
   assert.deepEqual(checkDefinition(operation), []);
   assert.deepEqual(checkDefinition({ ...operation, outputs: [{ name: 'video', mimeTypes: ['video/webm'], required: true }] })
     .map((error) => error.path), ['/outputs']);
+  const extra = { ...operation.parameterSchema, properties: { crf: { type: 'integer', minimum: 0, maximum: 51 } } };
+  assert.deepEqual(checkDefinition({ ...operation, parameterSchema: extra }).map((error) => error.path), ['/parameterSchema']);
 
   const refused = (change) => {
     const copy = JSON.parse(JSON.stringify(provider));

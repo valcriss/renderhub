@@ -142,6 +142,10 @@ export function checkCompositionInput(definition: OperationDefinition): FieldErr
   if (definition.outputs.length !== 1 || definition.outputs[0]!.mimeTypes.join() !== 'video/mp4') {
     errors.push({ path: '/outputs', message: 'must be a single video/mp4 output' });
   }
+  const properties = Object.keys((definition.parameterSchema?.properties ?? {}) as object);
+  if (properties.some((name) => !['profile', 'encoder'].includes(name))) {
+    errors.push({ path: '/parameterSchema', message: 'may only declare profile, encoder' });
+  }
   return errors;
 }
 

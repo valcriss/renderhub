@@ -5,9 +5,11 @@ import { readFileSync } from 'node:fs';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { FieldError } from './operation-contract.js';
 
-// Proposed limits, to be revised with the render benchmark (RH-35).
+// Proposed limits. RH-35 keeps canvases above STANDARD_SIDE for the high profile.
 export const MAX_COMPOSITION_BYTES = 2 * 1024 * 1024;
 export const MAX_SECONDS = 600;
+/** The longest side the standard profile renders. */
+export const STANDARD_SIDE = 1920;
 export const MAX_LAYERS = 2000;
 export const MAX_ASSETS = 100;
 const MAX_ERRORS = 50;
@@ -102,7 +104,7 @@ function references(composition: Composition): AssetReference[] {
 }
 
 /** Checks a composition file and lists the assets it needs. Error paths are relative to the file. */
-export function readComposition(file: string): { errors: FieldError[]; assets: AssetReference[] } {
+export function readComposition(file: string): { errors: FieldError[]; assets: AssetReference[]; longestSide?: number } {
   const errors: FieldError[] = [];
   const fail = (path: string, message: string) => {
     if (errors.length < MAX_ERRORS) errors.push({ path, message });
@@ -125,5 +127,5 @@ export function readComposition(file: string): { errors: FieldError[]; assets: A
   checkRules(composition, fail);
   const assets = references(composition);
   if (new Set(assets.map((asset) => asset.assetId)).size > MAX_ASSETS) fail('', `must not use more than ${MAX_ASSETS} assets`);
-  return { errors, assets: errors.length > 0 ? [] : assets };
+  return { errors, assets: errors.length > 0 ? [] : assets, longestSide: Math.max(composition.width, composition.height) };
 }

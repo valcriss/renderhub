@@ -11,6 +11,10 @@ export type Resources = {
   /** At the end of a window: finish the current job (default) or stop it. */
   endPolicy?: 'finish' | 'cancel';
   limits?: { minFreeDiskBytes?: number; maxRamPercent?: number; maxVramPercent?: number; maxGpuTemperatureC?: number };
+  /** Frames drawn at once by the renderer. Absent: its own choice. */
+  renderConcurrency?: number;
+  /** Downloaded inputs kept for later jobs. 0 keeps none; absent: the default of the agent. */
+  assetCacheMiB?: number;
 };
 
 const time = { type: 'string', pattern: '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$' } as const;
@@ -31,6 +35,8 @@ export const resourcesSchema = {
       },
     },
     endPolicy: { type: 'string', enum: ['finish', 'cancel'] },
+    renderConcurrency: { type: 'integer', minimum: 1, maximum: 32 },
+    assetCacheMiB: { type: 'integer', minimum: 0, maximum: 1048576 },
     limits: {
       type: 'object', additionalProperties: false,
       properties: {

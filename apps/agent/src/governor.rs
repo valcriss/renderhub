@@ -30,6 +30,12 @@ pub fn policy(store: &Store) -> Policy {
     }
 }
 
+/// A number the administrator set beside the policy, in the same stored value.
+pub fn setting(store: &Store, name: &str) -> Option<u64> {
+    let text = store.get(POLICY_KEY).ok().flatten()?;
+    serde_json::from_str::<Value>(&text).ok()?[name].as_u64()
+}
+
 pub fn local_pause(store: &Store) -> bool {
     store.get(LOCAL_PAUSE_KEY).ok().flatten().as_deref() == Some("1")
 }

@@ -92,7 +92,9 @@ function Policy({ worker, csrf, saved }: Props) {
   const set = <K extends keyof PolicyForm>(name: K, value: PolicyForm[K]) => setForm((previous) => ({ ...previous, [name]: value }));
   const setWindow = (index: number, change: Partial<PolicyForm['windows'][number]>) =>
     set('windows', form.windows.map((window, at) => (at === index ? { ...window, ...change } : window)));
-  const limit = (name: 'minFreeDiskGiB' | 'maxRamPercent' | 'maxVramPercent' | 'maxGpuTemperatureC', label: string) => (
+  const limit = (
+    name: 'minFreeDiskGiB' | 'maxRamPercent' | 'maxVramPercent' | 'maxGpuTemperatureC' | 'renderConcurrency' | 'assetCacheMiB', label: string,
+  ) => (
     <label className="block">{label}{' '}
       <input type="number" min="0" value={form[name]} onChange={(event) => set(name, event.target.value)} className={`${field} w-24`} />
     </label>
@@ -139,6 +141,8 @@ function Policy({ worker, csrf, saved }: Props) {
         {limit('maxRamPercent', 'RAM maximale (%)')}
         {limit('maxVramPercent', 'VRAM maximale (%)')}
         {limit('maxGpuTemperatureC', 'Température GPU maximale (°C)')}
+        {limit('renderConcurrency', 'Images rendues en parallèle (vide : automatique)')}
+        {limit('assetCacheMiB', 'Cache des fichiers reçus, en Mio (vide : 5120)')}
       </div>
       <ConfirmButton label="Enregistrer la politique" question="Appliquer cette politique au worker ?"
         act={async () => {

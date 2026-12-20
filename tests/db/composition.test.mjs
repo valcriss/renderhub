@@ -170,3 +170,31 @@ test('FFmpeg is given the operation and its output, the parameters carrying thei
   // The clips are joined in the order they were given.
   assert.deepEqual(claim.job.inputs.videos, videos);
 });
+
+test('the standard profile keeps to 1920 pixels, the others take a larger canvas', async () => {
+  const id = `remotion.${randomUUID()}`;
+  await prisma.operation.create({ data: { id, providerId: 'remotion' } });
+  const definition = {
+    providerId: 'remotion', dependencies: [], timeoutSeconds: 600,
+    parameterSchema: {
+      type: 'object', additionalProperties: false,
+      properties: { profile: { type: 'string', enum: ['preview', 'standard', 'high'], default: 'standard' } },
+    },
+    inputs: [{ name: 'composition', mimeTypes: ['application/json'], required: true }],
+    outputs: [{ name: 'video', mimeTypes: ['video/mp4'], required: true }],
+  };
+  await prisma.operationVersion.create({ data: { operationId: id, version: '1.0.0', definition, status: 'published' } });
+  await prisma.operation.update({ where: { id }, data: { defaultVersion: '1.0.0' } });
+  const client = await createClient();
+  const large = JSON.parse(readFileSync(new URL('../../examples/composition.json', import.meta.url), 'utf8'));
+  Object.assign(large, { width: 3840, height: 2160 });
+  large.scenes[0].layers[0].assetId = await client.asset('image/png');
+  large.audioTracks[0].assetId = await client.asset('audio/wav');
+  const composition = await client.asset('application/json', JSON.stringify(large));
+  const render = (parameters) => client.post('/jobs', { operationId: id, parameters, inputs: { composition } });
+
+  const refused = await render({});
+  assert.equal(refused.statusCode, 422, refused.body);
+  assert.deepEqual(refused.json().fieldErrors.map((error) => error.path), ['/parameters/profile']);
+  for (const profile of ['preview', 'high']) assert.equal((await render({ profile })).statusCode, 202, profile);
+});

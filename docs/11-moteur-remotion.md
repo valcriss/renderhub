@@ -25,6 +25,8 @@ La validation à la soumission est en place : voir [RH-33](52-rh-33-validation.m
 | Standard | 1920×1080 | 1080×1920 | 30 | Publication |
 | Haute qualité | 3840×2160 | 2160×3840 | jusqu'à 60 | Facultatif selon matériel |
 
+Profils livrés et écarts : [RH-35](77-rh-35-validation.md).
+
 Valeurs proposées. Carré via profil/config personnalisable. Le profil de rendu doit correspondre au canvas de composition ; une preview peut redimensionner/rééchantillonner le rendu tout en conservant la durée/ratio et les positions relatives. Résoudre profil côté serveur, snapshot dans job. Haute qualité n'est pas une garantie sur RTX 4070 ; benchmark et limites avant activation. Sortie H.264 MP4 + audio AAC proposée ; profil CPU fallback si NVENC non disponible ou non validé, sans promesse de vitesse.
 
 ## Rendu

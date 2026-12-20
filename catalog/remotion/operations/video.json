@@ -1,14 +1,34 @@
 {
   "id": "remotion.video",
   "providerId": "remotion",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "displayName": "Montage vidéo",
-  "description": "Rend une composition JSON en MP4 (H.264, AAC).",
+  "description": "Rend une composition JSON en MP4 (H.264, AAC), selon un profil.",
   "status": "draft",
   "parameterSchema": {
     "type": "object",
     "additionalProperties": false,
-    "properties": {}
+    "properties": {
+      "profile": {
+        "type": "string",
+        "enum": [
+          "preview",
+          "standard",
+          "high"
+        ],
+        "default": "standard",
+        "title": "Profil"
+      },
+      "encoder": {
+        "type": "string",
+        "enum": [
+          "cpu",
+          "auto"
+        ],
+        "default": "cpu",
+        "title": "Encodeur"
+      }
+    }
   },
   "inputs": [
     {

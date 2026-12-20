@@ -115,8 +115,15 @@ impl Attempt {
     /// Only after the server has accepted the result, or refused the attempt.
     pub fn remove(&self) -> io::Result<()> {
         // The record goes first: a partly removed directory is never resumed.
-        std::fs::remove_file(self.directory.join("state.json"))?;
-        std::fs::remove_dir_all(&self.directory)?;
+        // Already gone when a first try removed it and not the rest.
+        match std::fs::remove_file(self.directory.join("state.json")) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            _ => {}
+        }
+        match std::fs::remove_dir_all(&self.directory) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            _ => {}
+        }
         if let Some(job) = self.directory.parent() {
             // Refused while another attempt of the job remains.
             let _ = std::fs::remove_dir(job);

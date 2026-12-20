@@ -5,10 +5,11 @@
 //   RENDERHUB_RECIPE_MEDIA  folder of image.png, and of clip.mp4, clicks.wav,
 //                           music.wav and voice.wav as prototypes/sp09/render.mjs writes them
 //   RENDERHUB_RECIPE_OUT    folder receiving the videos
+//   RENDERHUB_RECIPE_ONLY   "cancel" skips the renders and only tries the cancellation
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -97,9 +98,9 @@ async function prepare() {
   return { worker, installed: path.join(data, 'providers', 'remotion', providers[0].version) };
 }
 
-async function submit(composition) {
+async function submit(composition, parameters = {}) {
   const id = await upload('composition.json', 'application/json', JSON.stringify(composition));
-  return send('POST', '/jobs', { operationId: 'remotion.video', parameters: {}, inputs: { composition: id } },
+  return send('POST', '/jobs', { operationId: 'remotion.video', parameters, inputs: { composition: id } },
     { ...client, 'idempotency-key': randomUUID() });
 }
 
@@ -135,16 +136,33 @@ function measure(installed, file) {
   return `${probed}; ${flashes.length} flashes, ${clicks.length} clicks, worst offset ${offsets.length ? Math.max(...offsets).toFixed(1) : '-'} ms`;
 }
 
-async function render(installed, name, composition) {
+// Memory of the processes of the agent, memory and temperature of the card.
+function sample() {
+  const [ram] = run('powershell', ['-NoProfile', '-Command',
+    "[int](((Get-Process node,chrome-headless-shell,ffmpeg,remotion -ErrorAction SilentlyContinue | Where-Object { $_.Path -like \"$env:RECIPE_DATA*\" } | Measure-Object WorkingSet64 -Sum).Sum) / 1MB)"],
+  { env: { ...env, RECIPE_DATA: data } }).trim().split('\n');
+  const [vram, heat] = run('nvidia-smi', ['--query-gpu=memory.used,temperature.gpu', '--format=csv,noheader,nounits']).split(',').map(Number);
+  return { ram: Number(ram), vram, heat };
+}
+
+async function render(installed, name, composition, parameters = {}) {
   const started = Date.now();
-  const { id } = await submit(composition);
-  const job = await ended(id, 3600);
+  const { id } = await submit(composition, parameters);
+  const peak = { ram: 0, vram: 0, heat: 0 };
+  const job = await until(id, async () => {
+    const found = await send('GET', `/jobs/${id}`);
+    if (['completed', 'failed', 'cancelled'].includes(found.status)) return found;
+    const now = sample();
+    for (const key of Object.keys(peak)) peak[key] = Math.max(peak[key], now[key]);
+    return false;
+  }, 3600);
   assert.equal(job.status, 'completed', JSON.stringify(job));
   const seconds = Math.round((Date.now() - started) / 1000);
   const { url } = await send('GET', `/assets/${job.outputs[0].assetId}/download`);
   const file = path.join(out, `${name}.mp4`);
   writeFileSync(file, Buffer.from(await (await fetch(url)).arrayBuffer()));
-  console.log(`ok  ${name}: job ${seconds} s; ${measure(installed, file)}`);
+  const size = (statSync(file).size / 1e6).toFixed(1);
+  console.log(`ok  ${name}: job ${seconds} s, ${size} MB; ${measure(installed, file)}; peak ${peak.ram} MB of RAM, ${peak.vram} MiB of VRAM, ${peak.heat} °C`);
 }
 
 // What the sample composition does not reach: a portrait canvas, the other ends
@@ -170,6 +188,29 @@ const browsers = () => Number(run('powershell', ['-NoProfile', '-Command',
   "@(Get-Process chrome-headless-shell -ErrorAction SilentlyContinue | Where-Object { $_.Path -like \"$env:RECIPE_DATA*\" }).Count"],
 { env: { ...env, RECIPE_DATA: data } }).trim());
 
+async function renders(installed, worker, assets, example) {
+  await render(installed, '30s-standard', example(30));
+  await render(installed, '30s-preview', example(30), { profile: 'preview' });
+  await render(installed, '30s-standard-card', example(30), { encoder: 'auto' });
+  await render(installed, '30s-high', example(30), { profile: 'high' });
+  await asAdmin('PUT', `/workers/${worker.id}/resources`, { renderConcurrency: 1 });
+  await sleep(5000);
+  await render(installed, '30s-one-page', example(30));
+  await asAdmin('PUT', `/workers/${worker.id}/resources`, {});
+  await sleep(5000);
+  const large = { ...edges(assets), width: 2160, height: 3840 };
+  await render(installed, 'high-4k', large, { profile: 'high', encoder: 'auto' });
+  await render(installed, 'edges', edges(assets));
+  await render(installed, '5min-preview', example(300), { profile: 'preview' });
+  await render(installed, '5min-standard', example(300));
+
+  const broken = await upload('broken.mp4', 'video/mp4', readFileSync(path.join(mediaFolder, 'clip.mp4')).subarray(0, 400));
+  const composition = edges({ 'clip.mp4': broken });
+  const refused = await ended((await submit(composition)).id, 600);
+  assert.equal(refused.status, 'failed', JSON.stringify(refused));
+  console.log(`ok  broken media: ${JSON.stringify(refused.error ?? refused)}`);
+}
+
 try {
   mkdirSync(out, { recursive: true });
   execFileSync(process.execPath, ['--import', 'tsx', 'prototypes/sp09/composition.mjs', out]);
@@ -191,26 +232,19 @@ try {
     ['music.wav', 'audio/wav'], ['voice.wav', 'audio/wav']]) {
     assets[name] = await upload(name, type, readFileSync(path.join(mediaFolder, name)));
   }
-  const sample = (seconds) => JSON.parse(readFileSync(path.join(out, `composition-${seconds}.json`), 'utf8'),
+  const example = (seconds) => JSON.parse(readFileSync(path.join(out, `composition-${seconds}.json`), 'utf8'),
     // The console takes no SVG: the picture of the sample is a PNG here.
     (key, value) => (key === 'assetId' ? assets[value === 'image.svg' ? 'image.png' : value] : value));
 
-  await render(installed, '30s', sample(30));
-  await render(installed, 'edges', edges(assets));
-  await render(installed, '5min', sample(300));
+  if (process.env.RENDERHUB_RECIPE_ONLY !== 'cancel') await renders(installed, worker, assets, example);
 
-  const broken = await upload('broken.mp4', 'video/mp4', readFileSync(path.join(mediaFolder, 'clip.mp4')).subarray(0, 400));
-  const composition = edges({ 'clip.mp4': broken });
-  const refused = await ended((await submit(composition)).id, 600);
-  assert.equal(refused.status, 'failed', JSON.stringify(refused));
-  console.log(`ok  broken media: ${JSON.stringify(refused.error ?? refused)}`);
-
-  const { id } = await submit(sample(300));
+  const { id } = await submit(example(300));
   await until('rendering', async () => (await send('GET', `/jobs/${id}`)).progress > 2 && browsers() > 0, 600);
   await send('POST', `/jobs/${id}/cancel`);
   assert.equal((await ended(id, 120)).status, 'cancelled');
   await until('browser closed', () => browsers() === 0, 30);
-  console.log('ok  cancelled, and no browser left running');
+  await until('temporary files removed', () => readdirSync(path.join(data, 'workspace')).length === 0, 60);
+  console.log('ok  cancelled, no browser left running and no temporary file');
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

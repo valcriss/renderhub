@@ -5,7 +5,8 @@ use crate::data::DataDir;
 use crate::installer::{self, Kind};
 use crate::link::Shared;
 use crate::provider::{Execution, Output, Provider, ProviderError, Running};
-use crate::{win, workspace};
+use crate::store::Store;
+use crate::{governor, log, win, workspace};
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -79,7 +80,10 @@ impl Provider for Render {
         Box::pin(async move {
             let installation = self.installation().ok_or(UNAVAILABLE)?;
             let log = self.data.logs().join("remotion.log");
-            run(&installation, execution, &log).await
+            let concurrency = Store::open(&self.data.database())
+                .ok()
+                .and_then(|store| governor::setting(&store, "renderConcurrency"));
+            run(&installation, execution, &log, concurrency).await
         })
     }
 }
@@ -105,7 +109,8 @@ fn prepare(
     execution: &Execution,
     browser: &Path,
     work: &Path,
-) -> Result<(PathBuf, Output), ProviderError> {
+    concurrency: Option<u64>,
+) -> Result<(Value, Output), ProviderError> {
     // Left by an interrupted try.
     let public = work.join("public");
     for stale in [&public, &work.join("bundle")] {
@@ -131,7 +136,21 @@ fn prepare(
     if execution.definition["contentType"] != "video/mp4" || !workspace::plain_name(&file) {
         return Err(INTERNAL);
     }
+    // Only known values reach the runner. Older versions declare no parameter.
+    let choice = |name: &str, allowed: &[&'static str], default: &'static str| match &execution
+        .parameters[name]
+    {
+        Value::Null => Ok(default),
+        value => allowed
+            .iter()
+            .find(|known| value == **known)
+            .copied()
+            .ok_or(INVALID),
+    };
     let request = json!({
+        "profile": choice("profile", &["preview", "standard", "high"], "standard")?,
+        "encoder": choice("encoder", &["cpu", "auto"], "cpu")?,
+        "concurrency": concurrency,
         "composition": composition.ok_or(INVALID)?,
         "media": media,
         "publicDir": public,
@@ -139,10 +158,8 @@ fn prepare(
         "browser": browser,
         "output": execution.outputs.join(&file),
     });
-    let path = work.join("request.json");
-    std::fs::write(&path, request.to_string()).map_err(|_| INTERNAL)?;
     Ok((
-        path,
+        request,
         Output {
             output_name: name.to_owned(),
             file,
@@ -155,22 +172,52 @@ async fn run(
     installation: &Installation,
     execution: &Execution,
     log: &Path,
+    concurrency: Option<u64>,
 ) -> Result<Vec<Output>, ProviderError> {
     let work = execution.outputs.parent().ok_or(INTERNAL)?.join("render");
-    let (request, output) = prepare(execution, &installation.browser, &work)?;
+    let (mut request, output) = prepare(execution, &installation.browser, &work, concurrency)?;
     let sources = installation.root.join("render");
     std::fs::create_dir_all(&sources).map_err(|_| INTERNAL)?;
     for (name, source) in SOURCES {
         std::fs::write(sources.join(name), source).map_err(|_| INTERNAL)?;
     }
-    // The log of the last job only.
+    let path = work.join("request.json");
+    loop {
+        std::fs::write(&path, request.to_string()).map_err(|_| INTERNAL)?;
+        match attempt(installation, execution, &sources, &path, &work, log).await? {
+            Some(0) if execution.outputs.join(&output.file).is_file() => return Ok(vec![output]),
+            Some(3) => return Err(MEMORY),
+            Some(4) => return Err(INVALID),
+            Some(5) if request["encoder"] != "cpu" => {
+                // Said, so that a slower job is not a mystery.
+                if let Some(logs) = log.parent() {
+                    log::write(logs, "remotion: NVENC failed, encoded by the processor");
+                }
+                request["encoder"] = "cpu".into();
+            }
+            _ => return Err(CRASH),
+        }
+    }
+}
+
+/// One run of the runner, from a clean state: its exit code.
+async fn attempt(
+    installation: &Installation,
+    execution: &Execution,
+    sources: &Path,
+    request: &Path,
+    work: &Path,
+    log: &Path,
+) -> Result<Option<i32>, ProviderError> {
+    let _ = std::fs::remove_dir_all(work.join("bundle"));
+    // The log of the last run only.
     let file = std::fs::File::create(log).map_err(|_| INTERNAL)?;
 
     let mut command = Command::new(&installation.node);
     command
         .arg(sources.join("runner.mjs"))
-        .arg(&request)
-        .current_dir(&work)
+        .arg(request)
+        .current_dir(work)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(file)
@@ -195,12 +242,7 @@ async fn run(
             execution.progress.store(value.min(99), Ordering::Relaxed);
         }
     }
-    match child.wait().await.map_err(|_| CRASH)?.code() {
-        Some(0) if execution.outputs.join(&output.file).is_file() => Ok(vec![output]),
-        Some(3) => Err(MEMORY),
-        Some(4) => Err(INVALID),
-        _ => Err(CRASH),
-    }
+    Ok(child.wait().await.map_err(|_| CRASH)?.code())
 }
 
 #[cfg(test)]

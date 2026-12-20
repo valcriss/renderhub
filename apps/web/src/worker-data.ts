@@ -8,6 +8,8 @@ export type Resources = {
   windows?: { days: number[]; start: string; end: string }[];
   endPolicy?: 'finish' | 'cancel';
   limits?: { minFreeDiskBytes?: number; maxRamPercent?: number; maxVramPercent?: number; maxGpuTemperatureC?: number };
+  renderConcurrency?: number;
+  assetCacheMiB?: number;
 };
 
 export type Worker = {
@@ -54,6 +56,7 @@ export type PolicyForm = {
   paused: boolean; timezone: string; endPolicy: 'finish' | 'cancel';
   windows: { days: number[]; start: string; end: string }[];
   minFreeDiskGiB: string; maxRamPercent: string; maxVramPercent: string; maxGpuTemperatureC: string;
+  renderConcurrency: string; assetCacheMiB: string;
 };
 
 const GIB = 1024 ** 3;
@@ -68,6 +71,8 @@ export const toForm = (resources: Resources | null, zone: string): PolicyForm =>
   maxRamPercent: shown(resources?.limits?.maxRamPercent),
   maxVramPercent: shown(resources?.limits?.maxVramPercent),
   maxGpuTemperatureC: shown(resources?.limits?.maxGpuTemperatureC),
+  renderConcurrency: shown(resources?.renderConcurrency),
+  assetCacheMiB: shown(resources?.assetCacheMiB),
 });
 
 /** An empty field is no limit. The server checks the values: nothing is corrected here. */
@@ -83,5 +88,7 @@ export function toResources(form: PolicyForm): Resources {
     ...(form.timezone && { timezone: form.timezone }),
     windows: form.windows,
     limits,
+    ...(form.renderConcurrency !== '' && { renderConcurrency: Number(form.renderConcurrency) }),
+    ...(form.assetCacheMiB !== '' && { assetCacheMiB: Number(form.assetCacheMiB) }),
   };
 }

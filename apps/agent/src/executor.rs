@@ -1,5 +1,6 @@
 //! Runs one attempt at a time: inputs, computation, transfer, commit. A cut of the
 //! network never loses a finished computation, and a refused attempt is dropped.
+use crate::cache::Cache;
 use crate::data::DataDir;
 use crate::link::{self, Shared, State};
 use crate::provider::{Execution, InputFile, Provider, ProviderError};
@@ -11,7 +12,7 @@ use reqwest::{Client, StatusCode, Url};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::io::{Read, Seek, SeekFrom, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
@@ -153,6 +154,16 @@ pub(crate) fn describe(path: &Path) -> std::io::Result<(u64, String)> {
     }
 }
 
+fn input_file(item: &Value, path: PathBuf) -> InputFile {
+    InputFile {
+        name: item["name"].as_str().unwrap_or_default().to_owned(),
+        content_type: item["contentType"].as_str().unwrap_or_default().to_owned(),
+        path,
+    }
+}
+
+const REMOVE_TRIES: u32 = 20;
+
 struct Job<'a> {
     data: &'a DataDir,
     api: &'a Api,
@@ -242,6 +253,7 @@ impl Job<'_> {
     }
 
     async fn download(&self, client: &Client) -> Result<Vec<InputFile>, End> {
+        let cache = Cache::open(self.data);
         let mut tries = 0;
         'links: loop {
             let answer = self
@@ -252,12 +264,18 @@ impl Job<'_> {
                     _ => fail("TRANSFER_ERROR"),
                 })?;
             let mut files = Vec::new();
+            let mut reused = 0;
             for (index, item) in answer["items"].as_array().into_iter().flatten().enumerate() {
                 let path = self
                     .attempt
                     .directory
                     .join("inputs")
                     .join(index.to_string());
+                if cache.take(item, &path) {
+                    reused += 1;
+                    files.push(input_file(item, path));
+                    continue;
+                }
                 if let Err(refusal) = fetch(client, item, &path).await {
                     if !matches!(refusal, Refusal::Away) {
                         tries += 1;
@@ -268,11 +286,14 @@ impl Job<'_> {
                     sleep(RETRY).await;
                     continue 'links;
                 }
-                files.push(InputFile {
-                    name: item["name"].as_str().unwrap_or_default().to_owned(),
-                    content_type: item["contentType"].as_str().unwrap_or_default().to_owned(),
-                    path,
-                });
+                cache.keep(item, &path);
+                files.push(input_file(item, path));
+            }
+            if reused > 0 {
+                self.log(&format!(
+                    "{reused} of {} inputs from the cache",
+                    files.len()
+                ));
             }
             return Ok(files);
         }
@@ -425,8 +446,16 @@ impl Job<'_> {
                 self.report(&failure).await;
             }
         }
-        if let Err(error) = self.attempt.remove() {
-            self.log(&format!("workspace not removed: {error}"));
+        // The processes of a stopped job may hold their files a moment longer, and
+        // a directory left behind is never looked at again.
+        for tries in 1..=REMOVE_TRIES {
+            match self.attempt.remove() {
+                Ok(()) => break,
+                Err(error) if tries == REMOVE_TRIES => {
+                    self.log(&format!("workspace not removed: {error}"));
+                }
+                Err(_) => sleep(Duration::from_millis(500)).await,
+            }
         }
     }
 }

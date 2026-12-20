@@ -723,7 +723,7 @@
       "AC-20"
     ],
     "acceptance": "Preview/standard/HQ, cache bounded, concurrency configurable, fallback, rapport 5 min.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-36",
