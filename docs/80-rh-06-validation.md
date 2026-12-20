@@ -32,3 +32,5 @@ Les tests OAuth couvrent : PKCE absent ou faux, adresse de retour différente, a
 - Le retour sur une adresse `http` n'est admis que sur la boucle locale.
 
 Mise à jour du 20 décembre 2026 : `/mcp` est ajouté par [RH-37](81-rh-37-validation.md).
+
+Mise à jour du 20 décembre 2026 : la recette réelle (AC-16) a été exécutée, voir [RH-38](82-rh-38-plan-deploiement.md#résultats-de-la-recette).

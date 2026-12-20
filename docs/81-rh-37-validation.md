@@ -25,3 +25,5 @@ Voir la suite `tests/db/mcp.test.mjs`, exécutée avec le client du SDK sur Post
 
 - **AC-15** : couvert par les tests automatiques (production seulement, clés API et OAuth sans droit admin). La partie manuelle reste à faire.
 - **AC-16** : **à exécuter** avec les comptes ChatGPT et Claude sur un serveur déployé (RH-38).
+
+Mise à jour du 20 décembre 2026 : la recette réelle (AC-16) a été exécutée, voir [RH-38](82-rh-38-plan-deploiement.md#résultats-de-la-recette).

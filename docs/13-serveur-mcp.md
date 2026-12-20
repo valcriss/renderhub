@@ -38,4 +38,4 @@ Voir phase 0 : compatibilité actualisée et tests login, consentement, tool dis
 
 ## État
 
-`/mcp` et ces outils sont implémentés ([RH-37](81-rh-37-validation.md)). La recette avec ChatGPT et Claude reste à faire (RH-38).
+`/mcp` et ces outils sont implémentés ([RH-37](81-rh-37-validation.md)). La [recette avec ChatGPT et Claude](82-rh-38-plan-deploiement.md) a été faite le 20 décembre 2026 ; l'envoi de fichier depuis ChatGPT n'a pas abouti.

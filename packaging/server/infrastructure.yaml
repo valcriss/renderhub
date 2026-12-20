@@ -1,0 +1,108 @@
+# Stack of the RenderHub server for Infrastructure (docs/82). Secrets are sensitive stack variables.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  server:
+    logging: *logging
+    image: ${RENDERHUB_IMAGE:?required}
+    pull_policy: never
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    cpus: 2
+    environment:
+      DATABASE_URL: postgresql://renderhub:${POSTGRES_PASSWORD:?required}@postgres:5432/renderhub
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT_INTERNAL: http://rustfs:9000
+      S3_ENDPOINT_PUBLIC: https://s3.renderhub.asterie.eu
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?required}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?required}
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?required}
+      PUBLIC_BASE_URL: https://renderhub.asterie.eu
+      TRUST_PROXY: 192.168.208.0/20
+      COOKIE_SECURE: "true"
+      ALLOW_TEST_PROVIDER: ${ALLOW_TEST_PROVIDER:-false}
+    networks:
+      backend:
+      egress:
+      renderhub_edge:
+        aliases: [renderhub-server]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rustfs: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+  postgres:
+    logging: *logging
+    image: postgres:18.6-alpine3.24@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      POSTGRES_DB: renderhub
+      POSTGRES_USER: renderhub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes: [postgres_data:/var/lib/postgresql]
+    networks: [backend]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U renderhub -d renderhub]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    logging: *logging
+    image: redis:7.2.12-alpine@sha256:65748f2ea686cb0e37a008cbe7024324db1d84abf57e917e1c2ec92b5e50f602
+    restart: unless-stopped
+    mem_limit: 256m
+    command: [redis-server, --appendonly, "yes"]
+    volumes: [redis_data:/data]
+    networks: [backend]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  rustfs:
+    logging: *logging
+    image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?required}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?required}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes: [rustfs_data:/data]
+    networks:
+      backend:
+      renderhub_edge:
+        aliases: [renderhub-s3]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:9000/health/ready]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+networks:
+  backend:
+    internal: true
+  egress:
+  renderhub_edge:
+    external: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  rustfs_data:
