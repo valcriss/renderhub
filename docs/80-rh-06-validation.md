@@ -30,3 +30,5 @@ Les tests OAuth couvrent : PKCE absent ou faux, adresse de retour différente, a
 - RH-37 devra répondre 401 sur `/mcp` avec le défi fourni par `challenge('/mcp')` et valider les jetons avec `authenticate`.
 - Seule l'inscription est limitée en débit. Derrière un proxy, renseigner `TRUST_PROXY` pour que la limite porte sur l'adresse du client.
 - Le retour sur une adresse `http` n'est admis que sur la boucle locale.
+
+Mise à jour du 20 décembre 2026 : `/mcp` est ajouté par [RH-37](81-rh-37-validation.md).

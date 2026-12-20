@@ -83,6 +83,15 @@
               "minimum": 1,
               "maximum": 100
             }
+          },
+          {
+            "name": "providerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
           }
         ]
       }

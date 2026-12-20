@@ -27,17 +27,22 @@ function view(operation: Operation, wanted: string | null) {
 
 /** Must be registered inside the client scope, which authenticates every route. */
 export const clientOperations: FastifyPluginAsync<{ prisma: PrismaClient }> = async (app, { prisma }) => {
-  app.get<{ Querystring: { cursor?: string; limit?: number } }>('/operations', {
+  app.get<{ Querystring: { cursor?: string; limit?: number; providerId?: string } }>('/operations', {
     schema: {
       querystring: {
         type: 'object',
-        properties: { cursor: { type: 'string', maxLength: 128 }, limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 } },
+        properties: {
+          cursor: { type: 'string', maxLength: 128 }, limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
+          providerId: { type: 'string', maxLength: 128 },
+        },
       },
     },
   }, async (request) => {
-    const { cursor, limit = 50 } = request.query;
+    const { cursor, limit = 50, providerId } = request.query;
     const found = await prisma.operation.findMany({
-      where: { enabled: true, versions: { some: { status: 'published' } }, ...(cursor && { id: { gt: cursor } }) },
+      where: {
+        enabled: true, versions: { some: { status: 'published' } }, ...(cursor && { id: { gt: cursor } }), ...(providerId && { providerId }),
+      },
       include: withPublished, orderBy: { id: 'asc' }, take: limit + 1,
     });
     const page = found.slice(0, limit);

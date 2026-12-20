@@ -35,3 +35,7 @@ submit_job ne bloque pas jusqu'à génération ; retour jobId durable même PC �
 
 ## Validation réelle
 Voir phase 0 : compatibilité actualisée et tests login, consentement, tool discovery, appel réel, expiration/refresh, révocation, isolation, refus d'accès admin. Pas de claim d'intégration opérationnelle avant tests.
+
+## État
+
+`/mcp` et ces outils sont implémentés ([RH-37](81-rh-37-validation.md)). La recette avec ChatGPT et Claude reste à faire (RH-38).

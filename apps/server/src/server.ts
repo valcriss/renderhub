@@ -11,6 +11,7 @@ import { clientApi } from './client-api.js';
 import { clientAssets } from './client-assets.js';
 import { clientJobs } from './client-jobs.js';
 import { clientOperations } from './client-operations.js';
+import { mcpRoutes } from './mcp.js';
 import { loggerOptions, purgeLogs, recordFailure, retentionDays } from './logging.js';
 import { createOAuth, oauthRoutes, readPublicOrigin } from './oauth.js';
 import { purgeOAuth } from './oauth-store.js';
@@ -95,6 +96,8 @@ await app.register(clientApi, {
     await scope.register(clientAssets, { prisma, storage, maxBytes });
   },
 });
+
+await app.register(mcpRoutes, { prisma, oauth, storage, maxBytes, read: objectReader(storage) });
 
 await app.register(workerEnrollment, { prefix: '/api/v1/worker', prisma, throttle: redisThrottle(redis) });
 
