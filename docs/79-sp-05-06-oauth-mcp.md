@@ -65,3 +65,5 @@ Connecteur claude.ai (application B), 20 décembre : `/register` 201, consenteme
 Déconnexion : après la déconnexion de RenderHub dans ChatGPT et dans Claude, signalée par l'utilisateur, aucun appel à `/revoke` n'apparaît dans les traces relevées environ trois minutes après. Le serveur ne doit donc pas compter sur les clients pour révoquer : il faut une expiration bornée et une révocation côté RenderHub (à reprendre dans RH-06). Le refus explicite au consentement n'a pas été essayé depuis les comptes web.
 
 À corriger avant tout usage durable : derrière Traefik, `express-rate-limit` signale `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` car `trust proxy` est désactivé ; les clients partagent alors la même limite de requêtes.
+
+Stack renderhub-oauth arrêtée depuis Infrastructure après la recette, à la demande de l'utilisateur. Vérifié : conteneur arrêté (code 137) et `https://renderhub.asterie.eu/mcp` répond 502. La route Traefik du domaine reste en place.
