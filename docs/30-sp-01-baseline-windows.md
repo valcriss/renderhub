@@ -1,6 +1,6 @@
 # SP-01 — état initial du PC Windows
 
-État au 20 décembre 2026 — **trois opérations réussies en session verrouillée** sur le PC inventorié. SP-01 reste ouvert pour les autres transitions de session et d'alimentation.
+État au 20 décembre 2026 — **trois opérations réussies en session verrouillée et un rendu poursuivi après verrouillage** sur le PC inventorié. SP-01 reste ouvert pour les autres transitions de session et d'alimentation.
 
 ## Inventaire observé
 
@@ -38,4 +38,16 @@ Copies locales adaptées de [ComfyUI](../scripts/recipe-comfyui.mjs), [FFmpeg](.
 2. Sous verrouillage, enchaîner les cas convert et 30s-standard. Vérifier la balise de piste avec `ffprobe -v error -select_streams v -show_entries stream_tags=encoder convert-0`.
 3. Comparer les journaux UTC des agents aux relevés WTS. Les durées incluent l'attente côté client. Les caches peuvent différer entre essais.
 
-À exécuter sur le PC pour compléter SP-01 — verrouiller pendant un calcul déjà engagé, fermer l'interface, éteindre l'écran, tester veille et réveil, déconnexion sans agent actif, redémarrage et réouverture de session. Le présent essai ne mesure pas le calcul pendant la veille ni le démarrage automatique.
+## Verrouillage pendant un rendu Remotion le 20 décembre 2026
+
+Deux exécutions successives de la composition de 300 s en profil standard, sur le même poste et avec les mêmes versions. La copie locale de la recette Remotion interroge le job toutes les deux secondes environ. Lors du second passage, elle appelle `LockWorkStation` une seule fois dès que le serveur indique `running` et au moins 5 % de progression.
+
+- Session ouverte pendant tout le premier rendu — 217 s côté client.
+- Second rendu — début à 11 h 11 min 45 s, demande de verrouillage à 6 %, état verrouillé confirmé par WTS à 11 h 12 min 02 s. Progression observée ensuite à 13 %, 44 % et 66 %. Envoi à 11 h 14 min 57 s et fin à 11 h 14 min 58 s, toujours verrouillé. Durée côté client de 195 s.
+- Une seule tentative du début à la livraison. Les 176 relevés verrouillés avec agent actif indiquent le même PID 8660, présent avant le verrouillage.
+
+Les deux MP4 téléchargés ont la même empreinte SHA-256 `0a58fb8ec9889b3664a7fec2614c2258c6a80c9892bb404af15ba670b0185c00`. Chaque fichier contient 9 000 images H.264 en 1920×1080 et du son AAC sur 300,01 s. Sur 60 repères, le décalage maximal mesuré est de 0,2 ms. Un essai par condition ne permet pas d'attribuer l'écart de durée au verrouillage. Seul Remotion a été testé pendant la transition.
+
+## Suite
+
+À exécuter sur le PC pour compléter SP-01 — fermer l'interface, éteindre l'écran, tester veille et réveil, déconnexion sans agent actif, redémarrage et réouverture de session. Le présent essai ne mesure pas le calcul pendant la veille ni le démarrage automatique.
