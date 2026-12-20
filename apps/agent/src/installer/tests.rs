@@ -273,3 +273,27 @@ async fn an_environment_is_built_from_the_verified_files_only() {
     }
     std::fs::remove_dir_all(data.root()).unwrap();
 }
+
+#[test]
+fn a_package_is_only_written_where_npm_would_put_it() {
+    for good in [
+        "node_modules/react",
+        "node_modules/@remotion/renderer",
+        "node_modules/a/node_modules/@b/c",
+    ] {
+        assert!(package_folder(good).is_some(), "{good}");
+    }
+    for bad in [
+        "node_modules",
+        "render/react",
+        "node_modules/..",
+        "node_modules/.bin",
+        "node_modules/a/b",
+        "node_modules/@a",
+        "node_modules/a/node_modules",
+        r"node_modules/a\..\..",
+        "node_modules/c:x",
+    ] {
+        assert!(package_folder(bad).is_none(), "{bad}");
+    }
+}

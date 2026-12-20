@@ -166,6 +166,13 @@ pub(crate) fn models(data: &DataDir, models: &Value) -> Option<Vec<PathBuf>> {
         .collect()
 }
 
+/// A file of an installed version that its manifest named for the adapter.
+pub(crate) fn program(root: &Path, field: &str) -> Option<PathBuf> {
+    let marker = read(&root.join("installed.json"))?;
+    let path = root.join(safe_path(marker[field].as_str()?)?);
+    path.is_file().then_some(path)
+}
+
 /// The version of a provider that runs. It only ever names a complete one.
 pub fn active(data: &DataDir, provider: &str) -> Option<String> {
     let found = read(&home(data, Kind::Provider, provider)?.join("active.json"))?;
@@ -402,6 +409,91 @@ async fn environment(root: &Path, python: &Value, log: &Path) -> Result<(), Fail
     Ok(())
 }
 
+/// A folder npm would write to, and nothing else: `node_modules/(@scope/)name`,
+/// possibly nested.
+fn package_folder(path: &str) -> Option<PathBuf> {
+    let mut parts = path.split('/').peekable();
+    let plain = |name: &str| plain_name(name) && !name.starts_with('.');
+    loop {
+        (parts.next()? == "node_modules").then_some(())?;
+        let mut name = parts.next()?;
+        if let Some(scope) = name.strip_prefix('@') {
+            plain(scope).then_some(())?;
+            name = parts.next()?;
+        }
+        plain(name).then_some(())?;
+        if parts.peek().is_none() {
+            return Some(path.split('/').collect());
+        }
+    }
+}
+
+/// npm packages unpacked where Node looks for them: none of their scripts runs.
+async fn packages(root: &Path, node: &Value, log: &Path) -> Result<(), Failure> {
+    let inside = |value: &Value| {
+        value
+            .as_str()
+            .and_then(safe_path)
+            .map(|relative| root.join(relative))
+    };
+    let interpreter = inside(&node["interpreter"]).ok_or(UNSAFE)?;
+    // A half built tree is never completed.
+    match std::fs::remove_dir_all(root.join("node_modules")) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(io_failure(error)),
+        _ => {}
+    }
+    let system = std::env::var_os("SystemRoot").ok_or(Failure("EXTRACTION_FAILED"))?;
+    let tar = Path::new(&system).join("System32").join("tar.exe");
+    for module in node["modules"].as_array().into_iter().flatten() {
+        let archive = inside(&module["archive"]).ok_or(UNSAFE)?;
+        let folder = module["path"]
+            .as_str()
+            .and_then(package_folder)
+            .ok_or(UNSAFE)?;
+        let target = root.join(folder);
+        std::fs::create_dir_all(&target).map_err(io_failure)?;
+        let mut command = Command::new(&tar);
+        // The single top folder of a package is not part of it.
+        command
+            .arg("-xzf")
+            .arg(archive)
+            .arg("-C")
+            .arg(target)
+            .arg("--strip-components=1");
+        step(command, log, "EXTRACTION_FAILED").await?;
+    }
+    let modules: Vec<&str> = node["imports"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let package = |name: &&str| {
+        !name.is_empty()
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "@/._-".contains(c))
+    };
+    if !modules.iter().all(package) {
+        return Err(UNSAFE);
+    }
+    if !modules.is_empty() {
+        let script: String = modules
+            .iter()
+            .map(|name| format!("await import('{name}');"))
+            .collect();
+        let mut check = Command::new(interpreter);
+        check
+            .args(["--input-type=module", "-e"])
+            .arg(script)
+            .current_dir(root)
+            .env_remove("NODE_PATH")
+            .env_remove("NODE_OPTIONS");
+        step(check, log, "HEALTH_CHECK_FAILED").await?;
+    }
+    Ok(())
+}
+
 /// Installs one manifest. `idle` says that no job runs: environments and
 /// activations wait for it, downloads do not.
 pub async fn install(
@@ -445,11 +537,15 @@ pub async fn install(
         if kind == Kind::Provider && !manifest["python"].is_null() {
             environment(&root, &manifest["python"], &log).await?;
         }
-        write_atomically(
-            &root.join("installed.json"),
-            &json!({ "id": id, "version": version }),
-        )
-        .map_err(io_failure)?;
+        let mut marker = json!({ "id": id, "version": version });
+        let node = &manifest["node"];
+        if kind == Kind::Provider && !node.is_null() {
+            packages(&root, node, &log).await?;
+            // What the adapter starts, relative to this directory.
+            marker["node"] = node["interpreter"].clone();
+            marker["browser"] = node["browser"].clone();
+        }
+        write_atomically(&root.join("installed.json"), &marker).map_err(io_failure)?;
     }
     if kind == Kind::Provider {
         wait().await;

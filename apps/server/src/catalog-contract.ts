@@ -9,13 +9,14 @@ export type ProviderManifest = {
   providerId: string; version: string; adapter: string; platform: 'windows-x64' | 'server-linux';
   files: ManifestFile[]; dependencies: { name: string; version: string }[]; license: string; source: string;
   python?: { interpreter: string; requirements?: string; wheels?: string; imports?: string[] };
+  node?: { interpreter: string; browser?: string; modules: { archive: string; path: string }[]; imports?: string[] };
 };
 export type ModelManifest = {
   id: string; providerId: string; version: string; files: ManifestFile[]; license: string; licenseEvidence: string;
   vramMiB?: number; ramMiB?: number; dependencies?: { modelId: string; version: string }[];
 };
 
-const DEFAULT_HOSTS = 'github.com,huggingface.co,download.pytorch.org,files.pythonhosted.org,nodejs.org,registry.npmjs.org';
+const DEFAULT_HOSTS = 'github.com,huggingface.co,download.pytorch.org,files.pythonhosted.org,nodejs.org,registry.npmjs.org,remotion.media';
 
 /** Hosts a worker may download from. */
 export const sourceHosts = (list = process.env.CATALOG_SOURCE_HOSTS || DEFAULT_HOSTS) =>
@@ -49,6 +50,26 @@ function checkUrl(value: string, path: string, hosts: Set<string>, errors: Field
   }
 }
 
+// Where npm puts a package, nested ones included: nothing else can be written to.
+const PACKAGE = '(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*';
+const MODULE_PATH = new RegExp(`^node_modules/${PACKAGE}(/node_modules/${PACKAGE})*$`);
+
+function checkNodeEnvironment({ node, files }: ProviderManifest, errors: FieldError[]) {
+  if (!node) return;
+  for (const field of ['interpreter', 'browser'] as const) {
+    const value = node[field];
+    if (value !== undefined && !safeRelativePath(value)) errors.push({ path: `/node/${field}`, message: 'is not a safe path' });
+  }
+  const listed = new Set(files.map((file) => file.relativePath));
+  const seen = new Set<string>();
+  node.modules.forEach(({ archive, path }, index) => {
+    const at = `/node/modules/${index}`;
+    if (!listed.has(archive)) errors.push({ path: `${at}/archive`, message: 'is not one of the files' });
+    if (!MODULE_PATH.test(path) || seen.has(path)) errors.push({ path: `${at}/path`, message: 'is not a package folder, or is used twice' });
+    seen.add(path);
+  });
+}
+
 /** Errors of a manifest in its draft form, as imported by the administrator. */
 export function checkManifest(kind: CatalogKind, body: unknown, hosts = sourceHosts()): FieldError[] {
   const validate = validators[kind];
@@ -80,6 +101,7 @@ export function checkManifest(kind: CatalogKind, body: unknown, hosts = sourceHo
     }
   });
   if (kind === 'provider') {
+    checkNodeEnvironment(manifest, errors);
     for (const field of ['interpreter', 'requirements', 'wheels'] as const) {
       const value = manifest.python?.[field];
       if (value !== undefined && !safeRelativePath(value)) {

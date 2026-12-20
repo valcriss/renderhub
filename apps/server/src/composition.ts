@@ -11,7 +11,7 @@ export const MAX_SECONDS = 600;
 export const MAX_LAYERS = 2000;
 export const MAX_ASSETS = 100;
 const MAX_ERRORS = 50;
-/** Generic families only: no font file is shipped before the renderer (RH-34). */
+/** Generic families only: the renderer ships no font file. */
 export const FONT_FAMILIES = ['sans-serif', 'serif', 'monospace'];
 
 type Layer = {

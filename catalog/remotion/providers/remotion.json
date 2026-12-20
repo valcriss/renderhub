@@ -1,0 +1,1783 @@
+{
+  "providerId": "remotion",
+  "version": "4.0.550",
+  "adapter": "remotion",
+  "platform": "windows-x64",
+  "files": [
+    {
+      "url": "https://nodejs.org/dist/v26.13.0/node-v26.13.0-win-x64.zip",
+      "relativePath": "node/node.zip",
+      "sha256": "dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a",
+      "sizeBytes": 41157375,
+      "extract": true
+    },
+    {
+      "url": "https://remotion.media/chromium-headless-shell-win-x64-158.0.8127.2.zip",
+      "relativePath": "browser/chrome.zip",
+      "sha256": "58afb19b136b32c36a9b879cedde3d8a05d0f5cfb2e60b6f17b7c0301e10299a",
+      "sizeBytes": 137435497,
+      "extract": true
+    },
+    {
+      "url": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.20.tgz",
+      "relativePath": "packages/babel-helper-string-parser-7.29.20.tar.gz",
+      "sha256": "e3f9a907f126de04a29e329784d070b6a5bac748c7504c75f3111c5e4d80abd4",
+      "sizeBytes": 8585
+    },
+    {
+      "url": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.20.tgz",
+      "relativePath": "packages/babel-helper-validator-identifier-7.29.20.tar.gz",
+      "sha256": "b0719b2990bdd59c88990151cfc928b13d76e11fa9c7082541370a908d698c1e",
+      "sizeBytes": 14251
+    },
+    {
+      "url": "https://registry.npmjs.org/@babel/parser/-/parser-7.24.1.tgz",
+      "relativePath": "packages/babel-parser-7.24.1.tar.gz",
+      "sha256": "d497b5f4a6f8ecfdf02cdd5447c0d6a00fed9ad46bcf02884c42acfd66caee76",
+      "sizeBytes": 417310
+    },
+    {
+      "url": "https://registry.npmjs.org/@babel/types/-/types-7.24.0.tgz",
+      "relativePath": "packages/babel-types-7.24.0.tar.gz",
+      "sha256": "2033fd0bebd1bf434971c9bf32b4aa95a25cb8aa49daa4c372320f7d3461df73",
+      "sizeBytes": 260731
+    },
+    {
+      "url": "https://registry.npmjs.org/@emnapi/core/-/core-1.11.3.tgz",
+      "relativePath": "packages/emnapi-core-1.11.3.tar.gz",
+      "sha256": "2f902aa197cf64722e5afddabecf4af94f8cab161d06b2f036bc29f2039136de",
+      "sizeBytes": 261957
+    },
+    {
+      "url": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.3.tgz",
+      "relativePath": "packages/emnapi-runtime-1.11.3.tar.gz",
+      "sha256": "e6eb8913a08b551436d65f9a5cfbdcc8006f58e6798226d24e695c25679b5e49",
+      "sizeBytes": 68501
+    },
+    {
+      "url": "https://registry.npmjs.org/@emnapi/wasi-threads/-/wasi-threads-1.2.3.tgz",
+      "relativePath": "packages/emnapi-wasi-threads-1.2.3.tar.gz",
+      "sha256": "e1fc19dd8ecfde1313fd6afdf9b41a1a22c690c59cd6b384a5c7c97f96acde33",
+      "sizeBytes": 40991
+    },
+    {
+      "url": "https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.28.1.tgz",
+      "relativePath": "packages/esbuild-win32-x64-0.28.1.tar.gz",
+      "sha256": "5c5d62da7572b57ddc1fa3caedc36c1218b5d8d02ce9c7ee70e3339fce4453c4",
+      "sizeBytes": 4818189
+    },
+    {
+      "url": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
+      "relativePath": "packages/jridgewell-gen-mapping-0.3.13.tar.gz",
+      "sha256": "bc16f658c1f6d63e0c8738ab881d03f49f1955d8f853cdcb8f7d315cf62f0082",
+      "sizeBytes": 17972
+    },
+    {
+      "url": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz",
+      "relativePath": "packages/jridgewell-resolve-uri-3.1.3.tar.gz",
+      "sha256": "09e2fd7a6d33bac00b0f2d8a40701c941fcc25c968be108568650f6a06b8fb22",
+      "sizeBytes": 9689
+    },
+    {
+      "url": "https://registry.npmjs.org/@jridgewell/source-map/-/source-map-0.3.11.tgz",
+      "relativePath": "packages/jridgewell-source-map-0.3.11.tar.gz",
+      "sha256": "002115a6e70a202b154333b911f30575aa0164e865a83fb1c766047a579d3ce5",
+      "sizeBytes": 7371
+    },
+    {
+      "url": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz",
+      "relativePath": "packages/jridgewell-sourcemap-codec-1.6.0.tar.gz",
+      "sha256": "f30a35f6af8c347d01b8ff2f8662272f7d986cf21b916704d86c249a90b97e25",
+      "sizeBytes": 18401
+    },
+    {
+      "url": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
+      "relativePath": "packages/jridgewell-trace-mapping-0.3.31.tar.gz",
+      "sha256": "c64c71a119630d5abe8246889edf334b2ca9ddad094e20d623332956b1453ccf",
+      "sizeBytes": 30747
+    },
+    {
+      "url": "https://registry.npmjs.org/@mediabunny/aac-encoder/-/aac-encoder-1.66.0.tgz",
+      "relativePath": "packages/mediabunny-aac-encoder-1.66.0.tar.gz",
+      "sha256": "85589aa76c21b7a60f5676c6fb41b51e7f6b0bd9ee06ec9832e8848a4a4fa26b",
+      "sizeBytes": 1455961
+    },
+    {
+      "url": "https://registry.npmjs.org/@mediabunny/flac-encoder/-/flac-encoder-1.66.0.tgz",
+      "relativePath": "packages/mediabunny-flac-encoder-1.66.0.tar.gz",
+      "sha256": "071dcb1ec524a8e526280bb5e85b4c3efa31f3d4f71f5581088e73f9d88664a6",
+      "sizeBytes": 444899
+    },
+    {
+      "url": "https://registry.npmjs.org/@mediabunny/mp3-encoder/-/mp3-encoder-1.66.0.tgz",
+      "relativePath": "packages/mediabunny-mp3-encoder-1.66.0.tar.gz",
+      "sha256": "3d0b6f1b2e19c055a2e834eab5746a9d434488be50e38c866ca96af59f941879",
+      "sizeBytes": 626772
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/bundler/-/bundler-4.0.550.tgz",
+      "relativePath": "packages/remotion-bundler-4.0.550.tar.gz",
+      "sha256": "8f43918afe7876042140fcd0651376b85cf4f3904c2d90136b6ba645d943708d",
+      "sizeBytes": 47664
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/captions/-/captions-4.0.550.tgz",
+      "relativePath": "packages/remotion-captions-4.0.550.tar.gz",
+      "sha256": "48bfe88f0abfc5aa25b040c16b5322f39712f3d9660204bd3c66ef5db2f771c2",
+      "sizeBytes": 8376
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/codemods/-/codemods-4.0.550.tgz",
+      "relativePath": "packages/remotion-codemods-4.0.550.tar.gz",
+      "sha256": "106664065eccfac1609767b6699f416f010f882c7c1d283637458060cf917c9d",
+      "sizeBytes": 1078813
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/compositor-win32-x64-msvc/-/compositor-win32-x64-msvc-4.0.550.tgz",
+      "relativePath": "packages/remotion-compositor-win32-x64-msvc-4.0.550.tar.gz",
+      "sha256": "06ac2c6312d6215b084ae842561b15b4efd1ade67498661c7ee55f487f40a1c7",
+      "sizeBytes": 10779595
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/effects/-/effects-4.0.550.tgz",
+      "relativePath": "packages/remotion-effects-4.0.550.tar.gz",
+      "sha256": "65462e2b4ee6924a00c282e78ca12811ea6766c92af7b740236ae31f44a6e6f9",
+      "sizeBytes": 805722
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/elevenlabs/-/elevenlabs-4.0.550.tgz",
+      "relativePath": "packages/remotion-elevenlabs-4.0.550.tar.gz",
+      "sha256": "ebe59fd1b2f962ae825ffec3a86809cd80257514851db256c0880ef7b5c3eafa",
+      "sizeBytes": 3925
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/licensing/-/licensing-4.0.550.tgz",
+      "relativePath": "packages/remotion-licensing-4.0.550.tar.gz",
+      "sha256": "bf94b0f171a413ab0d2ebc878f5844308b868925cf218b1c0d2486303538d5b4",
+      "sizeBytes": 4970
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/media/-/media-4.0.550.tgz",
+      "relativePath": "packages/remotion-media-4.0.550.tar.gz",
+      "sha256": "cb0f8968f0ebf1095b4c4d33efa2d179c6ac9e0d5e839ac1c6ea4459540a942c",
+      "sizeBytes": 81546
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/media-utils/-/media-utils-4.0.550.tgz",
+      "relativePath": "packages/remotion-media-utils-4.0.550.tar.gz",
+      "sha256": "2a8b8391b8e9ecbc8473176e15a3ea2da40eafb685f11f7c7b1b897925b338fd",
+      "sizeBytes": 28908
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/openai-whisper/-/openai-whisper-4.0.550.tgz",
+      "relativePath": "packages/remotion-openai-whisper-4.0.550.tar.gz",
+      "sha256": "5cbc4a1469d61e3d1367d173bbe2f372edb6e37b09d35f0f6f78280369332024",
+      "sizeBytes": 4549
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/paths/-/paths-4.0.550.tgz",
+      "relativePath": "packages/remotion-paths-4.0.550.tar.gz",
+      "sha256": "d506dbebb77f60514ccd9159a3e205d1fd155045e11d154d390363dda7b30d8a",
+      "sizeBytes": 64437
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/player/-/player-4.0.550.tgz",
+      "relativePath": "packages/remotion-player-4.0.550.tar.gz",
+      "sha256": "b5760f8cf9f958bf51854da6579019d3a9654824e0f8ddd84cdf9c9d6deb43e3",
+      "sizeBytes": 80138
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/renderer/-/renderer-4.0.550.tgz",
+      "relativePath": "packages/remotion-renderer-4.0.550.tar.gz",
+      "sha256": "97adcc337f925a02c14f06e12def0f0b80e715d018290b6f7ab62c3929fb52e2",
+      "sizeBytes": 572641
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/sdk/-/sdk-4.0.550.tgz",
+      "relativePath": "packages/remotion-sdk-4.0.550.tar.gz",
+      "sha256": "03722f0f72973c4e2de25dcfb550d4ede79f755d0e5f57b006e69c6e78f1a4e9",
+      "sizeBytes": 118760
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/streaming/-/streaming-4.0.550.tgz",
+      "relativePath": "packages/remotion-streaming-4.0.550.tar.gz",
+      "sha256": "82a77304b3d99d1cbc3b1c4b9748678bff3d7887387c94e8bf59085c322f9494",
+      "sizeBytes": 4148
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/studio/-/studio-4.0.550.tgz",
+      "relativePath": "packages/remotion-studio-4.0.550.tar.gz",
+      "sha256": "81d950779df84f6c278efb8e7ed6beb69b57d30e63ea791eb46d89c3ad46df78",
+      "sizeBytes": 2894843
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/studio-protocol/-/studio-protocol-4.0.550.tgz",
+      "relativePath": "packages/remotion-studio-protocol-4.0.550.tar.gz",
+      "sha256": "8c761dfd3cbfeec7830e7275a5badd858c42f94250045674dc3ed92c16ba1ace",
+      "sizeBytes": 64234
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/studio-shared/-/studio-shared-4.0.550.tgz",
+      "relativePath": "packages/remotion-studio-shared-4.0.550.tar.gz",
+      "sha256": "f87d82e23cb45810e69d660ae3e9ebae22ea9fb6f9f05673b1b541760e4dd46a",
+      "sizeBytes": 112927
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/timeline-utils/-/timeline-utils-4.0.550.tgz",
+      "relativePath": "packages/remotion-timeline-utils-4.0.550.tar.gz",
+      "sha256": "d5f017959ae67f30b1a7826bf1921d1ec5b4d02dd91fa4b19670291b2d87de33",
+      "sizeBytes": 45492
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/web-renderer/-/web-renderer-4.0.550.tgz",
+      "relativePath": "packages/remotion-web-renderer-4.0.550.tar.gz",
+      "sha256": "5038bbee23537c41da558f6aca0e46b0e17b2e5a686c2b2105454bfeea42eb76",
+      "sizeBytes": 108170
+    },
+    {
+      "url": "https://registry.npmjs.org/@remotion/zod-types/-/zod-types-4.0.550.tgz",
+      "relativePath": "packages/remotion-zod-types-4.0.550.tar.gz",
+      "sha256": "62ac26175bf479da0b01e1c86a8b91cc0a984f7574dce76bc61b02796005d159",
+      "sizeBytes": 2351
+    },
+    {
+      "url": "https://registry.npmjs.org/@rspack/binding/-/binding-2.3.0.tgz",
+      "relativePath": "packages/rspack-binding-2.3.0.tar.gz",
+      "sha256": "43dcdae5cb5294e25666d0312d1be2e711148a5e1972dea2819f7d5077d7aca5",
+      "sizeBytes": 27716
+    },
+    {
+      "url": "https://registry.npmjs.org/@rspack/binding-win32-x64-msvc/-/binding-win32-x64-msvc-2.3.0.tgz",
+      "relativePath": "packages/rspack-binding-win32-x64-msvc-2.3.0.tar.gz",
+      "sha256": "fda0897bb33917bbaebed54c8faf9d9e6b99fe303757062a56ed5700224b9f5d",
+      "sizeBytes": 20610408
+    },
+    {
+      "url": "https://registry.npmjs.org/@rspack/core/-/core-2.3.0.tgz",
+      "relativePath": "packages/rspack-core-2.3.0.tar.gz",
+      "sha256": "c6946452cedee2e110f87464e02756dd7d770eaeccf068f809254451aeb9be2f",
+      "sizeBytes": 396350
+    },
+    {
+      "url": "https://registry.npmjs.org/@rspack/plugin-react-refresh/-/plugin-react-refresh-2.0.2.tgz",
+      "relativePath": "packages/rspack-plugin-react-refresh-2.0.2.tar.gz",
+      "sha256": "9e2e062e5f91c1740594aa4ef51c3f5e92b65769778ac76cb98d8944d06b892c",
+      "sizeBytes": 8531
+    },
+    {
+      "url": "https://registry.npmjs.org/@tanstack/react-virtual/-/react-virtual-3.14.9.tgz",
+      "relativePath": "packages/tanstack-react-virtual-3.14.9.tar.gz",
+      "sha256": "f9ebfa2f9ee53eade32cefdc3d33b1d0cb5a2cab7c53f6ba42ed591e8508a4bb",
+      "sizeBytes": 9067
+    },
+    {
+      "url": "https://registry.npmjs.org/@tanstack/virtual-core/-/virtual-core-3.17.7.tgz",
+      "relativePath": "packages/tanstack-virtual-core-3.17.7.tar.gz",
+      "sha256": "166b2573e9bcdf04d4ab425cba76e27963c7620a332e22f00cc1c43bfad3e718",
+      "sizeBytes": 101693
+    },
+    {
+      "url": "https://registry.npmjs.org/@types/dom-mediacapture-transform/-/dom-mediacapture-transform-0.1.12.tgz",
+      "relativePath": "packages/types-dom-mediacapture-transform-0.1.12.tar.gz",
+      "sha256": "5aa2ba64e29d43f69b0d3a56ad33933a9665f234e0c498ee87500ffc54449fb9",
+      "sizeBytes": 3085
+    },
+    {
+      "url": "https://registry.npmjs.org/@types/dom-webcodecs/-/dom-webcodecs-0.1.13.tgz",
+      "relativePath": "packages/types-dom-webcodecs-0.1.13.tar.gz",
+      "sha256": "f4334b7a34dac2334661b5862348fb0c7c34c2025579f7b3367b305a8d102bb5",
+      "sizeBytes": 5015
+    },
+    {
+      "url": "https://registry.npmjs.org/@types/eslint/-/eslint-9.6.1.tgz",
+      "relativePath": "packages/types-eslint-9.6.1.tar.gz",
+      "sha256": "efdbf20891541064adf48c4b6e3cad1b0cc4e99a5d29620fdc5b724de88ee5d0",
+      "sizeBytes": 27661
+    },
+    {
+      "url": "https://registry.npmjs.org/@types/eslint-scope/-/eslint-scope-3.7.7.tgz",
+      "relativePath": "packages/types-eslint-scope-3.7.7.tar.gz",
+      "sha256": "bd7db8955e1bfd546c00522cbc21cb68028ed341dfaee403a8ca86fb1fbb5cea",
+      "sizeBytes": 2139
+    },
+    {
+      "url": "https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz",
+      "relativePath": "packages/types-estree-1.0.11.tar.gz",
+      "sha256": "7a36d18f2a13dec9bf6b2f51ddfdefc9f7e11478a9d651f08149277f74b76850",
+      "sizeBytes": 5988
+    },
+    {
+      "url": "https://registry.npmjs.org/@types/json-schema/-/json-schema-7.0.15.tgz",
+      "relativePath": "packages/types-json-schema-7.0.15.tar.gz",
+      "sha256": "12dcb1dcff7099bff0663fc220551ba53fcf23c136a22375e323bb6626d95724",
+      "sizeBytes": 6145
+    },
+    {
+      "url": "https://registry.npmjs.org/@types/node/-/node-26.6.12.tgz",
+      "relativePath": "packages/types-node-26.6.12.tar.gz",
+      "sha256": "6f95258fb2191ed1bd8b5c4e5408e90493e21d33458e14223328612bb2dd7cc2",
+      "sizeBytes": 480435
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/ast/-/ast-1.14.1.tgz",
+      "relativePath": "packages/webassemblyjs-ast-1.14.1.tar.gz",
+      "sha256": "e0977a28a563d44e2870e481cd0efbe717e9389376c5aa86f86c65565c14bd82",
+      "sizeBytes": 29348
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/floating-point-hex-parser/-/floating-point-hex-parser-1.13.2.tgz",
+      "relativePath": "packages/webassemblyjs-floating-point-hex-parser-1.13.2.tar.gz",
+      "sha256": "edaa813555da3493cac3d1db8e2cb4e22d3fa0664ae4b72ff5e8ee9abcf54ac4",
+      "sizeBytes": 2541
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/helper-api-error/-/helper-api-error-1.13.2.tgz",
+      "relativePath": "packages/webassemblyjs-helper-api-error-1.13.2.tar.gz",
+      "sha256": "61bbaa607dd4ee3cd10b7e0ceadcd6e0f3049ccd98bb56fa3410aa42145c2e21",
+      "sizeBytes": 2601
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/helper-buffer/-/helper-buffer-1.14.1.tgz",
+      "relativePath": "packages/webassemblyjs-helper-buffer-1.14.1.tar.gz",
+      "sha256": "caffbef034aab6234ab877028c9563c482c36df47cc2644a415ce644b7c39d84",
+      "sizeBytes": 2904
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/helper-numbers/-/helper-numbers-1.13.2.tgz",
+      "relativePath": "packages/webassemblyjs-helper-numbers-1.13.2.tar.gz",
+      "sha256": "e836ef51b3ad1db1645d0ed19f03f2648198b7be81821729b09642e19e2a6c84",
+      "sizeBytes": 2329
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/helper-wasm-bytecode/-/helper-wasm-bytecode-1.13.2.tgz",
+      "relativePath": "packages/webassemblyjs-helper-wasm-bytecode-1.13.2.tar.gz",
+      "sha256": "7b57c6bd44cd96b499fd09656a8e00e8db71e207fd86544148b19a9b3fba48f7",
+      "sizeBytes": 4703
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/helper-wasm-section/-/helper-wasm-section-1.14.1.tgz",
+      "relativePath": "packages/webassemblyjs-helper-wasm-section-1.14.1.tar.gz",
+      "sha256": "4f6e7befc673500371e705e506e5874687a29fa189975479445f28e68b5127dd",
+      "sizeBytes": 4106
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/ieee754/-/ieee754-1.13.2.tgz",
+      "relativePath": "packages/webassemblyjs-ieee754-1.13.2.tar.gz",
+      "sha256": "f63dca3975f83f82f60790a306264dbdaa08ae3e7d588e24a41a3bd7c7cf21f4",
+      "sizeBytes": 1816
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/leb128/-/leb128-1.13.2.tgz",
+      "relativePath": "packages/webassemblyjs-leb128-1.13.2.tar.gz",
+      "sha256": "6c83b36b56e5454e21d404bd7af60699330f6f3afdede50390524fa2d8e7caaf",
+      "sizeBytes": 10067
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/utf8/-/utf8-1.13.2.tgz",
+      "relativePath": "packages/webassemblyjs-utf8-1.13.2.tar.gz",
+      "sha256": "fe434892731dd34cf4a71c810372414cb0f9c018825801a8e9963617f4e8c383",
+      "sizeBytes": 3056
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/wasm-edit/-/wasm-edit-1.14.1.tgz",
+      "relativePath": "packages/webassemblyjs-wasm-edit-1.14.1.tar.gz",
+      "sha256": "8d83ae3b7d3d0cc1cf7a9b72a50a15de4d403d152e4925bb2d8d04fed467d322",
+      "sizeBytes": 6638
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/wasm-gen/-/wasm-gen-1.14.1.tgz",
+      "relativePath": "packages/webassemblyjs-wasm-gen-1.14.1.tar.gz",
+      "sha256": "ebf25d3d0c0b9aa7101df6cc3916c7d8805023ad59e482713d7a2021a60951c2",
+      "sizeBytes": 4882
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/wasm-opt/-/wasm-opt-1.14.1.tgz",
+      "relativePath": "packages/webassemblyjs-wasm-opt-1.14.1.tar.gz",
+      "sha256": "111bc0e775093d3ae9002da502716432401a36df6d75bccc32fe1b76b43ec05f",
+      "sizeBytes": 3411
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/wasm-parser/-/wasm-parser-1.14.1.tgz",
+      "relativePath": "packages/webassemblyjs-wasm-parser-1.14.1.tar.gz",
+      "sha256": "b778ef710a007cc5fd12168c2b8ccad9e0e7fdca9756533b14b53f6a1d528378",
+      "sizeBytes": 25084
+    },
+    {
+      "url": "https://registry.npmjs.org/@webassemblyjs/wast-printer/-/wast-printer-1.14.1.tgz",
+      "relativePath": "packages/webassemblyjs-wast-printer-1.14.1.tar.gz",
+      "sha256": "4f2d1195a11e18160547f5345277ebeb9dcad8c9c589fa3b3d2c23b26fd3bcd3",
+      "sizeBytes": 5303
+    },
+    {
+      "url": "https://registry.npmjs.org/@xtuc/ieee754/-/ieee754-1.2.0.tgz",
+      "relativePath": "packages/xtuc-ieee754-1.2.0.tar.gz",
+      "sha256": "42cb1a267b197da8c43ce170df9dca0e93450f6281705549e20dd4588443edec",
+      "sizeBytes": 3187
+    },
+    {
+      "url": "https://registry.npmjs.org/@xtuc/long/-/long-4.2.2.tgz",
+      "relativePath": "packages/xtuc-long-4.2.2.tar.gz",
+      "sha256": "7c8bd26cb0b9aa8cf7eb8fdbab8f4c168629b57ec7dfabcc7d6312b7a748f660",
+      "sizeBytes": 40453
+    },
+    {
+      "url": "https://registry.npmjs.org/acorn/-/acorn-8.19.2.tgz",
+      "relativePath": "packages/acorn-8.19.2.tar.gz",
+      "sha256": "1ba033910f0e1ad8619193ab37c1319eaea004a103501f346585732f4bf1cba8",
+      "sizeBytes": 135632
+    },
+    {
+      "url": "https://registry.npmjs.org/acorn-import-phases/-/acorn-import-phases-1.0.4.tgz",
+      "relativePath": "packages/acorn-import-phases-1.0.4.tar.gz",
+      "sha256": "2d940ee4fedb089eae05ac9c8b14f18e15f764c72f81fbc058ab684e383b1fc1",
+      "sizeBytes": 2860
+    },
+    {
+      "url": "https://registry.npmjs.org/ajv/-/ajv-8.20.0.tgz",
+      "relativePath": "packages/ajv-8.20.0.tar.gz",
+      "sha256": "b2f0b3a893bbb8cc5efb6814f08b1499e19e31d5dd73683f5893382f48f6e7b3",
+      "sizeBytes": 217611
+    },
+    {
+      "url": "https://registry.npmjs.org/ajv-formats/-/ajv-formats-3.0.1.tgz",
+      "relativePath": "packages/ajv-formats-3.0.1.tar.gz",
+      "sha256": "f4d6980fd367381fd29199066911e863db8d97496613b6c2c5b91563a150acc5",
+      "sizeBytes": 15999
+    },
+    {
+      "url": "https://registry.npmjs.org/ajv-keywords/-/ajv-keywords-5.1.0.tgz",
+      "relativePath": "packages/ajv-keywords-5.1.0.tar.gz",
+      "sha256": "346ba44c7f92642b93433fe690a7c4d2385dbc44c26a9fa08d9d927b7b3fa351",
+      "sizeBytes": 31758
+    },
+    {
+      "url": "https://registry.npmjs.org/ast-types/-/ast-types-0.16.1.tgz",
+      "relativePath": "packages/ast-types-0.16.1.tar.gz",
+      "sha256": "ab08015b2b359f6ec90560a90f809351d8d2a03433ea48d8d6f0ba387e9ac4e3",
+      "sizeBytes": 102055
+    },
+    {
+      "url": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.45.tgz",
+      "relativePath": "packages/baseline-browser-mapping-2.11.45.tar.gz",
+      "sha256": "5b8b5d5b0a096a8fc4ed5e3c08d717756d04459386cfae7c99fd81c28c0cea20",
+      "sizeBytes": 42340
+    },
+    {
+      "url": "https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz",
+      "relativePath": "packages/browserslist-4.29.6.tar.gz",
+      "sha256": "7fc8b546e5eed35909c24815e68da674b281c078a18e6dec8c98053839446e52",
+      "sizeBytes": 19079
+    },
+    {
+      "url": "https://registry.npmjs.org/buffer-from/-/buffer-from-1.1.2.tgz",
+      "relativePath": "packages/buffer-from-1.1.2.tar.gz",
+      "sha256": "9c2b03d59eca8f463a1927e07273ddaa87785fe3f61626c42b005540e962e343",
+      "sizeBytes": 2313
+    },
+    {
+      "url": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001835.tgz",
+      "relativePath": "packages/caniuse-lite-1.0.30001835.tar.gz",
+      "sha256": "afc931590b2b0ac587355b14f3367ae0726cadf7dc2594e211612ff1f8074102",
+      "sizeBytes": 121289
+    },
+    {
+      "url": "https://registry.npmjs.org/chrome-trace-event/-/chrome-trace-event-1.0.4.tgz",
+      "relativePath": "packages/chrome-trace-event-1.0.4.tar.gz",
+      "sha256": "9d4bb078891055744ab0c2a61565fa58f3e20945db63c0aeac90483f9d5e73e2",
+      "sizeBytes": 3700
+    },
+    {
+      "url": "https://registry.npmjs.org/client-zip/-/client-zip-2.5.1.tgz",
+      "relativePath": "packages/client-zip-2.5.1.tar.gz",
+      "sha256": "139172ad8dedb7eb54f6769c8dfe0561402588967273c32c05a72e3f413a30af",
+      "sizeBytes": 15091
+    },
+    {
+      "url": "https://registry.npmjs.org/commander/-/commander-2.20.3.tgz",
+      "relativePath": "packages/commander-2.20.3.tar.gz",
+      "sha256": "3c02903de017a98d4dc3fe2bed4900beb0d04cf7b679dca0915fd8c759652b55",
+      "sizeBytes": 18702
+    },
+    {
+      "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
+      "relativePath": "packages/cross-spawn-7.1.2.tar.gz",
+      "sha256": "0410553aef3843250cad63603c4d808217ac1ed9f16381879b8617696f64c101",
+      "sizeBytes": 8790
+    },
+    {
+      "url": "https://registry.npmjs.org/css-loader/-/css-loader-7.1.4.tgz",
+      "relativePath": "packages/css-loader-7.1.4.tar.gz",
+      "sha256": "c958ef5433dde32cc267d79f63df2dcab5d9ce0b748057c650e10dda66b39281",
+      "sizeBytes": 32804
+    },
+    {
+      "url": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+      "relativePath": "packages/semver-7.8.6.tar.gz",
+      "sha256": "c6584c324e8b1e5d0403c6c16ee2b25dd61567c13f0449a58820350c21cd71bf",
+      "sizeBytes": 33566
+    },
+    {
+      "url": "https://registry.npmjs.org/define-lazy-prop/-/define-lazy-prop-2.0.0.tgz",
+      "relativePath": "packages/define-lazy-prop-2.0.0.tar.gz",
+      "sha256": "d53db1b311f0dede029a0877231cdbc5abcc8221feb9e95bbd14ed1060dccee6",
+      "sizeBytes": 2117
+    },
+    {
+      "url": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.513.tgz",
+      "relativePath": "packages/electron-to-chromium-1.5.513.tar.gz",
+      "sha256": "7b577b44c7da8c15e21093f9bbbab8490d044e177efb38b61ea2920719dd76b5",
+      "sizeBytes": 37286
+    },
+    {
+      "url": "https://registry.npmjs.org/enhanced-resolve/-/enhanced-resolve-5.27.3.tgz",
+      "relativePath": "packages/enhanced-resolve-5.27.3.tar.gz",
+      "sha256": "c60f583148bb4956bd12d4af987c929f001e17107d6e454f39eb1f3e886be1f5",
+      "sizeBytes": 143394
+    },
+    {
+      "url": "https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-2.3.2.tgz",
+      "relativePath": "packages/es-module-lexer-2.3.2.tar.gz",
+      "sha256": "99b4da5f3bd7cc4483f3d892ee9037b10a1da26ac5bec374038cf0bd4a52e1a7",
+      "sizeBytes": 59919
+    },
+    {
+      "url": "https://registry.npmjs.org/esbuild/-/esbuild-0.28.1.tgz",
+      "relativePath": "packages/esbuild-0.28.1.tar.gz",
+      "sha256": "eb8ef756f8299d16d5c8b35678606d715ba29923f500db7b37c181310eed40a5",
+      "sizeBytes": 34131
+    },
+    {
+      "url": "https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz",
+      "relativePath": "packages/escalade-3.2.0.tar.gz",
+      "sha256": "ba2755afc0e6c6705326711fd218ebe107a527eccbd6485155fde98ed000bee7",
+      "sizeBytes": 4483
+    },
+    {
+      "url": "https://registry.npmjs.org/eslint-scope/-/eslint-scope-5.1.1.tgz",
+      "relativePath": "packages/eslint-scope-5.1.1.tar.gz",
+      "sha256": "b5d26255cc994fa39aa49a70a1f068ce0272743b4b8adda8d7f6399f15f43118",
+      "sizeBytes": 16718
+    },
+    {
+      "url": "https://registry.npmjs.org/esprima/-/esprima-4.0.1.tgz",
+      "relativePath": "packages/esprima-4.0.1.tar.gz",
+      "sha256": "d8a1910e9cbecc95b4c5df75376c46a7a9261859c294ef91505c1442e093cc74",
+      "sizeBytes": 52078
+    },
+    {
+      "url": "https://registry.npmjs.org/esrecurse/-/esrecurse-4.3.0.tgz",
+      "relativePath": "packages/esrecurse-4.3.0.tar.gz",
+      "sha256": "3ecf9370d7296b47b570c88a11f70b35bb965af8d536536b259eb55f9b793b61",
+      "sizeBytes": 4053
+    },
+    {
+      "url": "https://registry.npmjs.org/estraverse/-/estraverse-5.3.0.tgz",
+      "relativePath": "packages/estraverse-5.3.0.tar.gz",
+      "sha256": "3e8d45da5b8085a4a8d51368ffead5b551a502c286978962a05d5c8e0d72fda6",
+      "sizeBytes": 8052
+    },
+    {
+      "url": "https://registry.npmjs.org/estraverse/-/estraverse-4.3.0.tgz",
+      "relativePath": "packages/estraverse-4.3.0.tar.gz",
+      "sha256": "7f262b147df8eeb209d0b7220b4dff6c70a5b1edba157bf335cee0bb71b9f1ae",
+      "sizeBytes": 7883
+    },
+    {
+      "url": "https://registry.npmjs.org/events/-/events-3.3.0.tgz",
+      "relativePath": "packages/events-3.3.0.tar.gz",
+      "sha256": "2c30dd630b58299bdfaac8688f763c6f312d29779c500b1e3701a1d4fb3b534b",
+      "sizeBytes": 16574
+    },
+    {
+      "url": "https://registry.npmjs.org/execa/-/execa-5.1.1.tgz",
+      "relativePath": "packages/execa-5.1.1.tar.gz",
+      "sha256": "6fdd821f7b8d62867017c9729c362de3992c607fb59bcf8c95d96bc9d0196cf3",
+      "sizeBytes": 14494
+    },
+    {
+      "url": "https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz",
+      "relativePath": "packages/fast-deep-equal-3.1.3.tar.gz",
+      "sha256": "b019a0980f27638dc3f85836b0e478f188e00d7a6e5852c0819fa86f56e47b8f",
+      "sizeBytes": 3656
+    },
+    {
+      "url": "https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz",
+      "relativePath": "packages/fast-uri-3.1.9.tar.gz",
+      "sha256": "4f5a67f7b61110aae7b3ad38e806627f5712f4c150bd38eb804a562e69a9ee5e",
+      "sizeBytes": 50086
+    },
+    {
+      "url": "https://registry.npmjs.org/fs-monkey/-/fs-monkey-1.0.3.tgz",
+      "relativePath": "packages/fs-monkey-1.0.3.tar.gz",
+      "sha256": "bcb021a434c0c7bcc5b4214391da636fa9ad14257dc2d3dcbdc668db10ce89f7",
+      "sizeBytes": 7199
+    },
+    {
+      "url": "https://registry.npmjs.org/get-stream/-/get-stream-6.0.1.tgz",
+      "relativePath": "packages/get-stream-6.0.1.tar.gz",
+      "sha256": "932b374872f6626198963d6fba7f93164bd6b4f12aad4ebcd16b49717be51622",
+      "sizeBytes": 4273
+    },
+    {
+      "url": "https://registry.npmjs.org/glob-to-regexp/-/glob-to-regexp-0.4.1.tgz",
+      "relativePath": "packages/glob-to-regexp-0.4.1.tar.gz",
+      "sha256": "1fb53eed4789cff420e8e85db16a7d0141d6accf91daead3ca0e670864afd0ac",
+      "sizeBytes": 4489
+    },
+    {
+      "url": "https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.12.tgz",
+      "relativePath": "packages/graceful-fs-4.2.12.tar.gz",
+      "sha256": "4ce49e6df444e0e984000530452b68dae551d7f9aefe832dc6fbfbf583b0cc6a",
+      "sizeBytes": 9935
+    },
+    {
+      "url": "https://registry.npmjs.org/has-flag/-/has-flag-4.0.0.tgz",
+      "relativePath": "packages/has-flag-4.0.0.tar.gz",
+      "sha256": "77a7eb1411d927bb8a5ca7069dbe168886d63c88f446f0b81500a2cf23ddb5b1",
+      "sizeBytes": 2206
+    },
+    {
+      "url": "https://registry.npmjs.org/human-signals/-/human-signals-2.1.0.tgz",
+      "relativePath": "packages/human-signals-2.1.0.tar.gz",
+      "sha256": "bef9e69fde224e067907418f9e01218fda00bdea4101c33b05b56046f42936b8",
+      "sizeBytes": 12287
+    },
+    {
+      "url": "https://registry.npmjs.org/icss-utils/-/icss-utils-5.1.0.tgz",
+      "relativePath": "packages/icss-utils-5.1.0.tar.gz",
+      "sha256": "8020830a75369887881c2d03656044b119be8100426365aff4156c368fe73a90",
+      "sizeBytes": 4025
+    },
+    {
+      "url": "https://registry.npmjs.org/is-docker/-/is-docker-2.2.1.tgz",
+      "relativePath": "packages/is-docker-2.2.1.tar.gz",
+      "sha256": "4816d000f42fb8bbe0eba6ba9a233174e1c8b806e1863ae4121e9bc536eb41ac",
+      "sizeBytes": 1689
+    },
+    {
+      "url": "https://registry.npmjs.org/is-stream/-/is-stream-2.0.1.tgz",
+      "relativePath": "packages/is-stream-2.0.1.tar.gz",
+      "sha256": "3501ff72a20b78f1a2170a4982d82d9a71d16b99a935bec9787f1c486d61b6d7",
+      "sizeBytes": 2222
+    },
+    {
+      "url": "https://registry.npmjs.org/is-wsl/-/is-wsl-2.2.0.tgz",
+      "relativePath": "packages/is-wsl-2.2.0.tar.gz",
+      "sha256": "8c79cc7a7f393fbdc802a52f9c2cfea9e2d5630584c570e5c10028c252657438",
+      "sizeBytes": 2011
+    },
+    {
+      "url": "https://registry.npmjs.org/isexe/-/isexe-2.0.0.tgz",
+      "relativePath": "packages/isexe-2.0.0.tar.gz",
+      "sha256": "47cfe872e088e28c53b736fef305324b57cc1cfc9f72a9b0f769f92731cb8359",
+      "sizeBytes": 3756
+    },
+    {
+      "url": "https://registry.npmjs.org/jest-worker/-/jest-worker-27.5.1.tgz",
+      "relativePath": "packages/jest-worker-27.5.1.tar.gz",
+      "sha256": "5859f8ff503e3fda6317490c68ea5e155b97d61119c0cfc9071740822b5a35df",
+      "sizeBytes": 19405
+    },
+    {
+      "url": "https://registry.npmjs.org/json-parse-even-better-errors/-/json-parse-even-better-errors-2.3.1.tgz",
+      "relativePath": "packages/json-parse-even-better-errors-2.3.1.tar.gz",
+      "sha256": "2a8777d261ab081cd4ccb41b79d26d48e877dba14ba4ae12dec2d4b6ef852569",
+      "sizeBytes": 4553
+    },
+    {
+      "url": "https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-1.0.0.tgz",
+      "relativePath": "packages/json-schema-traverse-1.0.0.tar.gz",
+      "sha256": "023222622df29fc274bde5d3590e47aa1d4a8e3c1d6e2aba029948ed79799b21",
+      "sizeBytes": 6074
+    },
+    {
+      "url": "https://registry.npmjs.org/loader-runner/-/loader-runner-4.3.2.tgz",
+      "relativePath": "packages/loader-runner-4.3.2.tar.gz",
+      "sha256": "a8bd1dd02bdc0b83b78af7ee86485b9ad75ecec346d557ecd0691ec68b69883f",
+      "sizeBytes": 6852
+    },
+    {
+      "url": "https://registry.npmjs.org/lru-cache/-/lru-cache-6.0.0.tgz",
+      "relativePath": "packages/lru-cache-6.0.0.tar.gz",
+      "sha256": "5ce40deb031cf6968f3832502a68f8d26be09764dc4f8fc07957a2fd7e8cdf5e",
+      "sizeBytes": 5788
+    },
+    {
+      "url": "https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.0.tgz",
+      "relativePath": "packages/mediabunny-1.66.0.tar.gz",
+      "sha256": "9c93b1a9a7e08dc78fa975f6d91256beaa62942bd949f1673a8b9b5539bf0c17",
+      "sizeBytes": 2417651
+    },
+    {
+      "url": "https://registry.npmjs.org/memfs/-/memfs-3.4.3.tgz",
+      "relativePath": "packages/memfs-3.4.3.tar.gz",
+      "sha256": "33a4048ff3877e7e51ff9413971b513c782e879ca4f604651debe7de54c45dac",
+      "sizeBytes": 37821
+    },
+    {
+      "url": "https://registry.npmjs.org/merge-stream/-/merge-stream-2.0.0.tgz",
+      "relativePath": "packages/merge-stream-2.0.0.tar.gz",
+      "sha256": "24c3be9bb27065e67519a480da43b251c8a0de6def1de79c3c22e96dd597764e",
+      "sizeBytes": 2260
+    },
+    {
+      "url": "https://registry.npmjs.org/mime-db/-/mime-db-1.52.0.tgz",
+      "relativePath": "packages/mime-db-1.52.0.tar.gz",
+      "sha256": "b8e70bb4d52acd5d0d1ed848c0e6e3c903a533aa500acffbe003f011b18f9e3b",
+      "sizeBytes": 26992
+    },
+    {
+      "url": "https://registry.npmjs.org/mime-types/-/mime-types-2.1.35.tgz",
+      "relativePath": "packages/mime-types-2.1.35.tar.gz",
+      "sha256": "49734fc98906e9baaacf8034923470a4c84de72943a7c005face63360701d1c3",
+      "sizeBytes": 5591
+    },
+    {
+      "url": "https://registry.npmjs.org/mimic-fn/-/mimic-fn-2.1.0.tgz",
+      "relativePath": "packages/mimic-fn-2.1.0.tar.gz",
+      "sha256": "ea705c261486c4ef2a8c936b159c86ad1d7451d7afc7b7f97cc2d1805c0466bf",
+      "sizeBytes": 2119
+    },
+    {
+      "url": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz",
+      "relativePath": "packages/nanoid-3.3.20.tar.gz",
+      "sha256": "5ae134779aa22c2c04b691d361bc1f3c004c354e81c7ee166ea1c6e848eedc4f",
+      "sizeBytes": 5721
+    },
+    {
+      "url": "https://registry.npmjs.org/neo-async/-/neo-async-2.6.2.tgz",
+      "relativePath": "packages/neo-async-2.6.2.tar.gz",
+      "sha256": "43a1700df4178bbd3fe86336349830f25f9ce70d492ab1d45b716ceadaec6df4",
+      "sizeBytes": 38647
+    },
+    {
+      "url": "https://registry.npmjs.org/node-releases/-/node-releases-2.0.70.tgz",
+      "relativePath": "packages/node-releases-2.0.70.tar.gz",
+      "sha256": "3e67334bc002b338cdf5919aa36b286ca8ea6a32d8709b40d33417ce7544b794",
+      "sizeBytes": 6228
+    },
+    {
+      "url": "https://registry.npmjs.org/npm-run-path/-/npm-run-path-4.0.1.tgz",
+      "relativePath": "packages/npm-run-path-4.0.1.tar.gz",
+      "sha256": "d2fc2934a397c337eacddb6f03e08255cd948bdd011fd473ef351cde4b8e1084",
+      "sizeBytes": 2984
+    },
+    {
+      "url": "https://registry.npmjs.org/onetime/-/onetime-5.1.2.tgz",
+      "relativePath": "packages/onetime-5.1.2.tar.gz",
+      "sha256": "f059b2ea801cb7b253c4613f43d96cd56ae8dda56faa0999539aa1795725aacd",
+      "sizeBytes": 2741
+    },
+    {
+      "url": "https://registry.npmjs.org/open/-/open-8.4.2.tgz",
+      "relativePath": "packages/open-8.4.2.tar.gz",
+      "sha256": "14ae8e9252a9cb799c256aad98ac696f5cb81c2bf023e1a0437f7f8887164c9a",
+      "sizeBytes": 12898
+    },
+    {
+      "url": "https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz",
+      "relativePath": "packages/path-key-3.1.1.tar.gz",
+      "sha256": "4b8999acb914830edcd3c5b8fec632b32c6bc759ac3edc86336f5a9e08ba7b92",
+      "sizeBytes": 2258
+    },
+    {
+      "url": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
+      "relativePath": "packages/picocolors-1.1.1.tar.gz",
+      "sha256": "d3aedb2807967b7eb37fd11b03b7e3701e725af79c650d0812ff7213f8f882d9",
+      "sizeBytes": 2625
+    },
+    {
+      "url": "https://registry.npmjs.org/postcss/-/postcss-8.5.35.tgz",
+      "relativePath": "packages/postcss-8.5.35.tar.gz",
+      "sha256": "88b69910edc43c975539dd1ac66ba77d9210fac92e55024ff1f9ddb796f90ff0",
+      "sizeBytes": 53292
+    },
+    {
+      "url": "https://registry.npmjs.org/postcss-modules-extract-imports/-/postcss-modules-extract-imports-3.1.0.tgz",
+      "relativePath": "packages/postcss-modules-extract-imports-3.1.0.tar.gz",
+      "sha256": "6094da9074fbd22c51a451691dc98e78ad2095470fae739b5dcaad2149cc65a0",
+      "sizeBytes": 3908
+    },
+    {
+      "url": "https://registry.npmjs.org/postcss-modules-local-by-default/-/postcss-modules-local-by-default-4.2.0.tgz",
+      "relativePath": "packages/postcss-modules-local-by-default-4.2.0.tar.gz",
+      "sha256": "be74c69c338fc7774102d36b7db7f3475b0300e5368f834903e8d33c4521b1bf",
+      "sizeBytes": 7356
+    },
+    {
+      "url": "https://registry.npmjs.org/postcss-modules-scope/-/postcss-modules-scope-3.2.1.tgz",
+      "relativePath": "packages/postcss-modules-scope-3.2.1.tar.gz",
+      "sha256": "6206831ea699bdf369dfdfee2774c4e0a096d45c5b5edfb51611b8cbfa201e50",
+      "sizeBytes": 5620
+    },
+    {
+      "url": "https://registry.npmjs.org/postcss-modules-values/-/postcss-modules-values-4.0.0.tgz",
+      "relativePath": "packages/postcss-modules-values-4.0.0.tar.gz",
+      "sha256": "73a9885ed97316147ca8793c3a74787b209f5ba6b7dcfb3b5db1280732ee762c",
+      "sizeBytes": 3696
+    },
+    {
+      "url": "https://registry.npmjs.org/postcss-selector-parser/-/postcss-selector-parser-7.2.1.tgz",
+      "relativePath": "packages/postcss-selector-parser-7.2.1.tar.gz",
+      "sha256": "4c4f8cd6dcf08fce4cbf1b1514aebbc5036da6b2aa1f4b7674a6ad62b8584956",
+      "sizeBytes": 57761
+    },
+    {
+      "url": "https://registry.npmjs.org/postcss-value-parser/-/postcss-value-parser-4.2.0.tgz",
+      "relativePath": "packages/postcss-value-parser-4.2.0.tar.gz",
+      "sha256": "3de5372cf95b66a344b258a046b1b298b20ecaf187637f4d59f50017836a90a7",
+      "sizeBytes": 7997
+    },
+    {
+      "url": "https://registry.npmjs.org/prismjs/-/prismjs-1.30.0.tgz",
+      "relativePath": "packages/prismjs-1.30.0.tar.gz",
+      "sha256": "ac16a9106a28c53b6a6313993c816a3a02525fdfefd7614fc1703df915a9fc11",
+      "sizeBytes": 540286
+    },
+    {
+      "url": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+      "relativePath": "packages/react-19.3.1.tar.gz",
+      "sha256": "56936913918dcf1f7a6fe58784e79df54b18200a88655ce809cf5e9c4ef871aa",
+      "sizeBytes": 26394
+    },
+    {
+      "url": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz",
+      "relativePath": "packages/react-dom-19.3.1.tar.gz",
+      "sha256": "8b49975821eec6311e00d2b3f4b8337923253c876517388a33f9839c61ab262e",
+      "sizeBytes": 1410652
+    },
+    {
+      "url": "https://registry.npmjs.org/react-refresh/-/react-refresh-0.18.0.tgz",
+      "relativePath": "packages/react-refresh-0.18.0.tar.gz",
+      "sha256": "f125774c8b20c38101415cb80e02f879baf4503e2571af52c52ad6a0b963e207",
+      "sizeBytes": 9996
+    },
+    {
+      "url": "https://registry.npmjs.org/recast/-/recast-0.23.21.tgz",
+      "relativePath": "packages/recast-0.23.21.tar.gz",
+      "sha256": "d38fe64eddf28bc2581c61a0496476ee31ca5377b15cb671f6ca2805e4d01b19",
+      "sizeBytes": 55200
+    },
+    {
+      "url": "https://registry.npmjs.org/source-map/-/source-map-0.6.1.tgz",
+      "relativePath": "packages/source-map-0.6.1.tar.gz",
+      "sha256": "bdbca10d17ff5a5802d5acfc7b2f22f9f9bf587632a95650d3c5f513c7092b86",
+      "sizeBytes": 199644
+    },
+    {
+      "url": "https://registry.npmjs.org/remotion/-/remotion-4.0.550.tgz",
+      "relativePath": "packages/remotion-4.0.550.tar.gz",
+      "sha256": "f624f51d28d03ade3cd5bb70ebce61f3ffea0b403d70d7d59234d25e6ec4f47d",
+      "sizeBytes": 461023
+    },
+    {
+      "url": "https://registry.npmjs.org/require-from-string/-/require-from-string-2.0.2.tgz",
+      "relativePath": "packages/require-from-string-2.0.2.tar.gz",
+      "sha256": "cb694a4965908f7775a0c757f00cf4e624d193cd71d77988fbcca0f597b88d82",
+      "sizeBytes": 1816
+    },
+    {
+      "url": "https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz",
+      "relativePath": "packages/scheduler-0.28.0.tar.gz",
+      "sha256": "302995d590e3c0a11eeb40d1d0f299c1df1800135d599d85cdd5faeb614f32d6",
+      "sizeBytes": 10011
+    },
+    {
+      "url": "https://registry.npmjs.org/schema-utils/-/schema-utils-4.8.7.tgz",
+      "relativePath": "packages/schema-utils-4.8.7.tar.gz",
+      "sha256": "8f80309b056130f3e8ff1dab7291842269123c7c485f6af61a6cf4e746964514",
+      "sizeBytes": 44593
+    },
+    {
+      "url": "https://registry.npmjs.org/semver/-/semver-7.5.3.tgz",
+      "relativePath": "packages/semver-7.5.3.tar.gz",
+      "sha256": "5534e64129da51b58a55f4674685ad1bd1eea5e7fe46de2f74b771d7cd79f67f",
+      "sizeBytes": 26872
+    },
+    {
+      "url": "https://registry.npmjs.org/shebang-command/-/shebang-command-2.0.0.tgz",
+      "relativePath": "packages/shebang-command-2.0.0.tar.gz",
+      "sha256": "9acba5bd18a51e9cdf5898380e4df63f803e1844def64ae1a46f88cff86d556e",
+      "sizeBytes": 1506
+    },
+    {
+      "url": "https://registry.npmjs.org/shebang-regex/-/shebang-regex-3.0.0.tgz",
+      "relativePath": "packages/shebang-regex-3.0.0.tar.gz",
+      "sha256": "fedbabaa6db26c6be0183f82777dfa852d59a62f8885de93bd32ebc28758958f",
+      "sizeBytes": 1503
+    },
+    {
+      "url": "https://registry.npmjs.org/signal-exit/-/signal-exit-3.0.7.tgz",
+      "relativePath": "packages/signal-exit-3.0.7.tar.gz",
+      "sha256": "439623fa6aab91600615ec757eaa137fcab40d3b35dda38df7444c15678f20a8",
+      "sizeBytes": 3851
+    },
+    {
+      "url": "https://registry.npmjs.org/source-map/-/source-map-0.8.0.tgz",
+      "relativePath": "packages/source-map-0.8.0.tar.gz",
+      "sha256": "a4c6ad3393004545f55638f13e1c33a202310002dbd4b806c04743f924e3d882",
+      "sizeBytes": 51991
+    },
+    {
+      "url": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
+      "relativePath": "packages/source-map-js-1.3.0.tar.gz",
+      "sha256": "93b42c8ee33df072842141fa9218dbf264646db91290fba0cec6b4401aeee08d",
+      "sizeBytes": 42223
+    },
+    {
+      "url": "https://registry.npmjs.org/source-map-support/-/source-map-support-0.5.21.tgz",
+      "relativePath": "packages/source-map-support-0.5.21.tar.gz",
+      "sha256": "5d9b04ef3e6824fdcf91cfcc03ab427fae486bc6859735805593f51b3554f636",
+      "sizeBytes": 26650
+    },
+    {
+      "url": "https://registry.npmjs.org/strip-final-newline/-/strip-final-newline-2.0.0.tgz",
+      "relativePath": "packages/strip-final-newline-2.0.0.tar.gz",
+      "sha256": "691ffb2c808d6f64d02565f0e8e1e1cd25eace1e32c065e93d6c1aa24e2b0075",
+      "sizeBytes": 1704
+    },
+    {
+      "url": "https://registry.npmjs.org/style-loader/-/style-loader-4.0.0.tgz",
+      "relativePath": "packages/style-loader-4.0.0.tar.gz",
+      "sha256": "444658a872c8ca16208543857b2425746414689cb9c947fede712b38f269fab8",
+      "sizeBytes": 13046
+    },
+    {
+      "url": "https://registry.npmjs.org/supports-color/-/supports-color-8.1.1.tgz",
+      "relativePath": "packages/supports-color-8.1.1.tar.gz",
+      "sha256": "ea69d9b5801e109932f9f12b5499c06de3fde936119a21c5941b2759d4364fb0",
+      "sizeBytes": 3726
+    },
+    {
+      "url": "https://registry.npmjs.org/tapable/-/tapable-2.3.6.tgz",
+      "relativePath": "packages/tapable-2.3.6.tar.gz",
+      "sha256": "f5706b2680b28048ac986af5c60136c38dde6b3a36a34ca3bfa075b1f582dc3f",
+      "sizeBytes": 33332
+    },
+    {
+      "url": "https://registry.npmjs.org/terser/-/terser-5.51.4.tgz",
+      "relativePath": "packages/terser-5.51.4.tar.gz",
+      "sha256": "b897695d2a82b656e0800761da835806e841a66b3c6a4d2aabc37cba2f2fc0dc",
+      "sizeBytes": 469587
+    },
+    {
+      "url": "https://registry.npmjs.org/terser-webpack-plugin/-/terser-webpack-plugin-5.6.1.tgz",
+      "relativePath": "packages/terser-webpack-plugin-5.6.1.tar.gz",
+      "sha256": "dfafbd2baae945abf57f51c3abc5bb95a1ee6de984a4b9ad28caf6a440dfb9e2",
+      "sizeBytes": 35933
+    },
+    {
+      "url": "https://registry.npmjs.org/tiny-invariant/-/tiny-invariant-1.3.3.tgz",
+      "relativePath": "packages/tiny-invariant-1.3.3.tar.gz",
+      "sha256": "746a0b1c98dafa3f96769e200a23fd10dacece300b312d111d19bb65c85c3d48",
+      "sizeBytes": 4715
+    },
+    {
+      "url": "https://registry.npmjs.org/to-fast-properties/-/to-fast-properties-2.0.0.tgz",
+      "relativePath": "packages/to-fast-properties-2.0.0.tar.gz",
+      "sha256": "c713fe48bc243fb0505dfc66f0c9fda8aec9c98c152b80cf44d459345f4e0983",
+      "sizeBytes": 1907
+    },
+    {
+      "url": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
+      "relativePath": "packages/tslib-2.9.1.tar.gz",
+      "sha256": "8092ae46b512c361b086443cc1b6ae94bfe2587b75034663e4b89d24ba40670a",
+      "sizeBytes": 19229
+    },
+    {
+      "url": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
+      "relativePath": "packages/undici-types-8.9.0.tar.gz",
+      "sha256": "3a587851ccbf1021b20eac8a38eb819d7e2a1ab77aa477cb24cae5473a3e78c6",
+      "sizeBytes": 29764
+    },
+    {
+      "url": "https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.4.0.tgz",
+      "relativePath": "packages/update-browserslist-db-1.4.0.tar.gz",
+      "sha256": "d27734896a2afd74b0e41f5eb20a3f8f374de7db0b64d71f346a62d8d09c8574",
+      "sizeBytes": 8840
+    },
+    {
+      "url": "https://registry.npmjs.org/util-deprecate/-/util-deprecate-1.0.2.tgz",
+      "relativePath": "packages/util-deprecate-1.0.2.tar.gz",
+      "sha256": "79a1de983c1b393180c47456d6b73caab278a00ea6e37d5c6675f2dcdec2a3e5",
+      "sizeBytes": 2246
+    },
+    {
+      "url": "https://registry.npmjs.org/watchpack/-/watchpack-2.8.1.tgz",
+      "relativePath": "packages/watchpack-2.8.1.tar.gz",
+      "sha256": "fb9909320f7d4fac14d7335ea14ec4c5783aefbcefcde0cb8aaf5bd0cfecf9e4",
+      "sizeBytes": 71788
+    },
+    {
+      "url": "https://registry.npmjs.org/webpack/-/webpack-5.105.0.tgz",
+      "relativePath": "packages/webpack-5.105.0.tar.gz",
+      "sha256": "74a3db3ee4adb4efc2a0766027bb35324de1b92c634ea8f5cb6e825161fd0600",
+      "sizeBytes": 1129273
+    },
+    {
+      "url": "https://registry.npmjs.org/webpack-sources/-/webpack-sources-3.8.1.tgz",
+      "relativePath": "packages/webpack-sources-3.8.1.tar.gz",
+      "sha256": "164efea0b87db4020f4bd6beb64577602c61bfd6d723957f4b8018d02f13b469",
+      "sizeBytes": 59079
+    },
+    {
+      "url": "https://registry.npmjs.org/which/-/which-2.0.2.tgz",
+      "relativePath": "packages/which-2.0.2.tar.gz",
+      "sha256": "a13adf5fddeb769655edce551e81fbb11904b9c9be76d95e41da8c4c499d4edc",
+      "sizeBytes": 4496
+    },
+    {
+      "url": "https://registry.npmjs.org/ws/-/ws-8.23.0.tgz",
+      "relativePath": "packages/ws-8.23.0.tar.gz",
+      "sha256": "b8bd105a274ae9ca114f8c6ce4d9dbb0c764fe5118ba633c557e1703e297c587",
+      "sizeBytes": 35696
+    },
+    {
+      "url": "https://registry.npmjs.org/yallist/-/yallist-4.0.0.tgz",
+      "relativePath": "packages/yallist-4.0.0.tar.gz",
+      "sha256": "a80c78aa276536615891ef66efbc17d3bd07c8cb14e3bd5298eed3006bfa4d49",
+      "sizeBytes": 4494
+    },
+    {
+      "url": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz",
+      "relativePath": "packages/zod-4.6.7.tar.gz",
+      "sha256": "84efd155bed93270286e793fc951be270b536cbd5b0eeb111f0fa3967201d698",
+      "sizeBytes": 1141941
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "node",
+      "version": "26.13.0"
+    },
+    {
+      "name": "chrome-headless-shell",
+      "version": "158.0.8127.2"
+    },
+    {
+      "name": "remotion-bundler",
+      "version": "4.0.550"
+    },
+    {
+      "name": "remotion-media",
+      "version": "4.0.550"
+    },
+    {
+      "name": "remotion-renderer",
+      "version": "4.0.550"
+    },
+    {
+      "name": "react",
+      "version": "19.3.1"
+    },
+    {
+      "name": "react-dom",
+      "version": "19.3.1"
+    },
+    {
+      "name": "remotion",
+      "version": "4.0.550"
+    }
+  ],
+  "license": "Remotion License (gratuite pour les particuliers, les organisations de 3 employés au plus et le non lucratif ; sinon licence d’entreprise à détenir avant approbation)",
+  "source": "https://github.com/remotion-dev/remotion",
+  "approved": false,
+  "node": {
+    "interpreter": "node/node-v26.13.0-win-x64/node.exe",
+    "browser": "browser/chrome-headless-shell-win64/chrome-headless-shell.exe",
+    "modules": [
+      {
+        "archive": "packages/babel-helper-string-parser-7.29.20.tar.gz",
+        "path": "node_modules/@babel/helper-string-parser"
+      },
+      {
+        "archive": "packages/babel-helper-validator-identifier-7.29.20.tar.gz",
+        "path": "node_modules/@babel/helper-validator-identifier"
+      },
+      {
+        "archive": "packages/babel-parser-7.24.1.tar.gz",
+        "path": "node_modules/@babel/parser"
+      },
+      {
+        "archive": "packages/babel-types-7.24.0.tar.gz",
+        "path": "node_modules/@babel/types"
+      },
+      {
+        "archive": "packages/emnapi-core-1.11.3.tar.gz",
+        "path": "node_modules/@emnapi/core"
+      },
+      {
+        "archive": "packages/emnapi-runtime-1.11.3.tar.gz",
+        "path": "node_modules/@emnapi/runtime"
+      },
+      {
+        "archive": "packages/emnapi-wasi-threads-1.2.3.tar.gz",
+        "path": "node_modules/@emnapi/wasi-threads"
+      },
+      {
+        "archive": "packages/esbuild-win32-x64-0.28.1.tar.gz",
+        "path": "node_modules/@esbuild/win32-x64"
+      },
+      {
+        "archive": "packages/jridgewell-gen-mapping-0.3.13.tar.gz",
+        "path": "node_modules/@jridgewell/gen-mapping"
+      },
+      {
+        "archive": "packages/jridgewell-resolve-uri-3.1.3.tar.gz",
+        "path": "node_modules/@jridgewell/resolve-uri"
+      },
+      {
+        "archive": "packages/jridgewell-source-map-0.3.11.tar.gz",
+        "path": "node_modules/@jridgewell/source-map"
+      },
+      {
+        "archive": "packages/jridgewell-sourcemap-codec-1.6.0.tar.gz",
+        "path": "node_modules/@jridgewell/sourcemap-codec"
+      },
+      {
+        "archive": "packages/jridgewell-trace-mapping-0.3.31.tar.gz",
+        "path": "node_modules/@jridgewell/trace-mapping"
+      },
+      {
+        "archive": "packages/mediabunny-aac-encoder-1.66.0.tar.gz",
+        "path": "node_modules/@mediabunny/aac-encoder"
+      },
+      {
+        "archive": "packages/mediabunny-flac-encoder-1.66.0.tar.gz",
+        "path": "node_modules/@mediabunny/flac-encoder"
+      },
+      {
+        "archive": "packages/mediabunny-mp3-encoder-1.66.0.tar.gz",
+        "path": "node_modules/@mediabunny/mp3-encoder"
+      },
+      {
+        "archive": "packages/remotion-bundler-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/bundler"
+      },
+      {
+        "archive": "packages/remotion-captions-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/captions"
+      },
+      {
+        "archive": "packages/remotion-codemods-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/codemods"
+      },
+      {
+        "archive": "packages/remotion-compositor-win32-x64-msvc-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/compositor-win32-x64-msvc"
+      },
+      {
+        "archive": "packages/remotion-effects-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/effects"
+      },
+      {
+        "archive": "packages/remotion-elevenlabs-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/elevenlabs"
+      },
+      {
+        "archive": "packages/remotion-licensing-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/licensing"
+      },
+      {
+        "archive": "packages/remotion-media-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/media"
+      },
+      {
+        "archive": "packages/remotion-media-utils-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/media-utils"
+      },
+      {
+        "archive": "packages/remotion-openai-whisper-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/openai-whisper"
+      },
+      {
+        "archive": "packages/remotion-paths-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/paths"
+      },
+      {
+        "archive": "packages/remotion-player-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/player"
+      },
+      {
+        "archive": "packages/remotion-renderer-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/renderer"
+      },
+      {
+        "archive": "packages/remotion-sdk-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/sdk"
+      },
+      {
+        "archive": "packages/remotion-streaming-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/streaming"
+      },
+      {
+        "archive": "packages/remotion-studio-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/studio"
+      },
+      {
+        "archive": "packages/remotion-studio-protocol-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/studio-protocol"
+      },
+      {
+        "archive": "packages/remotion-studio-shared-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/studio-shared"
+      },
+      {
+        "archive": "packages/remotion-timeline-utils-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/timeline-utils"
+      },
+      {
+        "archive": "packages/remotion-web-renderer-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/web-renderer"
+      },
+      {
+        "archive": "packages/remotion-zod-types-4.0.550.tar.gz",
+        "path": "node_modules/@remotion/zod-types"
+      },
+      {
+        "archive": "packages/rspack-binding-2.3.0.tar.gz",
+        "path": "node_modules/@rspack/binding"
+      },
+      {
+        "archive": "packages/rspack-binding-win32-x64-msvc-2.3.0.tar.gz",
+        "path": "node_modules/@rspack/binding-win32-x64-msvc"
+      },
+      {
+        "archive": "packages/rspack-core-2.3.0.tar.gz",
+        "path": "node_modules/@rspack/core"
+      },
+      {
+        "archive": "packages/rspack-plugin-react-refresh-2.0.2.tar.gz",
+        "path": "node_modules/@rspack/plugin-react-refresh"
+      },
+      {
+        "archive": "packages/tanstack-react-virtual-3.14.9.tar.gz",
+        "path": "node_modules/@tanstack/react-virtual"
+      },
+      {
+        "archive": "packages/tanstack-virtual-core-3.17.7.tar.gz",
+        "path": "node_modules/@tanstack/virtual-core"
+      },
+      {
+        "archive": "packages/types-dom-mediacapture-transform-0.1.12.tar.gz",
+        "path": "node_modules/@types/dom-mediacapture-transform"
+      },
+      {
+        "archive": "packages/types-dom-webcodecs-0.1.13.tar.gz",
+        "path": "node_modules/@types/dom-webcodecs"
+      },
+      {
+        "archive": "packages/types-eslint-9.6.1.tar.gz",
+        "path": "node_modules/@types/eslint"
+      },
+      {
+        "archive": "packages/types-eslint-scope-3.7.7.tar.gz",
+        "path": "node_modules/@types/eslint-scope"
+      },
+      {
+        "archive": "packages/types-estree-1.0.11.tar.gz",
+        "path": "node_modules/@types/estree"
+      },
+      {
+        "archive": "packages/types-json-schema-7.0.15.tar.gz",
+        "path": "node_modules/@types/json-schema"
+      },
+      {
+        "archive": "packages/types-node-26.6.12.tar.gz",
+        "path": "node_modules/@types/node"
+      },
+      {
+        "archive": "packages/webassemblyjs-ast-1.14.1.tar.gz",
+        "path": "node_modules/@webassemblyjs/ast"
+      },
+      {
+        "archive": "packages/webassemblyjs-floating-point-hex-parser-1.13.2.tar.gz",
+        "path": "node_modules/@webassemblyjs/floating-point-hex-parser"
+      },
+      {
+        "archive": "packages/webassemblyjs-helper-api-error-1.13.2.tar.gz",
+        "path": "node_modules/@webassemblyjs/helper-api-error"
+      },
+      {
+        "archive": "packages/webassemblyjs-helper-buffer-1.14.1.tar.gz",
+        "path": "node_modules/@webassemblyjs/helper-buffer"
+      },
+      {
+        "archive": "packages/webassemblyjs-helper-numbers-1.13.2.tar.gz",
+        "path": "node_modules/@webassemblyjs/helper-numbers"
+      },
+      {
+        "archive": "packages/webassemblyjs-helper-wasm-bytecode-1.13.2.tar.gz",
+        "path": "node_modules/@webassemblyjs/helper-wasm-bytecode"
+      },
+      {
+        "archive": "packages/webassemblyjs-helper-wasm-section-1.14.1.tar.gz",
+        "path": "node_modules/@webassemblyjs/helper-wasm-section"
+      },
+      {
+        "archive": "packages/webassemblyjs-ieee754-1.13.2.tar.gz",
+        "path": "node_modules/@webassemblyjs/ieee754"
+      },
+      {
+        "archive": "packages/webassemblyjs-leb128-1.13.2.tar.gz",
+        "path": "node_modules/@webassemblyjs/leb128"
+      },
+      {
+        "archive": "packages/webassemblyjs-utf8-1.13.2.tar.gz",
+        "path": "node_modules/@webassemblyjs/utf8"
+      },
+      {
+        "archive": "packages/webassemblyjs-wasm-edit-1.14.1.tar.gz",
+        "path": "node_modules/@webassemblyjs/wasm-edit"
+      },
+      {
+        "archive": "packages/webassemblyjs-wasm-gen-1.14.1.tar.gz",
+        "path": "node_modules/@webassemblyjs/wasm-gen"
+      },
+      {
+        "archive": "packages/webassemblyjs-wasm-opt-1.14.1.tar.gz",
+        "path": "node_modules/@webassemblyjs/wasm-opt"
+      },
+      {
+        "archive": "packages/webassemblyjs-wasm-parser-1.14.1.tar.gz",
+        "path": "node_modules/@webassemblyjs/wasm-parser"
+      },
+      {
+        "archive": "packages/webassemblyjs-wast-printer-1.14.1.tar.gz",
+        "path": "node_modules/@webassemblyjs/wast-printer"
+      },
+      {
+        "archive": "packages/xtuc-ieee754-1.2.0.tar.gz",
+        "path": "node_modules/@xtuc/ieee754"
+      },
+      {
+        "archive": "packages/xtuc-long-4.2.2.tar.gz",
+        "path": "node_modules/@xtuc/long"
+      },
+      {
+        "archive": "packages/acorn-8.19.2.tar.gz",
+        "path": "node_modules/acorn"
+      },
+      {
+        "archive": "packages/acorn-import-phases-1.0.4.tar.gz",
+        "path": "node_modules/acorn-import-phases"
+      },
+      {
+        "archive": "packages/ajv-8.20.0.tar.gz",
+        "path": "node_modules/ajv"
+      },
+      {
+        "archive": "packages/ajv-formats-3.0.1.tar.gz",
+        "path": "node_modules/ajv-formats"
+      },
+      {
+        "archive": "packages/ajv-keywords-5.1.0.tar.gz",
+        "path": "node_modules/ajv-keywords"
+      },
+      {
+        "archive": "packages/ast-types-0.16.1.tar.gz",
+        "path": "node_modules/ast-types"
+      },
+      {
+        "archive": "packages/baseline-browser-mapping-2.11.45.tar.gz",
+        "path": "node_modules/baseline-browser-mapping"
+      },
+      {
+        "archive": "packages/browserslist-4.29.6.tar.gz",
+        "path": "node_modules/browserslist"
+      },
+      {
+        "archive": "packages/buffer-from-1.1.2.tar.gz",
+        "path": "node_modules/buffer-from"
+      },
+      {
+        "archive": "packages/caniuse-lite-1.0.30001835.tar.gz",
+        "path": "node_modules/caniuse-lite"
+      },
+      {
+        "archive": "packages/chrome-trace-event-1.0.4.tar.gz",
+        "path": "node_modules/chrome-trace-event"
+      },
+      {
+        "archive": "packages/client-zip-2.5.1.tar.gz",
+        "path": "node_modules/client-zip"
+      },
+      {
+        "archive": "packages/commander-2.20.3.tar.gz",
+        "path": "node_modules/commander"
+      },
+      {
+        "archive": "packages/cross-spawn-7.1.2.tar.gz",
+        "path": "node_modules/cross-spawn"
+      },
+      {
+        "archive": "packages/css-loader-7.1.4.tar.gz",
+        "path": "node_modules/css-loader"
+      },
+      {
+        "archive": "packages/semver-7.8.6.tar.gz",
+        "path": "node_modules/css-loader/node_modules/semver"
+      },
+      {
+        "archive": "packages/define-lazy-prop-2.0.0.tar.gz",
+        "path": "node_modules/define-lazy-prop"
+      },
+      {
+        "archive": "packages/electron-to-chromium-1.5.513.tar.gz",
+        "path": "node_modules/electron-to-chromium"
+      },
+      {
+        "archive": "packages/enhanced-resolve-5.27.3.tar.gz",
+        "path": "node_modules/enhanced-resolve"
+      },
+      {
+        "archive": "packages/es-module-lexer-2.3.2.tar.gz",
+        "path": "node_modules/es-module-lexer"
+      },
+      {
+        "archive": "packages/esbuild-0.28.1.tar.gz",
+        "path": "node_modules/esbuild"
+      },
+      {
+        "archive": "packages/escalade-3.2.0.tar.gz",
+        "path": "node_modules/escalade"
+      },
+      {
+        "archive": "packages/eslint-scope-5.1.1.tar.gz",
+        "path": "node_modules/eslint-scope"
+      },
+      {
+        "archive": "packages/esprima-4.0.1.tar.gz",
+        "path": "node_modules/esprima"
+      },
+      {
+        "archive": "packages/esrecurse-4.3.0.tar.gz",
+        "path": "node_modules/esrecurse"
+      },
+      {
+        "archive": "packages/estraverse-5.3.0.tar.gz",
+        "path": "node_modules/esrecurse/node_modules/estraverse"
+      },
+      {
+        "archive": "packages/estraverse-4.3.0.tar.gz",
+        "path": "node_modules/estraverse"
+      },
+      {
+        "archive": "packages/events-3.3.0.tar.gz",
+        "path": "node_modules/events"
+      },
+      {
+        "archive": "packages/execa-5.1.1.tar.gz",
+        "path": "node_modules/execa"
+      },
+      {
+        "archive": "packages/fast-deep-equal-3.1.3.tar.gz",
+        "path": "node_modules/fast-deep-equal"
+      },
+      {
+        "archive": "packages/fast-uri-3.1.9.tar.gz",
+        "path": "node_modules/fast-uri"
+      },
+      {
+        "archive": "packages/fs-monkey-1.0.3.tar.gz",
+        "path": "node_modules/fs-monkey"
+      },
+      {
+        "archive": "packages/get-stream-6.0.1.tar.gz",
+        "path": "node_modules/get-stream"
+      },
+      {
+        "archive": "packages/glob-to-regexp-0.4.1.tar.gz",
+        "path": "node_modules/glob-to-regexp"
+      },
+      {
+        "archive": "packages/graceful-fs-4.2.12.tar.gz",
+        "path": "node_modules/graceful-fs"
+      },
+      {
+        "archive": "packages/has-flag-4.0.0.tar.gz",
+        "path": "node_modules/has-flag"
+      },
+      {
+        "archive": "packages/human-signals-2.1.0.tar.gz",
+        "path": "node_modules/human-signals"
+      },
+      {
+        "archive": "packages/icss-utils-5.1.0.tar.gz",
+        "path": "node_modules/icss-utils"
+      },
+      {
+        "archive": "packages/is-docker-2.2.1.tar.gz",
+        "path": "node_modules/is-docker"
+      },
+      {
+        "archive": "packages/is-stream-2.0.1.tar.gz",
+        "path": "node_modules/is-stream"
+      },
+      {
+        "archive": "packages/is-wsl-2.2.0.tar.gz",
+        "path": "node_modules/is-wsl"
+      },
+      {
+        "archive": "packages/isexe-2.0.0.tar.gz",
+        "path": "node_modules/isexe"
+      },
+      {
+        "archive": "packages/jest-worker-27.5.1.tar.gz",
+        "path": "node_modules/jest-worker"
+      },
+      {
+        "archive": "packages/json-parse-even-better-errors-2.3.1.tar.gz",
+        "path": "node_modules/json-parse-even-better-errors"
+      },
+      {
+        "archive": "packages/json-schema-traverse-1.0.0.tar.gz",
+        "path": "node_modules/json-schema-traverse"
+      },
+      {
+        "archive": "packages/loader-runner-4.3.2.tar.gz",
+        "path": "node_modules/loader-runner"
+      },
+      {
+        "archive": "packages/lru-cache-6.0.0.tar.gz",
+        "path": "node_modules/lru-cache"
+      },
+      {
+        "archive": "packages/mediabunny-1.66.0.tar.gz",
+        "path": "node_modules/mediabunny"
+      },
+      {
+        "archive": "packages/memfs-3.4.3.tar.gz",
+        "path": "node_modules/memfs"
+      },
+      {
+        "archive": "packages/merge-stream-2.0.0.tar.gz",
+        "path": "node_modules/merge-stream"
+      },
+      {
+        "archive": "packages/mime-db-1.52.0.tar.gz",
+        "path": "node_modules/mime-db"
+      },
+      {
+        "archive": "packages/mime-types-2.1.35.tar.gz",
+        "path": "node_modules/mime-types"
+      },
+      {
+        "archive": "packages/mimic-fn-2.1.0.tar.gz",
+        "path": "node_modules/mimic-fn"
+      },
+      {
+        "archive": "packages/nanoid-3.3.20.tar.gz",
+        "path": "node_modules/nanoid"
+      },
+      {
+        "archive": "packages/neo-async-2.6.2.tar.gz",
+        "path": "node_modules/neo-async"
+      },
+      {
+        "archive": "packages/node-releases-2.0.70.tar.gz",
+        "path": "node_modules/node-releases"
+      },
+      {
+        "archive": "packages/npm-run-path-4.0.1.tar.gz",
+        "path": "node_modules/npm-run-path"
+      },
+      {
+        "archive": "packages/onetime-5.1.2.tar.gz",
+        "path": "node_modules/onetime"
+      },
+      {
+        "archive": "packages/open-8.4.2.tar.gz",
+        "path": "node_modules/open"
+      },
+      {
+        "archive": "packages/path-key-3.1.1.tar.gz",
+        "path": "node_modules/path-key"
+      },
+      {
+        "archive": "packages/picocolors-1.1.1.tar.gz",
+        "path": "node_modules/picocolors"
+      },
+      {
+        "archive": "packages/postcss-8.5.35.tar.gz",
+        "path": "node_modules/postcss"
+      },
+      {
+        "archive": "packages/postcss-modules-extract-imports-3.1.0.tar.gz",
+        "path": "node_modules/postcss-modules-extract-imports"
+      },
+      {
+        "archive": "packages/postcss-modules-local-by-default-4.2.0.tar.gz",
+        "path": "node_modules/postcss-modules-local-by-default"
+      },
+      {
+        "archive": "packages/postcss-modules-scope-3.2.1.tar.gz",
+        "path": "node_modules/postcss-modules-scope"
+      },
+      {
+        "archive": "packages/postcss-modules-values-4.0.0.tar.gz",
+        "path": "node_modules/postcss-modules-values"
+      },
+      {
+        "archive": "packages/postcss-selector-parser-7.2.1.tar.gz",
+        "path": "node_modules/postcss-selector-parser"
+      },
+      {
+        "archive": "packages/postcss-value-parser-4.2.0.tar.gz",
+        "path": "node_modules/postcss-value-parser"
+      },
+      {
+        "archive": "packages/prismjs-1.30.0.tar.gz",
+        "path": "node_modules/prismjs"
+      },
+      {
+        "archive": "packages/react-19.3.1.tar.gz",
+        "path": "node_modules/react"
+      },
+      {
+        "archive": "packages/react-dom-19.3.1.tar.gz",
+        "path": "node_modules/react-dom"
+      },
+      {
+        "archive": "packages/react-refresh-0.18.0.tar.gz",
+        "path": "node_modules/react-refresh"
+      },
+      {
+        "archive": "packages/recast-0.23.21.tar.gz",
+        "path": "node_modules/recast"
+      },
+      {
+        "archive": "packages/source-map-0.6.1.tar.gz",
+        "path": "node_modules/recast/node_modules/source-map"
+      },
+      {
+        "archive": "packages/remotion-4.0.550.tar.gz",
+        "path": "node_modules/remotion"
+      },
+      {
+        "archive": "packages/require-from-string-2.0.2.tar.gz",
+        "path": "node_modules/require-from-string"
+      },
+      {
+        "archive": "packages/scheduler-0.28.0.tar.gz",
+        "path": "node_modules/scheduler"
+      },
+      {
+        "archive": "packages/schema-utils-4.8.7.tar.gz",
+        "path": "node_modules/schema-utils"
+      },
+      {
+        "archive": "packages/semver-7.5.3.tar.gz",
+        "path": "node_modules/semver"
+      },
+      {
+        "archive": "packages/shebang-command-2.0.0.tar.gz",
+        "path": "node_modules/shebang-command"
+      },
+      {
+        "archive": "packages/shebang-regex-3.0.0.tar.gz",
+        "path": "node_modules/shebang-regex"
+      },
+      {
+        "archive": "packages/signal-exit-3.0.7.tar.gz",
+        "path": "node_modules/signal-exit"
+      },
+      {
+        "archive": "packages/source-map-0.8.0.tar.gz",
+        "path": "node_modules/source-map"
+      },
+      {
+        "archive": "packages/source-map-js-1.3.0.tar.gz",
+        "path": "node_modules/source-map-js"
+      },
+      {
+        "archive": "packages/source-map-support-0.5.21.tar.gz",
+        "path": "node_modules/source-map-support"
+      },
+      {
+        "archive": "packages/source-map-0.6.1.tar.gz",
+        "path": "node_modules/source-map-support/node_modules/source-map"
+      },
+      {
+        "archive": "packages/strip-final-newline-2.0.0.tar.gz",
+        "path": "node_modules/strip-final-newline"
+      },
+      {
+        "archive": "packages/style-loader-4.0.0.tar.gz",
+        "path": "node_modules/style-loader"
+      },
+      {
+        "archive": "packages/supports-color-8.1.1.tar.gz",
+        "path": "node_modules/supports-color"
+      },
+      {
+        "archive": "packages/tapable-2.3.6.tar.gz",
+        "path": "node_modules/tapable"
+      },
+      {
+        "archive": "packages/terser-5.51.4.tar.gz",
+        "path": "node_modules/terser"
+      },
+      {
+        "archive": "packages/terser-webpack-plugin-5.6.1.tar.gz",
+        "path": "node_modules/terser-webpack-plugin"
+      },
+      {
+        "archive": "packages/tiny-invariant-1.3.3.tar.gz",
+        "path": "node_modules/tiny-invariant"
+      },
+      {
+        "archive": "packages/to-fast-properties-2.0.0.tar.gz",
+        "path": "node_modules/to-fast-properties"
+      },
+      {
+        "archive": "packages/tslib-2.9.1.tar.gz",
+        "path": "node_modules/tslib"
+      },
+      {
+        "archive": "packages/undici-types-8.9.0.tar.gz",
+        "path": "node_modules/undici-types"
+      },
+      {
+        "archive": "packages/update-browserslist-db-1.4.0.tar.gz",
+        "path": "node_modules/update-browserslist-db"
+      },
+      {
+        "archive": "packages/util-deprecate-1.0.2.tar.gz",
+        "path": "node_modules/util-deprecate"
+      },
+      {
+        "archive": "packages/watchpack-2.8.1.tar.gz",
+        "path": "node_modules/watchpack"
+      },
+      {
+        "archive": "packages/webpack-5.105.0.tar.gz",
+        "path": "node_modules/webpack"
+      },
+      {
+        "archive": "packages/webpack-sources-3.8.1.tar.gz",
+        "path": "node_modules/webpack-sources"
+      },
+      {
+        "archive": "packages/which-2.0.2.tar.gz",
+        "path": "node_modules/which"
+      },
+      {
+        "archive": "packages/ws-8.23.0.tar.gz",
+        "path": "node_modules/ws"
+      },
+      {
+        "archive": "packages/yallist-4.0.0.tar.gz",
+        "path": "node_modules/yallist"
+      },
+      {
+        "archive": "packages/zod-4.6.7.tar.gz",
+        "path": "node_modules/zod"
+      }
+    ],
+    "imports": [
+      "@remotion/bundler",
+      "@remotion/renderer"
+    ]
+  }
+}

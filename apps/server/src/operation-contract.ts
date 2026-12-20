@@ -135,8 +135,14 @@ export const COMPOSITION_INPUT = 'composition';
 export function checkCompositionInput(definition: OperationDefinition): FieldError[] {
   if (definition.providerId !== COMPOSITION_PROVIDER) return [];
   const input = definition.inputs.find((entry) => entry.name === COMPOSITION_INPUT);
-  return input?.required && !input.multiple && input.mimeTypes.join() === 'application/json' ? []
-    : [{ path: '/inputs', message: `must declare a required single "${COMPOSITION_INPUT}" input of type application/json` }];
+  const errors: FieldError[] = [];
+  if (!(input?.required && !input.multiple && input.mimeTypes.join() === 'application/json')) {
+    errors.push({ path: '/inputs', message: `must declare a required single "${COMPOSITION_INPUT}" input of type application/json` });
+  }
+  if (definition.outputs.length !== 1 || definition.outputs[0]!.mimeTypes.join() !== 'video/mp4') {
+    errors.push({ path: '/outputs', message: 'must be a single video/mp4 output' });
+  }
+  return errors;
 }
 
 export const WORKFLOW_PROVIDER = 'comfyui';

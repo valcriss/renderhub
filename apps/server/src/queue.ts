@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Job, Prisma, PrismaClient } from '@prisma/client';
-import { SPEECH_PROVIDER, type JobRequest, type OperationDefinition } from './operation-contract.js';
+import { COMPOSITION_PROVIDER, SPEECH_PROVIDER, type JobRequest, type OperationDefinition } from './operation-contract.js';
 import { OPEN_UPDATES } from './agent-releases.js';
 import { addOutboxEvent } from './outbox.js';
 import { readAvailability, readResources } from './resources.js';
@@ -95,9 +95,17 @@ export async function jobRequest(tx: Db, job: Job): Promise<JobRequest> {
   };
 }
 
-/** What an engine driven by a workflow needs, from the pinned version. */
-const execution = ({ providerId, workflow, mapping, dependencies, outputs }: OperationDefinition) =>
-  workflow ? { providerId, workflow, mapping: mapping ?? [], models: dependencies, output: outputs[0]!.name, contentType: outputs[0]!.mimeTypes[0]! } : null;
+/**
+ * What an engine needs from the pinned version: a workflow for those driven by
+ * one, nothing but the output for the renderer, whose composition is an input.
+ */
+function execution({ providerId, workflow, mapping, dependencies, outputs }: OperationDefinition) {
+  if (!workflow && providerId !== COMPOSITION_PROVIDER) return null;
+  return {
+    providerId, ...(workflow && { workflow, mapping: mapping ?? [] }),
+    models: dependencies, output: outputs[0]!.name, contentType: outputs[0]!.mimeTypes[0]!,
+  };
+}
 
 /** What the speech engine needs: the text ready to be read, and the voice. */
 async function speech(tx: Db, job: Job, { providerId, dependencies, outputs }: OperationDefinition) {

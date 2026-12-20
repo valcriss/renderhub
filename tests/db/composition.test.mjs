@@ -6,7 +6,9 @@ import { createRequire } from 'node:module';
 import { createApiKey } from '../../apps/server/src/api-keys.ts';
 import { clientApi } from '../../apps/server/src/client-api.ts';
 import { clientJobs } from '../../apps/server/src/client-jobs.ts';
+import { claimJob } from '../../apps/server/src/queue.ts';
 import { ensureBucket, objectReader } from '../../apps/server/src/storage.ts';
+import { PRODUCT_VERSION } from '../../apps/server/src/version.ts';
 
 const server = createRequire(new URL('../../apps/server/package.json', import.meta.url));
 const { PrismaClient } = server('@prisma/client');
@@ -33,6 +35,8 @@ before(async () => {
   const definition = {
     parameterSchema: { type: 'object', additionalProperties: false, properties: {} },
     inputs: [{ name: 'composition', mimeTypes: ['application/json'], required: true }],
+    providerId: 'remotion', dependencies: [], timeoutSeconds: 600,
+    outputs: [{ name: 'video', mimeTypes: ['video/mp4'], required: true }],
   };
   await prisma.operationVersion.create({ data: { operationId, version: '1.0.0', definition, status: 'published' } });
   await prisma.operation.update({ where: { id: operationId }, data: { defaultVersion: '1.0.0' } });
@@ -117,4 +121,20 @@ test('an invalid or oversized composition is refused with its place in the file'
   const huge = await client.render(await client.asset('application/json', ' '.repeat(2 * 1024 * 1024 + 1)));
   assert.equal(huge.statusCode, 422);
   assert.match(huge.json().fieldErrors[0].message, /must not exceed/);
+});
+
+test('the renderer is given the composition and its media, without any workflow', async () => {
+  await prisma.job.updateMany({ where: { state: { in: ['queued', 'assigned'] } }, data: { state: 'cancelled' } });
+  const client = await createClient();
+  const composition = await client.composition(await client.asset('image/png'), await client.asset('audio/wav'));
+  const { id } = (await client.render(composition)).json();
+  const worker = await prisma.worker.create({
+    data: {
+      label: 'PC de montage fictif', version: PRODUCT_VERSION, ready: true, lastSeenAt: new Date(),
+      readyOperations: [`${operationId}@1.0.0`],
+    },
+  });
+  const claim = await claimJob(prisma, worker.id);
+  assert.equal(claim.jobId, id);
+  assert.deepEqual(claim.execution, { providerId: 'remotion', models: [], output: 'video', contentType: 'video/mp4' });
 });

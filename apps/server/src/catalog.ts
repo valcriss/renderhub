@@ -2,7 +2,7 @@
 import type { CatalogKind as Kind, CatalogManifest, Prisma, Worker } from '@prisma/client';
 import type { ModelManifest, ProviderManifest } from './catalog-contract.js';
 import type { FieldError, OperationDefinition } from './operation-contract.js';
-import { SPEECH_PROVIDER } from './operation-contract.js';
+import { COMPOSITION_PROVIDER, SPEECH_PROVIDER } from './operation-contract.js';
 
 export type DesiredConfig = {
   providers: { providerId: string; version: string }[];
@@ -159,8 +159,8 @@ export async function workerDeployment(tx: Db, worker: Worker) {
     models: manifests<ModelManifest>(models),
     operations: published.flatMap((version) => {
       const { workflow, dependencies } = version.definition as unknown as OperationDefinition;
-      // Without a workflow no agent can run it, except a speech engine which needs none.
-      return workflow || version.operation.providerId === SPEECH_PROVIDER
+      // Without a workflow no agent can run it, except the engines which need none.
+      return workflow || [SPEECH_PROVIDER, COMPOSITION_PROVIDER].includes(version.operation.providerId)
         ? [{ operation: `${version.operationId}@${version.version}`, providerId: version.operation.providerId, models: dependencies }]
         : [];
     }),

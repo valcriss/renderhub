@@ -58,3 +58,24 @@ test('the Qwen3-TTS manifests are accepted and pin every wheel', () => {
   assert.deepEqual(checkDefinition(operation), []);
   assert.deepEqual(operation.dependencies, [{ modelId: model.id, version: model.version }]);
 });
+
+test('the Remotion manifests are accepted and place every package as the lock does', () => {
+  const [[, provider]] = folder('../catalog/remotion/providers/');
+  assert.deepEqual(checkManifest('provider', provider), []);
+  const lock = JSON.parse(readFileSync(new URL('../catalog/remotion/package-lock.json', import.meta.url), 'utf8'));
+  const files = new Map(provider.files.map((file) => [file.relativePath, file.url]));
+  for (const { archive, path } of provider.node.modules) assert.equal(files.get(archive), lock.packages[path].resolved, path);
+  const [[, operation]] = folder('../catalog/remotion/operations/');
+  assert.deepEqual(checkDefinition(operation), []);
+  assert.deepEqual(checkDefinition({ ...operation, outputs: [{ name: 'video', mimeTypes: ['video/webm'], required: true }] })
+    .map((error) => error.path), ['/outputs']);
+
+  const refused = (change) => {
+    const copy = JSON.parse(JSON.stringify(provider));
+    change(copy.node);
+    return checkManifest('provider', copy).map((error) => error.path);
+  };
+  assert.deepEqual(refused((node) => { node.modules[0].path = 'node_modules/../render'; }), ['/node/modules/0/path']);
+  assert.deepEqual(refused((node) => { node.modules[0].archive = 'other.tar.gz'; }), ['/node/modules/0/archive']);
+  assert.deepEqual(refused((node) => { node.interpreter = '../node.exe'; }), ['/node/interpreter']);
+});

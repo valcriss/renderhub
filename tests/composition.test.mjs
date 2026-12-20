@@ -64,7 +64,8 @@ test('limits and encoder constraints apply', () => {
 });
 
 test('a render operation must declare its composition input', () => {
-  const definition = (inputs, providerId = 'remotion') => ({ providerId, inputs });
+  const outputs = [{ name: 'video', mimeTypes: ['video/mp4'], required: true }];
+  const definition = (inputs, providerId = 'remotion') => ({ providerId, inputs, outputs });
   const composition = { name: 'composition', mimeTypes: ['application/json'], required: true };
   assert.deepEqual(checkCompositionInput(definition([composition])), []);
   assert.deepEqual(checkCompositionInput(definition([], 'comfyui')), []);

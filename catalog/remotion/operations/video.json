@@ -1,0 +1,36 @@
+{
+  "id": "remotion.video",
+  "providerId": "remotion",
+  "version": "1.0.0",
+  "displayName": "Montage vidéo",
+  "description": "Rend une composition JSON en MP4 (H.264, AAC).",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "inputs": [
+    {
+      "name": "composition",
+      "mimeTypes": [
+        "application/json"
+      ],
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "video",
+      "mimeTypes": [
+        "video/mp4"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [],
+  "requirements": {
+    "gpuRequired": false
+  },
+  "timeoutSeconds": 3600
+}

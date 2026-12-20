@@ -27,6 +27,7 @@ mod meter;
 #[cfg(all(windows, feature = "mock-provider"))]
 mod mock;
 pub mod provider;
+mod render;
 pub mod resources;
 #[cfg(windows)]
 mod speech;
