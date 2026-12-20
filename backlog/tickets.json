@@ -771,7 +771,7 @@
       "AC-16"
     ],
     "acceptance": "Connexion et tool submit mock/réel, refresh/révocation, guide compte.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-39",

@@ -82,6 +82,18 @@ Vérifié depuis le PC : `/` et la découverte OAuth répondent 200 ; `/mcp` et 
 
 ## Import dans le message MCP
 
+Le 20 décembre 2026, après réussite de la [CI](https://github.com/valcriss/renderhub/actions/runs/50652638899) et de [CodeQL](https://github.com/valcriss/renderhub/actions/runs/50652638952), déploiement via Infrastructure de la révision 2 de `renderhub`. Seule la variable `RENDERHUB_IMAGE` change, de `renderhub-server:722dd36` à `renderhub-server:ab66c13`. Aucun changement de schéma. Les quatre conteneurs sont sains. Après démarrage, accès anonyme à `/mcp` refusé (401) et appel authentifié de `list_operations` réussi. Pour revenir en arrière, rétablir l’image précédente dans Infrastructure et déployer la révision obtenue.
+
 Après mise à jour, actualiser la liste des outils du connecteur associé à `https://renderhub.asterie.eu/mcp`. Vérifier que `import_asset_inline` apparaît parmi les 16 outils. Pour un essai sans données personnelles, demander au client d’appeler cet outil avec `{"name":"rh38.txt","contentType":"text/plain","dataBase64":"UkgtMzg="}`, puis `get_asset` avec l’identifiant obtenu. Vérifier l’état `ready`, les cinq octets de `RH-38` et l’absence d’accès depuis l’autre application. Supprimer uniquement ce fichier de test. L’envoi d’une pièce jointe choisie dans l’interface du client reste un essai distinct.
 
 Tests locaux réussis avec le SDK MCP, OAuth, PostgreSQL et RustFS. Relecture identique du PNG, refus interapplication, contrôle du type, du nom et du base64, acceptation à 128 Kio et refus au-delà. Les 59 tests généraux et les 146 tests d’intégration passent.
+
+**Recette ChatGPT réussie le 20 décembre 2026 à 17:06 UTC.** Après actualisation du connecteur, la conversation déjà ouverte exposait encore les 15 anciens outils. Une nouvelle conversation ChatGPT a transmis `rh38.txt` par `import_asset_inline`. Le serveur a enregistré le fichier en état `ready`. Relecture par `list_assets` et `get_asset`, SHA-256 `330f5e3243cf90983af46b7bf866e94fb29c76ec62f4b71635d9e5229e430a31`. Lecture indépendante dans RustFS identique aux cinq octets de `RH-38`. Suppression du seul fichier d’essai confirmée par `delete_asset`. RH-38 et AC-16 sont validés dans ce périmètre. Le transfert direct ChatGPT vers S3 et la conversion automatique d’une pièce jointe native en octets restent hors de cette preuve.
+
+## Guide pour un compte de test
+
+1. Dans la console RenderHub, créer deux applications de test distinctes et actives. Publier une opération de test sans coût, par exemple `mock.echo` sur une instance de recette qui l’autorise.
+2. Dans chaque compte disposant de connecteurs MCP personnalisés, ajouter le serveur distant `https://renderhub.asterie.eu/mcp` avec OAuth. Utiliser une application différente pour chaque client sur la page de consentement RenderHub. Ne communiquer ni le mot de passe administrateur ni un jeton dans la conversation.
+3. Demander `list_operations`, puis `get_operation` pour connaître le contrat du test. Soumettre un texte fictif avec `submit_job`, conserver l’identifiant et vérifier son état avec `get_job`. Depuis le second compte, le même identifiant doit donner `not_found`.
+4. Pour les fichiers, utiliser l’essai ci-dessus ou la procédure HTTPS de RH-37 si le client peut joindre le stockage. Un lien signé est temporaire et doit rester privé.
+5. Vérifier un nouvel appel après expiration du jeton court. Pour terminer une autorisation, la révoquer dans RenderHub puis vérifier le refus d’accès. Une simple déconnexion côté client n’a pas systématiquement entraîné la révocation lors de SP-05 et SP-06.
