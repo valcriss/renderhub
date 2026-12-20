@@ -4,6 +4,8 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { adminAssets } from './admin-assets.js';
 import { adminVoices } from './admin-voices.js';
 import { adminApplications } from './admin-applications.js';
+import { adminOAuth } from './admin-oauth.js';
+import type { OAuth } from './oauth.js';
 import { adminWebhooks, type WebhookSettings } from './admin-webhooks.js';
 import { adminLogs } from './admin-logs.js';
 import { adminJobs, type JobFiles } from './admin-jobs.js';
@@ -18,7 +20,7 @@ import { hashPassword, verifyPassword } from './password.js';
 import { problem, problemErrorHandler } from './problem.js';
 import type { Throttle } from './throttle.js';
 
-export type AdminAuthOptions = { prisma: PrismaClient; throttle: Throttle; secureCookie: boolean; webhooks?: WebhookSettings; files?: JobFiles };
+export type AdminAuthOptions = { prisma: PrismaClient; throttle: Throttle; secureCookie: boolean; webhooks?: WebhookSettings; files?: JobFiles; oauth?: OAuth | null };
 
 declare module 'fastify' {
   interface FastifyContextConfig { public?: boolean }
@@ -49,7 +51,7 @@ function readCookie(request: FastifyRequest): string | undefined {
  * Administration scope. Every route registered in it requires a session, and a
  * CSRF token for unsafe methods, unless it declares `config.public`.
  */
-export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { prisma, throttle, secureCookie, webhooks, files }) => {
+export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { prisma, throttle, secureCookie, webhooks, files, oauth }) => {
   const cookie = (value: string, maxAge: number) =>
     `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secureCookie ? '; Secure' : ''}`;
   // Verified when the email is unknown, so that response time does not reveal it.
@@ -145,6 +147,7 @@ export const adminAuth: FastifyPluginAsync<AdminAuthOptions> = async (app, { pri
 
   // Registered here so that the session and CSRF hook above applies.
   await app.register(adminApplications, { prisma });
+  await app.register(adminOAuth, { prisma, oauth: oauth ?? null });
   await app.register(adminWebhooks, { prisma, webhooks: webhooks ?? { key: null, named: new Set<string>() } });
   await app.register(adminOperations, { prisma });
   await app.register(adminCatalog, { prisma });

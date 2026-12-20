@@ -1,6 +1,6 @@
 # Console d'administration et Playground
 
-État : connexion, navigation et tableau de bord sont en place ([RH-39](60-rh-39-validation.md)) ; la file et l’historique aussi ([RH-40](61-rh-40-validation.md)) ; les workers et le catalogue aussi ([RH-41](62-rh-41-validation.md)) ; les opérations et le Playground aussi ([RH-42](63-rh-42-validation.md), sans les profils, qui attendent RH-28) ; les assets et les applications aussi ([RH-43](64-rh-43-validation.md), sans OAuth, qui attend RH-06) ; les journaux et l’audit aussi ([RH-44](65-rh-44-validation.md)).
+État : connexion, navigation et tableau de bord sont en place ([RH-39](60-rh-39-validation.md)) ; la file et l’historique aussi ([RH-40](61-rh-40-validation.md)) ; les workers et le catalogue aussi ([RH-41](62-rh-41-validation.md)) ; les opérations et le Playground aussi ([RH-42](63-rh-42-validation.md), sans les profils, qui attendent RH-28) ; les assets et les applications aussi ([RH-43](64-rh-43-validation.md), les accès OAuth et leur consentement sont ajoutés par [RH-06](80-rh-06-validation.md)) ; les journaux et l’audit aussi ([RH-44](65-rh-44-validation.md)).
 
 ## Principes UI
 Console technique claire, originale et desktop-first, responsive. Navigation latérale avec icônes, barre d'état, contenu principal. Status explicites textuels et couleurs accessibles, données temps réel avec indicateur de dernière mise à jour, pas de graphiques décoratifs, navigation clavier et contrastes. Français par défaut proposé. Les maquettes décrivent l'organisation, pas des copies d'un produit existant.

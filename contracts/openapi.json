@@ -2514,8 +2514,18 @@
                                 "additionalProperties": false,
                                 "description": "Règles de ressources d'un worker (RH-20). Sans fenêtre, le worker est toujours ouvert.",
                                 "properties": {
-                                  "renderConcurrency": { "type": "integer", "minimum": 1, "maximum": 32, "description": "Images rendues en parallèle par Remotion (RH-35). Absent : son propre choix." },
-                                  "assetCacheMiB": { "type": "integer", "minimum": 0, "maximum": 1048576, "description": "Cache local des entrées de job (RH-35). 0 : aucun ; absent : 5120." },
+                                  "renderConcurrency": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 32,
+                                    "description": "Images rendues en parallèle par Remotion (RH-35). Absent : son propre choix."
+                                  },
+                                  "assetCacheMiB": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1048576,
+                                    "description": "Cache local des entrées de job (RH-35). 0 : aucun ; absent : 5120."
+                                  },
                                   "paused": {
                                     "type": "boolean",
                                     "description": "Aucun nouveau job ; celui en cours finit."
@@ -5456,8 +5466,18 @@
                 "additionalProperties": false,
                 "description": "Règles de ressources d'un worker (RH-20). Sans fenêtre, le worker est toujours ouvert.",
                 "properties": {
-                  "renderConcurrency": { "type": "integer", "minimum": 1, "maximum": 32, "description": "Images rendues en parallèle par Remotion (RH-35). Absent : son propre choix." },
-                  "assetCacheMiB": { "type": "integer", "minimum": 0, "maximum": 1048576, "description": "Cache local des entrées de job (RH-35). 0 : aucun ; absent : 5120." },
+                  "renderConcurrency": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32,
+                    "description": "Images rendues en parallèle par Remotion (RH-35). Absent : son propre choix."
+                  },
+                  "assetCacheMiB": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1048576,
+                    "description": "Cache local des entrées de job (RH-35). 0 : aucun ; absent : 5120."
+                  },
                   "paused": {
                     "type": "boolean",
                     "description": "Aucun nouveau job ; celui en cours finit."
@@ -7273,6 +7293,312 @@
           }
         }
       }
+    },
+    "/admin/oauth/interactions/{uid}": {
+      "get": {
+        "operationId": "getOAuthInteraction",
+        "summary": "Demande OAuth en attente dans ce navigateur",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Demande",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "clientName",
+                    "redirectUri",
+                    "resource",
+                    "scopes"
+                  ],
+                  "properties": {
+                    "clientName": {
+                      "type": "string"
+                    },
+                    "redirectUri": {
+                      "type": "string"
+                    },
+                    "resource": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "decideOAuthInteraction",
+        "summary": "Consentir pour une application, ou refuser",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            }
+          },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Adresse à suivre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "redirectTo"
+                  ],
+                  "properties": {
+                    "redirectTo": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "decision"
+                ],
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "allow",
+                      "deny"
+                    ]
+                  },
+                  "applicationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/applications/{applicationId}/oauth-grants": {
+      "get": {
+        "operationId": "listOAuthGrants",
+        "summary": "Accès OAuth d'une application",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "enabled",
+                    "items"
+                  ],
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "clientName",
+                          "redirectHost",
+                          "createdAt",
+                          "lastUsedAt",
+                          "revokedAt"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "clientName": {
+                            "type": "string"
+                          },
+                          "redirectHost": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "lastUsedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "revokedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/applications/{applicationId}/oauth-grants/{grantId}": {
+      "delete": {
+        "operationId": "revokeOAuthGrant",
+        "summary": "Révoquer un accès OAuth",
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7972,7 +8298,8 @@
             "tokenUrl": "https://renderhub.example.invalid/oauth/token",
             "scopes": {
               "renderhub.production": "Jobs et assets de l'application consentie"
-            }
+            },
+            "refreshUrl": "https://renderhub.example.invalid/oauth/token"
           }
         }
       },

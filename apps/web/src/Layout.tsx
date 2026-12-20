@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, type Session } from './api.ts';
-import { screenOf, SCREENS, targetOf } from './screens.ts';
+import { consentOf, screenOf, SCREENS, targetOf } from './screens.ts';
+import { ConsentScreen } from './screens/Consent.tsx';
 import { ApplicationsScreen } from './screens/Applications.tsx';
 import { AssetsScreen } from './screens/Assets.tsx';
 import { CatalogScreen } from './screens/Catalog.tsx';
@@ -27,6 +28,8 @@ export function Layout({ session, onExpired, onSignedOut }: Props) {
     return () => window.removeEventListener('hashchange', changed);
   }, []);
   const current = screenOf(hash);
+
+  const consent = consentOf(hash);
 
   async function signOut() {
     setError('');
@@ -57,7 +60,7 @@ export function Layout({ session, onExpired, onSignedOut }: Props) {
       </nav>
       <div className="min-w-0 flex-1">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
-          <h1 className="text-xl font-semibold">{current.label}</h1>
+          <h1 className="text-xl font-semibold">{consent ? 'Autoriser un client' : current.label}</h1>
           <div className="flex items-center gap-3 text-sm">
             {error && <span role="alert" className="text-red-700">{error}</span>}
             <span>{session.email}</span>
@@ -65,7 +68,8 @@ export function Layout({ session, onExpired, onSignedOut }: Props) {
           </div>
         </header>
         <main className="p-4">
-          {current.path === '' && <DashboardScreen onExpired={onExpired} />}
+          {consent && <ConsentScreen key={consent} uid={consent} csrf={session.csrfToken} onExpired={onExpired} />}
+          {!consent && current.path === '' && <DashboardScreen onExpired={onExpired} />}
           {current.path === 'queue' && <QueueScreen csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'catalog' && <CatalogScreen csrf={session.csrfToken} onExpired={onExpired} />}
           {current.path === 'workers' && (targetOf(hash)

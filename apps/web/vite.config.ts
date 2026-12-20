@@ -5,5 +5,5 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // In development the API is the one of the local Compose stack.
-  server: { proxy: { '/api': process.env.API_URL ?? 'http://127.0.0.1:13000' } },
+  server: { proxy: Object.fromEntries(['/api', '/oauth', '/.well-known'].map((path) => [path, process.env.API_URL ?? 'http://127.0.0.1:13000'])) },
 });

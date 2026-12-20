@@ -53,6 +53,34 @@ function Keys({ application, csrf, onExpired }: Props & { application: Applicati
   );
 }
 
+type Grant = { id: string; clientName: string; redirectHost: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null };
+
+function Grants({ application, csrf, onExpired }: Props & { application: Application }) {
+  const base = `/applications/${application.id}/oauth-grants`;
+  const { data, refresh } = usePolling<{ enabled: boolean; items: Grant[] }>(base, onExpired, 15_000);
+
+  return (
+    <div className="space-y-2">
+      <Table title="Accès OAuth" empty="Aucun client connecté." headings={['Client', 'Retour vers', 'Autorisé', 'Dernière utilisation', 'État']}
+        rows={(data?.items ?? []).map((grant) => (
+          <tr key={grant.id}>
+            <th scope="row" className={cell}>{grant.clientName || '—'}</th>
+            <td className={`${cell} font-mono`}>{grant.redirectHost}</td>
+            <td className={cell}>{time(grant.createdAt)}</td>
+            <td className={cell}>{time(grant.lastUsedAt)}</td>
+            <td className={cell}>
+              {grant.revokedAt ? `Révoqué le ${time(grant.revokedAt)}` : (
+                <ConfirmButton label="Révoquer" question="Couper cet accès dès maintenant ? C’est définitif."
+                  act={async () => { await api('DELETE', `${base}/${encodeURIComponent(grant.id)}`, { csrf }); refresh(); }} />
+              )}
+            </td>
+          </tr>
+        ))} />
+      {data && !data.enabled && <p className="text-sm">OAuth est désactivé sur ce serveur : PUBLIC_BASE_URL et SECRETS_ENCRYPTION_KEY sont nécessaires.</p>}
+    </div>
+  );
+}
+
 function WebhookForm({ base, csrf, initial, saved }: {
   base: string; csrf: string; initial: Webhook | null; saved: (secret: string) => void;
 }) {
@@ -171,13 +199,13 @@ function Detail({ application, csrf, onExpired, changed }: Props & { application
             question={application.enabled ? 'Refuser toutes les demandes de cette application ?' : 'Accepter de nouveau ses demandes ?'}
             act={() => change({ enabled: !application.enabled })} />
         </div>
-        <p className="text-slate-600">L’accès par OAuth n’est pas encore disponible (RH-06).</p>
       </section>
       {application.internal
         ? <p className="text-sm">Application interne du Playground : elle n’a pas de clé API.</p>
         : (
           <>
             <Keys application={application} csrf={csrf} onExpired={onExpired} />
+            <Grants application={application} csrf={csrf} onExpired={onExpired} />
             <Webhooks application={application} csrf={csrf} onExpired={onExpired} />
           </>
         )}

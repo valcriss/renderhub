@@ -31,3 +31,5 @@ Les routes des applications, clés et webhooks existaient.
 - Non essayés à l'écran : téléchargement, aperçus audio et vidéo, renouvellement du secret, suppression du webhook, liste et renvoi d'envois (aucun envoi pendant l'essai).
 - Un fichier de plus de 64 Mio s'importe par l'API cliente.
 - Pas de test automatique de l'interface dans un navigateur.
+
+Mise à jour du 20 décembre 2026 : le consentement, la liste et la révocation des accès OAuth sont ajoutés par [RH-06](80-rh-06-validation.md).

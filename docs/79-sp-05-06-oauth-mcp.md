@@ -1,6 +1,6 @@
 # SP-05 et SP-06 — OAuth MCP
 
-Essais du 20 décembre 2026. **Validations locale, HTTPS par SDK et connecteurs ChatGPT et Claude réussies, sauf la révocation à la déconnexion, non observée.** La clôture des deux tickets reste à décider. Le [prototype](../prototypes/sp05-06/) est indépendant des services RenderHub. Il ne valide ni le compte des utilisateurs ni AC-16.
+Essais du 20 décembre 2026. **Validations locale, HTTPS par SDK et connecteurs ChatGPT et Claude réussies, sauf la révocation à la déconnexion, non observée.** Tickets clos le 20 décembre sur décision de l'utilisateur, la révocation étant reprise par [RH-06](80-rh-06-validation.md). Le [prototype](../prototypes/sp05-06/) est indépendant des services RenderHub. Il ne valide ni le compte des utilisateurs ni AC-16.
 
 ## Résultats
 

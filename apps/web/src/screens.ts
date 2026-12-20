@@ -16,6 +16,9 @@ export const SCREENS = [
 
 const parts = (hash: string) => hash.replace(/^#\/?/, '').split('/');
 
+/** Reached from an OAuth client only: not part of the navigation. */
+export const consentOf = (hash: string) => (parts(hash)[0] === 'consent' ? parts(hash)[1] ?? '' : '');
+
 export const screenOf = (hash: string) => SCREENS.find((screen) => screen.path === parts(hash)[0]) ?? SCREENS[0];
 
 /** What follows the screen in the address: the job of a detail, or nothing. */

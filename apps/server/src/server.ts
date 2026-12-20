@@ -12,6 +12,8 @@ import { clientAssets } from './client-assets.js';
 import { clientJobs } from './client-jobs.js';
 import { clientOperations } from './client-operations.js';
 import { loggerOptions, purgeLogs, recordFailure, retentionDays } from './logging.js';
+import { createOAuth, oauthRoutes, readPublicOrigin } from './oauth.js';
+import { purgeOAuth } from './oauth-store.js';
 import { startNotifications } from './notifications.js';
 import { checkBucket, ensureBucket, objectReader } from './storage.js';
 import { readSecretKey } from './secrets.js';
@@ -67,18 +69,26 @@ const app = createApp(async () => {
 await webConsole(app, fileURLToPath(new URL('../../web/dist', import.meta.url)),
   process.env.S3_ENDPOINT_PUBLIC ? [new URL(process.env.S3_ENDPOINT_PUBLIC).origin] : []);
 
+// OAuth needs the public address, as issuer, and the key of the secrets; without them it is off.
+const publicOrigin = readPublicOrigin(process.env.PUBLIC_BASE_URL);
+const oauth = publicOrigin && webhooks.key ? createOAuth({ prisma, origin: publicOrigin, key: webhooks.key }) : null;
+if (oauth) await app.register(oauthRoutes, { oauth, throttle: redisThrottle(redis) });
+else app.log.warn('OAuth is off: it needs PUBLIC_BASE_URL and SECRETS_ENCRYPTION_KEY');
+
 await app.register(adminAuth, {
   prefix: '/api/v1/admin',
   prisma,
   throttle: redisThrottle(redis),
   secureCookie: process.env.COOKIE_SECURE !== 'false',
   webhooks,
+  oauth,
   files: { storage, read: objectReader(storage) },
 });
 
 await app.register(clientApi, {
   prefix: '/api/v1',
   prisma,
+  oauth,
   routes: async (scope) => {
     await scope.register(clientOperations, { prisma });
     await scope.register(clientJobs, { prisma, read: objectReader(storage) });
@@ -100,7 +110,7 @@ await app.register(workerApi, {
 
 const stopSweeper = startSweeper(
   prisma, (error) => recordFailure(prisma, app.log, 'sweep.failed', error), 15_000,
-  [() => cleanStaging(prisma, storage), () => cleanOutputs(prisma, storage), () => purgeDeleted(prisma, storage), () => purgeLogs(prisma, logDays)],
+  [() => cleanStaging(prisma, storage), () => cleanOutputs(prisma, storage), () => purgeDeleted(prisma, storage), () => purgeLogs(prisma, logDays), () => purgeOAuth(prisma)],
 );
 
 // An absent Redis raises errors many times a second: one line is enough.
