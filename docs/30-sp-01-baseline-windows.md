@@ -48,6 +48,22 @@ Deux exécutions successives de la composition de 300 s en profil standard, sur 
 
 Les deux MP4 téléchargés ont la même empreinte SHA-256 `0a58fb8ec9889b3664a7fec2614c2258c6a80c9892bb404af15ba670b0185c00`. Chaque fichier contient 9 000 images H.264 en 1920×1080 et du son AAC sur 300,01 s. Sur 60 repères, le décalage maximal mesuré est de 0,2 ms. Un essai par condition ne permet pas d'attribuer l'écart de durée au verrouillage. Seul Remotion a été testé pendant la transition.
 
+## Fermeture du terminal et extinction forcée le 20 décembre 2026
+
+Même composition Remotion de 300 s, profil standard. Le premier lanceur s'est arrêté avant de démarrer l'agent. Un second terminal PowerShell (PID 28736) a exécuté `start` puis `status` toutes les secondes. À 6 % du rendu, à 11 h 17 min 54 s, la recette a demandé au terminal de sortir normalement. Sa disparition a été vérifiée séparément, car la recette suivait encore le premier lanceur. L'agent (PID 20712) a continué et le serveur a indiqué 14 % avant l'extinction. Ce test porte sur le terminal de commande. L'agent ne possède pas de fenêtre Tauri. La commande Quitter de l'icône arrête volontairement l'agent.
+
+| Heure locale | Observation |
+|---|---|
+| 11 h 18 min 09 s | Envoi de WM_SYSCOMMAND avec SC_MONITORPOWER et paramètre 2 |
+| 11 h 18 min 11 s | Notification GUID_CONSOLE_DISPLAY_STATE à 0, événement Kernel-Power 506 de veille moderne, motif SC_MONITORPOWER |
+| 11 h 20 min 45 s | Événement 507 de réveil par la souris, affichage à 1 après environ 154 s |
+| 11 h 20 min 46 s | Job à 15 %, puis état recovering et reconnexions WebSocket |
+| 11 h 21 min 02 s | Retour à running à 20 %, même agent |
+
+La veille moderne S0 a interrompu les mesures. L'essai ne valide donc pas un calcul continu avec le seul écran éteint. Les délais de veille et d'extinction du mode actif lus avec `powercfg /query` sont tous deux à zéro sur secteur (jamais) et à 180 s sur batterie. Aucune modification du mode d'alimentation.
+
+La tentative initiale a abouti à 11 h 23 min 17 s, en 341 s côté client, veille comprise. Le MP4 récupéré a la même empreinte SHA-256 que le témoin ci-dessus, avec 9 000 images et 60 repères synchronisés à 0,2 ms près.
+
 ## Suite
 
-À exécuter sur le PC pour compléter SP-01 — fermer l'interface, éteindre l'écran, tester veille et réveil, déconnexion sans agent actif, redémarrage et réouverture de session. Le présent essai ne mesure pas le calcul pendant la veille ni le démarrage automatique.
+Restent à vérifier pour SP-01 la déconnexion, le redémarrage et la réouverture de session. Le cas écran éteint avec PC actif reste non isolé sur ce matériel.
