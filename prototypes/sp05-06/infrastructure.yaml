@@ -1,0 +1,30 @@
+services:
+  renderhub-oauth:
+    image: ${SPIKE_IMAGE}
+    pull_policy: never
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      SPIKE_CONTAINER: "1"
+      SPIKE_ORIGIN: "https://renderhub.asterie.eu"
+      SPIKE_PASSWORD_HASH: ${SPIKE_PASSWORD_HASH:?required}
+    networks: [renderhub_edge]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:http').get('http://127.0.0.1:18765/.well-known/oauth-authorization-server',{headers:{host:'renderhub.asterie.eu'}},r=>process.exit(r.statusCode===200?0:1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+networks:
+  renderhub_edge:
+    external: true
