@@ -31,7 +31,7 @@ Importer workflow API JSON (administrateur seulement). Mapping des paramètres v
 Kokoro / Chatterbox : génération par profil vocal, langue, texte, paramètres supportés, WAV par défaut. Normaliser texte français/chiffres sans altérer sens. Segmentation déterministe proposée pour longs textes, concaténation audio cohérente. Profils réutilisables : nom, langue, voix moteur/référence, paramètres, échantillon, provenance/consentement, propriété d'application. Clonage seulement avec autorisation. ElevenLabs désactivé si pas de clé et confirmation par admin ; montrer coût potentiel, respecter limites et ne pas basculer du local vers un service payant sans choix explicite. Aucun secret transmis au client.
 
 ## Whisper / FFmpeg
-Transcription audio vers texte, segments/timestamps et SRT/VTT ; mot à mot seulement si supporté par le moteur. FFmpeg opérations avec paramètres typés, listes de codecs et formats autorisés, pas d'arguments shell libres ni URLs distantes arbitraires ; exécution argumentée. Contrôler résultat via ffprobe. Pas de promesse NVENC sans test.
+Transcription audio vers texte, segments/timestamps et SRT/VTT ; mot à mot seulement si supporté par le moteur. FFmpeg opérations avec paramètres typés, listes de codecs et formats autorisés, pas d'arguments shell libres ni URLs distantes arbitraires ; exécution argumentée. Contrôler résultat via ffprobe. Pas de promesse NVENC sans test. Mesures et précautions : [SP-10](74-sp-10-nvenc.md), [SP-14](75-sp-14-whisper-ffmpeg.md).
 
 ## Remotion
 Provider interprétant uniquement le contrat JSON déclaratif, voir chapitre 11. Aucun code React tiers ou URL média arbitraire depuis les clients.

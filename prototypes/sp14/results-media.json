@@ -1,0 +1,140 @@
+{
+  "version": "ffmpeg version n8.1.3-1018-g945159fc5b-20261130 Copyright (c) 2000-2026 the FFmpeg developers",
+  "gpl": true,
+  "nonfree": false,
+  "audio": {
+    "a.mp3": {
+      "seconds": 50.8,
+      "streams": [
+        "mp3 16000 Hz 1 canal(aux)"
+      ]
+    },
+    "a.m4a": {
+      "seconds": 50.8,
+      "streams": [
+        "aac 16000 Hz 1 canal(aux)"
+      ]
+    },
+    "a.ogg": {
+      "seconds": 50.8,
+      "streams": [
+        "opus 48000 Hz 1 canal(aux)"
+      ]
+    },
+    "a.flac": {
+      "seconds": 50.8,
+      "streams": [
+        "flac 16000 Hz 1 canal(aux)"
+      ]
+    }
+  },
+  "sources": {
+    "un.mp4": {
+      "seconds": 5.0,
+      "streams": [
+        "h264 1920x1080 30/1 150 images",
+        "aac 48000 Hz 2 canal(aux)"
+      ]
+    },
+    "deux.mp4": {
+      "seconds": 4.0,
+      "streams": [
+        "h264 1280x720 25/1 100 images",
+        "aac 44100 Hz 1 canal(aux)"
+      ]
+    }
+  },
+  "video": {
+    "portrait.mp4": {
+      "seconds": 5.0,
+      "streams": [
+        "h264 1080x1920 30/1 150 images",
+        "aac 48000 Hz 2 canal(aux)"
+      ]
+    },
+    "carre.mp4": {
+      "seconds": 5.0,
+      "streams": [
+        "h264 1080x1080 30/1 150 images",
+        "aac 48000 Hz 2 canal(aux)"
+      ]
+    },
+    "extrait.m4a": {
+      "seconds": 5.0,
+      "streams": [
+        "aac 48000 Hz 2 canal(aux)"
+      ]
+    },
+    "imagesParSeconde": 5,
+    "imageA2500ms": [
+      "png 1920x1080 25/1 1 images"
+    ]
+  },
+  "concat": {
+    "attenduSecondes": 9,
+    "attenduImages": 270,
+    "copie": {
+      "exitCode": 0,
+      "seconds": 8.29,
+      "streams": [
+        "h264 1920x1080 30/1 250 images",
+        "aac 48000 Hz 2 canal(aux)"
+      ]
+    },
+    "normalise": {
+      "seconds": 9.03,
+      "streams": [
+        "h264 1920x1080 30/1 270 images",
+        "aac 48000 Hz 2 canal(aux)"
+      ]
+    }
+  },
+  "nvenc": {
+    "probe": true,
+    "probeSeconds": 1.7,
+    "output": {
+      "seconds": 5.0,
+      "streams": [
+        "h264 1920x1080 30/1 150 images",
+        "aac 48000 Hz 2 canal(aux)"
+      ]
+    }
+  },
+  "subtitles": {
+    "srtVersVtt": true,
+    "vttVersSrt": true,
+    "piste.mp4": {
+      "seconds": 52.37,
+      "streams": [
+        "h264 1920x1080 30/1 1571 images",
+        "aac 16000 Hz 1 canal(aux)",
+        "subtitle mov_text"
+      ]
+    },
+    "piste.webm": {
+      "seconds": 52.37,
+      "streams": [
+        "vp9 1920x1080 30/1 1571 images",
+        "opus 48000 Hz 1 canal(aux)",
+        "subtitle webvtt"
+      ]
+    },
+    "incruste.mp4": {
+      "seconds": 52.37,
+      "streams": [
+        "h264 1920x1080 30/1 1571 images",
+        "aac 16000 Hz 1 canal(aux)"
+      ]
+    }
+  },
+  "disguisedInput": {
+    "deguise-hls.mp4": {
+      "formatDevine": "refusé",
+      "formatImpose": "refusé"
+    },
+    "deguise-concat.mp4": {
+      "formatDevine": "lu",
+      "formatImpose": "refusé"
+    }
+  }
+}

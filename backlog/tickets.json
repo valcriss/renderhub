@@ -175,7 +175,7 @@
       "AC-19"
     ],
     "acceptance": "Transcrire, aligner SRT/VTT et vérifier sorties médias.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-01",

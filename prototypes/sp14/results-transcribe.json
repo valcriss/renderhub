@@ -1,0 +1,300 @@
+{
+  "torch": "2.6.0+cu124",
+  "transformers": "4.57.3",
+  "pauses": 7,
+  "cuda": {
+    "loadSeconds": 2.8,
+    "audioSeconds": 50.8,
+    "clean": {
+      "seconds": 4.1,
+      "clips": [
+        {
+          "label": "voix réelle",
+          "words": 21,
+          "errors": 1,
+          "heard": "Bonjour et bienvenue. Aujourd'hui, nous allons regarder ensemble comment organiser un budget simple, sans stress, pour avancer sereinement sur vos projets."
+        },
+        {
+          "label": "Qwen, texte commun",
+          "words": 41,
+          "errors": 0,
+          "heard": "Vous gagnez 2850 euros par mois, vous mettez de côté 150 euros pour vos vacances et 75 euros pour les imprévus. Cela représente près de 8% de vos revenus. Mais est-ce vraiment suffisant? Tout dépend de vos objectifs."
+        },
+        {
+          "label": "Qwen, montants",
+          "words": 11,
+          "errors": 3,
+          "heard": "Il vous reste 12,50 euros et non 75 euros au 15,03 euros 2026."
+        },
+        {
+          "label": "Kokoro, texte commun",
+          "words": 41,
+          "errors": 0,
+          "heard": "Vous gagnez 2850 euros par mois. Vous mettez de côté 150 euros pour vos vacances et 75 euros pour les imprévus. Cela représente près de 8% de vos revenus. Mais est-ce vraiment suffisant? Tout dépend de vos objectifs."
+        }
+      ],
+      "alignment": {
+        "wordStartAfterPause": {
+          "count": 7,
+          "medianSeconds": 0.13,
+          "p90Seconds": 0.78,
+          "maxSeconds": 1.61,
+          "meanSigned": -0.23
+        },
+        "wordEndBeforePause": {
+          "count": 7,
+          "medianSeconds": 0.1,
+          "p90Seconds": 0.25,
+          "maxSeconds": 0.29,
+          "meanSigned": 0.13
+        }
+      },
+      "missingEnds": 0,
+      "monotonic": true
+    },
+    "snapped": {
+      "wordStartAfterPause": {
+        "count": 7,
+        "medianSeconds": 0.0,
+        "p90Seconds": 0.15,
+        "maxSeconds": 0.23,
+        "meanSigned": 0.05
+      },
+      "wordEndBeforePause": {
+        "count": 7,
+        "medianSeconds": 0.0,
+        "p90Seconds": 0.0,
+        "maxSeconds": 0.0,
+        "meanSigned": 0.0
+      }
+    },
+    "subtitles": {
+      "count": 14,
+      "longestSeconds": 5.92,
+      "longestLine": 42,
+      "mostLines": 2,
+      "overlaps": 0
+    },
+    "noisy": {
+      "seconds": 3.2,
+      "clips": [
+        {
+          "label": "voix réelle",
+          "words": 21,
+          "errors": 1,
+          "heard": "Bonjour et bienvenue. Aujourd'hui nous allons regarder ensemble comment organiser un budget simple, sans stress, pour avancer sereinement sur vos projets."
+        },
+        {
+          "label": "Qwen, texte commun",
+          "words": 41,
+          "errors": 1,
+          "heard": "Vous gagnez 2850 euros par mois, vous mettez de côté 150 euros pour vos vacances et 75 euros pour les imprédients. Cela représente près de 8% de vos revenus. Mais est-ce vraiment suffisant? Tout dépend de vos objectifs."
+        },
+        {
+          "label": "Qwen, montants",
+          "words": 11,
+          "errors": 3,
+          "heard": "Il vous reste 12,50€ et non 75€ au 15,03€ 2026."
+        },
+        {
+          "label": "Kokoro, texte commun",
+          "words": 41,
+          "errors": 0,
+          "heard": "Vous gagnez 2850€ par mois. Vous mettez de côté 150€ pour vos vacances et 75€ pour les imprévus. Cela représente près de 8% de vos revenus. Mais est-ce vraiment suffisant? Tout dépend de vos objectifs."
+        }
+      ],
+      "alignment": {
+        "wordStartAfterPause": {
+          "count": 7,
+          "medianSeconds": 0.09,
+          "p90Seconds": 0.78,
+          "maxSeconds": 1.63,
+          "meanSigned": -0.23
+        },
+        "wordEndBeforePause": {
+          "count": 7,
+          "medianSeconds": 0.15,
+          "p90Seconds": 0.51,
+          "maxSeconds": 0.76,
+          "meanSigned": 0.25
+        }
+      },
+      "missingEnds": 0,
+      "monotonic": true
+    },
+    "segments": {
+      "seconds": 2.2,
+      "count": 8,
+      "missingEnds": 1,
+      "longestSeconds": 9.9,
+      "alignment": {
+        "wordStartAfterPause": {
+          "count": 3,
+          "medianSeconds": 3.14,
+          "p90Seconds": 5.35,
+          "maxSeconds": 5.9,
+          "meanSigned": 2.87
+        },
+        "wordEndBeforePause": {
+          "count": 3,
+          "medianSeconds": 0.82,
+          "p90Seconds": 1.32,
+          "maxSeconds": 1.44,
+          "meanSigned": 0.18
+        }
+      }
+    },
+    "withoutSpeech": {
+      "silence": " Sous-titrage Société Radio-Canada",
+      "noise": " Sous-titrage ST' 501"
+    },
+    "peakVramMiB": 4867
+  },
+  "cpu": {
+    "loadSeconds": 0.7,
+    "audioSeconds": 50.8,
+    "clean": {
+      "seconds": 17.4,
+      "clips": [
+        {
+          "label": "voix réelle",
+          "words": 21,
+          "errors": 1,
+          "heard": "Bonjour et bienvenue. Aujourd'hui, nous allons regarder ensemble comment organiser un budget simple, sans stress, pour avancer sereinement sur vos projets."
+        },
+        {
+          "label": "Qwen, texte commun",
+          "words": 41,
+          "errors": 0,
+          "heard": "Vous gagnez 2850 euros par mois, vous mettez de côté 150 euros pour vos vacances et 75 euros pour les imprévus. Cela représente près de 8% de vos revenus. Mais est-ce vraiment suffisant? Tout dépend de vos objectifs."
+        },
+        {
+          "label": "Qwen, montants",
+          "words": 11,
+          "errors": 3,
+          "heard": "Il vous reste 12,50 euros et non 75 euros au 15,03 euros 2026."
+        },
+        {
+          "label": "Kokoro, texte commun",
+          "words": 41,
+          "errors": 0,
+          "heard": "Vous gagnez 2850 euros par mois. Vous mettez de côté 150 euros pour vos vacances et 75 euros pour les imprévus. Cela représente près de 8% de vos revenus. Mais est-ce vraiment suffisant? Tout dépend de vos objectifs."
+        }
+      ],
+      "alignment": {
+        "wordStartAfterPause": {
+          "count": 7,
+          "medianSeconds": 0.13,
+          "p90Seconds": 0.78,
+          "maxSeconds": 1.61,
+          "meanSigned": -0.23
+        },
+        "wordEndBeforePause": {
+          "count": 7,
+          "medianSeconds": 0.1,
+          "p90Seconds": 0.21,
+          "maxSeconds": 0.23,
+          "meanSigned": 0.12
+        }
+      },
+      "missingEnds": 0,
+      "monotonic": true
+    },
+    "snapped": {
+      "wordStartAfterPause": {
+        "count": 7,
+        "medianSeconds": 0.0,
+        "p90Seconds": 0.15,
+        "maxSeconds": 0.23,
+        "meanSigned": 0.05
+      },
+      "wordEndBeforePause": {
+        "count": 7,
+        "medianSeconds": 0.0,
+        "p90Seconds": 0.0,
+        "maxSeconds": 0.0,
+        "meanSigned": 0.0
+      }
+    },
+    "subtitles": {
+      "count": 14,
+      "longestSeconds": 5.92,
+      "longestLine": 42,
+      "mostLines": 2,
+      "overlaps": 0
+    },
+    "noisy": {
+      "seconds": 19.1,
+      "clips": [
+        {
+          "label": "voix réelle",
+          "words": 21,
+          "errors": 1,
+          "heard": "Bonjour et bienvenue. Aujourd'hui nous allons regarder ensemble comment organiser un budget simple, sans stress, pour avancer sereinement sur vos projets."
+        },
+        {
+          "label": "Qwen, texte commun",
+          "words": 41,
+          "errors": 1,
+          "heard": "Vous gagnez 2850 euros par mois, vous mettez de côté 150 euros pour vos vacances et 75 euros pour les imprédients. Cela représente près de 8% de vos revenus. Mais est-ce vraiment suffisant? Tout dépend de vos objectifs."
+        },
+        {
+          "label": "Qwen, montants",
+          "words": 11,
+          "errors": 3,
+          "heard": "Il vous reste 12,50€ et non 75€ au 15,03€ 2026."
+        },
+        {
+          "label": "Kokoro, texte commun",
+          "words": 41,
+          "errors": 0,
+          "heard": "Vous gagnez 2850€ par mois. Vous mettez de côté 150€ pour vos vacances et 75€ pour les imprévus. Cela représente près de 8% de vos revenus. Mais est-ce vraiment suffisant? Tout dépend de vos objectifs."
+        }
+      ],
+      "alignment": {
+        "wordStartAfterPause": {
+          "count": 7,
+          "medianSeconds": 0.09,
+          "p90Seconds": 0.78,
+          "maxSeconds": 1.63,
+          "meanSigned": -0.23
+        },
+        "wordEndBeforePause": {
+          "count": 7,
+          "medianSeconds": 0.15,
+          "p90Seconds": 0.49,
+          "maxSeconds": 0.76,
+          "meanSigned": 0.25
+        }
+      },
+      "missingEnds": 0,
+      "monotonic": true
+    },
+    "segments": {
+      "seconds": 18.0,
+      "count": 8,
+      "missingEnds": 1,
+      "longestSeconds": 9.9,
+      "alignment": {
+        "wordStartAfterPause": {
+          "count": 3,
+          "medianSeconds": 3.14,
+          "p90Seconds": 5.35,
+          "maxSeconds": 5.9,
+          "meanSigned": 2.87
+        },
+        "wordEndBeforePause": {
+          "count": 3,
+          "medianSeconds": 0.82,
+          "p90Seconds": 1.32,
+          "maxSeconds": 1.44,
+          "meanSigned": 0.18
+        }
+      }
+    },
+    "withoutSpeech": {
+      "silence": " Sous-titrage Société Radio-Canada",
+      "noise": " Sous-titrage ST' 501"
+    }
+  }
+}

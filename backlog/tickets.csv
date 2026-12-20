@@ -12,7 +12,7 @@ SP-10,E00 Phase 0,Tester NVENC / fallback CPU,P1,,AC-19;AC-20,"Encoder réelleme
 SP-11,E00 Phase 0,Choisir et valider S3 embarqué,P0,,AC-01;AC-10;AC-12;AC-25,"Comparer licence, URLs signées, multipart, checksum et backup/restore ; décision tracée.",done
 SP-12,E00 Phase 0,Revue des licences et provenance tierces,P0,,AC-05;AC-17;AC-18;AC-20;AC-26,Produire fichier inventaire exact versions/poids/voix/code et décisions usage/redistribution.,done
 SP-13,E00 Phase 0,Prototype MSI et updater en session,P1,,AC-02;AC-22,"Installer, démarrer à l'ouverture, signer/vérifier, simuler échec d'update et restaurer.",todo
-SP-14,E00 Phase 0,Tester Whisper/FFmpeg français,P1,,AC-19,"Transcrire, aligner SRT/VTT et vérifier sorties médias.",todo
+SP-14,E00 Phase 0,Tester Whisper/FFmpeg français,P1,,AC-19,"Transcrire, aligner SRT/VTT et vérifier sorties médias.",done
 RH-01,E01 Socle,Initialiser monorepo et contrats partagés,P0,,AC-01;AC-26,"Workspaces TS/Rust, lint et tests, version produit, validation schemas et AGENTS.md.",done
 RH-02,E01 Socle,Docker Compose autonome + migrations,P0,RH-01;SP-11,AC-01,"DB/Redis/S3 privés, seed admin, health/ready et volumes, démarrage clean.",done
 RH-03,E01 Socle,Modèle de données et outbox,P0,RH-02,AC-07;AC-08;AC-10,"Migrations Prisma, contraintes, index FIFO, tentatives/job inputs/outputs/outbox.",done
