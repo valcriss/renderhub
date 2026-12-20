@@ -281,12 +281,12 @@ export function checkWhisper(definition: OperationDefinition): FieldError[] {
 }
 
 /** A provider that speaks with the voice profile of the application. */
-export const SPEECH_PROVIDER = 'qwen3tts';
+export const SPEECH_PROVIDERS = ['qwen3tts', 'chatterbox'];
 /** The reference recording, added by the server to the inputs of a job: never declared. */
 export const VOICE_INPUT = 'voice.reference';
 
 export function checkSpeech(definition: OperationDefinition): FieldError[] {
-  if (definition.providerId !== SPEECH_PROVIDER) return [];
+  if (!SPEECH_PROVIDERS.includes(definition.providerId)) return [];
   const { parameterSchema, inputs, outputs } = definition;
   const properties = (parameterSchema.properties ?? {}) as Record<string, { type?: unknown }>;
   const required = (parameterSchema.required ?? []) as string[];

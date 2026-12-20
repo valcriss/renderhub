@@ -11,7 +11,7 @@ fn execution(root: &Path, voice: Value) -> Execution {
     std::fs::write(&recording, b"fictional recording").unwrap();
     Execution {
         operation: "qwen3tts.text-to-speech@1.0.0".into(),
-        definition: json!({ "output": "audio", "contentType": "audio/wav", "voice": voice }),
+        definition: json!({ "providerId": "qwen3tts", "output": "audio", "contentType": "audio/wav", "voice": voice }),
         parameters: json!({}),
         inputs: vec![InputFile {
             name: REFERENCE.into(),
@@ -40,6 +40,7 @@ fn the_text_of_a_job_reaches_the_runner_through_a_file() {
     )
     .unwrap();
     let request: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    assert_eq!(request["provider"], "qwen3tts");
     assert_eq!(request["segments"], json!([text]));
     assert_eq!(request["language"], "French");
     assert_eq!(request["seed"], 7);
@@ -50,6 +51,15 @@ fn the_text_of_a_job_reaches_the_runner_through_a_file() {
             .ends_with("reference.mp3")
     );
     assert_eq!(output.file, "audio.wav");
+
+    let mut job = execution(&root, voice(json!([text])));
+    job.operation = "chatterbox.text-to-speech@1.0.0".into();
+    job.definition["providerId"] = json!("chatterbox");
+    let (path, _) = prepare(&job, &root.join("model"), &work).unwrap();
+    let request: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    assert_eq!(request["provider"], "chatterbox");
+    job.inputs.clear();
+    assert!(prepare(&job, &root, &work).is_err());
 
     let empty = prepare(&execution(&root, voice(json!([]))), &root, &work);
     assert_eq!(empty.err().unwrap().code, "VALIDATION_ERROR");

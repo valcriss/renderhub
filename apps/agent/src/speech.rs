@@ -1,4 +1,4 @@
-//! Speaks with Qwen3-TTS in the voice of a recording. A process of its own for
+//! Speaks with Qwen3-TTS or Chatterbox in the voice of a recording. A process of its own for
 //! each job, ended with it: the video memory is free afterwards. The text goes
 //! through a file, never through a command line.
 use crate::data::DataDir;
@@ -13,7 +13,7 @@ use std::sync::atomic::Ordering;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 
-pub const PROVIDER: &str = "qwen3tts";
+pub const PROVIDERS: [&str; 2] = ["qwen3tts", "chatterbox"];
 /// The input the server adds to a speech job.
 const REFERENCE: &str = "voice.reference";
 const RUNNER: &str = include_str!("speech/runner.py");
@@ -39,13 +39,17 @@ impl Speech {
         Self { data, shared }
     }
 
-    fn root(&self) -> Option<PathBuf> {
-        let version = installer::active(&self.data, PROVIDER)?;
-        installer::directory(&self.data, Kind::Provider, PROVIDER, &version)
+    fn root(&self, provider: &str) -> Option<PathBuf> {
+        let version = installer::active(&self.data, provider)?;
+        installer::directory(&self.data, Kind::Provider, provider, &version)
     }
 
     fn locate(&self, definition: &Value) -> Result<(PathBuf, PathBuf), ProviderError> {
-        let root = self.root().ok_or(UNAVAILABLE)?;
+        let provider = definition["providerId"]
+            .as_str()
+            .filter(|id| PROVIDERS.contains(id))
+            .ok_or(INVALID)?;
+        let root = self.root(provider).ok_or(UNAVAILABLE)?;
         let python = root.join("env").join("Scripts").join("python.exe");
         if !python.is_file() {
             return Err(UNAVAILABLE);
@@ -57,13 +61,14 @@ impl Speech {
 
 impl Provider for Speech {
     fn operations(&self) -> Vec<String> {
-        if self.root().is_none() {
-            return Vec::new();
-        }
         self.shared
             .offers()
             .iter()
-            .filter(|offer| offer["providerId"] == PROVIDER)
+            .filter(|offer| {
+                PROVIDERS
+                    .iter()
+                    .any(|id| offer["providerId"] == *id && self.root(id).is_some())
+            })
             .filter(|offer| installer::models(&self.data, &offer["models"]).is_some())
             .filter_map(|offer| offer["operation"].as_str().map(str::to_owned))
             .collect()
@@ -72,7 +77,8 @@ impl Provider for Speech {
     fn execute<'a>(&'a self, execution: &'a Execution) -> Running<'a> {
         Box::pin(async move {
             let (python, model) = self.locate(&execution.definition)?;
-            let log = self.data.logs().join("qwen3tts.log");
+            let provider = execution.definition["providerId"].as_str().ok_or(INVALID)?;
+            let log = self.data.logs().join(format!("{provider}.log"));
             run(&python, &model, execution, &log).await
         })
     }
@@ -119,6 +125,7 @@ fn prepare(
         return Err(INTERNAL);
     }
     let request = json!({
+        "provider": definition["providerId"],
         "model": model,
         "reference": reference,
         "referenceText": transcript,

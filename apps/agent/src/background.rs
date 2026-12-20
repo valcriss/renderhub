@@ -196,7 +196,10 @@ impl Provider for Engines {
         if execution.definition.is_null() {
             return crate::mock::Mock.execute(execution);
         }
-        if execution.definition["providerId"] == crate::speech::PROVIDER {
+        if crate::speech::PROVIDERS
+            .iter()
+            .any(|id| execution.definition["providerId"] == *id)
+        {
             return self.speech.execute(execution);
         }
         if execution.definition["providerId"] == crate::render::PROVIDER {

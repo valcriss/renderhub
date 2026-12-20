@@ -34,12 +34,15 @@ let admin;
 before(async () => {
   const data = { email: 'admin@example.invalid', passwordHash: await hashPassword(password) };
   await prisma.adminAccount.upsert({ where: { id: 1 }, create: data, update: data });
-  await prisma.operation.upsert({ where: { id: operationId }, create: { id: operationId, providerId: 'qwen3tts' }, update: {} });
-  await prisma.operationVersion.upsert({
-    where: { operationId_version: { operationId, version: '1.0.0' } },
-    create: { operationId, version: '1.0.0', status: 'published', definition }, update: {},
-  });
-  await prisma.operation.update({ where: { id: operationId }, data: { defaultVersion: '1.0.0', enabled: true } });
+  for (const providerId of ['qwen3tts', 'chatterbox']) {
+    const operationId = providerId + '.text-to-speech';
+    await prisma.operation.upsert({ where: { id: operationId }, create: { id: operationId, providerId }, update: {} });
+    await prisma.operationVersion.upsert({
+      where: { operationId_version: { operationId, version: '1.0.0' } },
+      create: { operationId, version: '1.0.0', status: 'published', definition: { ...definition, id: operationId, providerId } }, update: {},
+    });
+    await prisma.operation.update({ where: { id: operationId }, data: { defaultVersion: '1.0.0', enabled: true } });
+  }
   app = Fastify();
   const throttle = { hit: async () => 1, reset: async () => {} };
   await app.register(adminAuth, { prefix: '/admin', prisma, secureCookie: true, throttle });
@@ -64,9 +67,6 @@ const profileOf = (applicationId, referenceAssetId, extra = {}) => ({
   applicationId, name: 'Narratrice fictive', language: 'fr', referenceAssetId,
   referenceText: 'Phrase fictive enregistrée.', consentBy: 'Personne fictive', consent: true, ...extra,
 });
-const speak = (applicationId, voiceProfileId, text = 'Vous avez -75 € au 01/03/2026.') =>
-  submitJob(prisma, applicationId, { operationId, parameters: { text, voiceProfileId } });
-
 test('a voice needs consent, a recording of its application and a name of its own', async () => {
   const [mine, other] = [await application(), await application()];
   const asset = await recording(mine.id);
@@ -80,7 +80,10 @@ test('a voice needs consent, a recording of its application and a name of its ow
   assert.equal((await app.inject('/admin/voice-profiles')).statusCode, 401);
 });
 
-test('a speech job speaks with a voice of its application only, until it is withdrawn', async () => {
+for (const providerId of ['qwen3tts', 'chatterbox']) test(`${providerId} uses only an active voice of its application`, async () => {
+  const operationId = providerId + '.text-to-speech';
+  const speak = (applicationId, voiceProfileId, text = 'Vous avez -75 € au 01/03/2026.') =>
+    submitJob(prisma, applicationId, { operationId, parameters: { text, voiceProfileId } });
   const [mine, other] = [await application(), await application()];
   const asset = await recording(mine.id);
   const { id } = (await call('POST', '/voice-profiles', profileOf(mine.id, asset.id))).json();
@@ -103,7 +106,7 @@ test('a speech job speaks with a voice of its application only, until it is with
   assert.deepEqual(claimed.execution.voice, {
     segments: ['Vous avez moins 75 euros au 1er mars 2026.'], referenceText: 'Phrase fictive enregistrée.', language: 'fr', seed: 0,
   });
-  assert.equal(claimed.execution.providerId, 'qwen3tts');
+  assert.equal(claimed.execution.providerId, providerId);
   // The text of the client is kept as it was sent.
   assert.equal(claimed.job.parameters.text, 'Vous avez -75 € au 01/03/2026.');
 
@@ -137,4 +140,15 @@ test('a sample is a job of the application of the voice', async () => {
   assert.equal(submitted.statusCode, 202, submitted.body);
   const listed = (await call('GET', '/voice-profiles')).json().items.find((profile) => profile.id === id);
   assert.deepEqual(listed.sample, { jobId: submitted.json().id, state: 'queued', assetId: null });
+  const engineOf = async (response) => (await prisma.job.findUniqueOrThrow({ where: { id: response.json().id } })).operationId;
+  assert.equal(await engineOf(submitted), 'qwen3tts.text-to-speech');
+  const where = { id: 'qwen3tts.text-to-speech' };
+  await prisma.operation.update({ where, data: { enabled: false } });
+  try {
+    const fallback = await call('POST', `/voice-profiles/${id}/sample`);
+    assert.equal(fallback.statusCode, 202, fallback.body);
+    assert.equal(await engineOf(fallback), 'chatterbox.text-to-speech');
+  } finally {
+    await prisma.operation.update({ where, data: { enabled: true } });
+  }
 });

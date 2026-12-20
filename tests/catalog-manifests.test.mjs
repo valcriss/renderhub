@@ -43,18 +43,18 @@ test('a mapping cannot rewire a workflow or name what is not there', () => {
   assert.deepEqual(refused((o) => { o.mapping.shift(); o.outputs[0].mimeTypes = ['image/jpeg']; }), ['/outputs']);
 });
 
-test('the Qwen3-TTS manifests are accepted and pin every wheel', () => {
-  const [[, provider]] = folder('../catalog/qwen3tts/providers/');
+for (const engine of ['qwen3tts', 'chatterbox']) test(`the ${engine} manifests are accepted and pin every wheel`, () => {
+  const [[, provider]] = folder(`../catalog/${engine}/providers/`);
   assert.deepEqual(checkManifest('provider', provider), []);
-  const file = readFileSync(new URL('../catalog/qwen3tts/requirements-0.1.1.txt', import.meta.url), 'utf8');
+  const file = readFileSync(new URL(`../catalog/${engine}/requirements-${provider.version}.txt`, import.meta.url), 'utf8');
   const pinned = provider.files.find((entry) => entry.relativePath === 'requirements.txt');
   assert.equal(createHash('sha256').update(file).digest('hex'), pinned.sha256);
   const wheels = provider.files.filter((entry) => entry.relativePath.startsWith('wheels/'));
   assert.equal(wheels.length, file.trim().split('\n').length);
   for (const { relativePath, sha256 } of wheels) assert.ok(file.includes(`--hash=sha256:${sha256}`), relativePath);
-  const [[, model]] = folder('../catalog/qwen3tts/models/');
+  const [[, model]] = folder(`../catalog/${engine}/models/`);
   assert.deepEqual(checkManifest('model', model), []);
-  const [[, operation]] = folder('../catalog/qwen3tts/operations/');
+  const [[, operation]] = folder(`../catalog/${engine}/operations/`);
   assert.deepEqual(checkDefinition(operation), []);
   assert.deepEqual(operation.dependencies, [{ modelId: model.id, version: model.version }]);
 });

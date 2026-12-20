@@ -29,9 +29,9 @@ test('a long text is cut between sentences without losing a word', () => {
   assert.deepEqual(segment('  \n '), []);
 });
 
-test('a speech operation gets its recording from the profile only', () => {
+for (const providerId of ['qwen3tts', 'chatterbox']) test(`${providerId} gets its recording from the profile only`, () => {
   const definition = {
-    providerId: 'qwen3tts', inputs: [], outputs: [{ name: 'audio', mimeTypes: ['audio/wav'], required: true }],
+    providerId, inputs: [], outputs: [{ name: 'audio', mimeTypes: ['audio/wav'], required: true }],
     parameterSchema: { properties: { text: { type: 'string' }, voiceProfileId: { type: 'string' } }, required: ['text', 'voiceProfileId'] },
   };
   assert.deepEqual(checkSpeech(definition), []);

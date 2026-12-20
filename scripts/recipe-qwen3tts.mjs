@@ -1,6 +1,7 @@
 // Manual recipe on a Windows PC with an NVIDIA GPU: the Compose stack, the release
-// agent installing Qwen3-TTS from the shipped manifests, then speech jobs in the
+// agent installing Qwen3-TTS or Chatterbox from the shipped manifests, then speech jobs in the
 // voice of a recording. It downloads gigabytes and is never run by CI.
+// Pass --chatterbox for two identical requests and a byte-for-byte WAV comparison.
 //   RENDERHUB_RECIPE_DATA      agent data directory, kept between runs
 //   RENDERHUB_RECIPE_VOICE     WAV recording of a person who agreed to it
 //   RENDERHUB_RECIPE_TEXT      transcript of that recording
@@ -22,9 +23,11 @@ const data = required('RENDERHUB_RECIPE_DATA');
 const recording = readFileSync(required('RENDERHUB_RECIPE_VOICE'));
 const transcript = required('RENDERHUB_RECIPE_TEXT');
 const out = required('RENDERHUB_RECIPE_OUT');
+const chatterbox = process.argv.includes('--chatterbox');
+const engine = chatterbox ? 'chatterbox' : 'qwen3tts';
 const kept = process.env.RENDERHUB_RECIPE_PASSWORD;
-const catalog = (folder) => readdirSync(`catalog/qwen3tts/${folder}`).filter((name) => name.endsWith('.json'))
-  .map((name) => JSON.parse(readFileSync(`catalog/qwen3tts/${folder}/${name}`, 'utf8')));
+const catalog = (folder) => readdirSync(`catalog/${engine}/${folder}`).filter((name) => name.endsWith('.json'))
+  .map((name) => JSON.parse(readFileSync(`catalog/${engine}/${folder}/${name}`, 'utf8')));
 const secret = () => randomBytes(24).toString('hex');
 const env = { ...process.env, POSTGRES_PASSWORD: secret(), S3_ACCESS_KEY: randomBytes(12).toString('hex'), S3_SECRET_KEY: secret() };
 const project = ['compose', '-p', 'renderhub-recipe', '-f', 'compose.yaml', '-f', 'prototypes/rh02/compose.local.yaml'];
@@ -107,7 +110,7 @@ async function prepare() {
 
 async function speak(voiceProfileId, name, text) {
   const started = Date.now();
-  const { id } = await send('POST', '/jobs', { operationId: 'qwen3tts.text-to-speech', parameters: { text, voiceProfileId, seed: 1234 } },
+  const { id } = await send('POST', '/jobs', { operationId: `${engine}.text-to-speech`, parameters: { text, voiceProfileId, seed: 1234 } },
     { ...client, 'idempotency-key': randomUUID() });
   const job = await until(name, async () => {
     const found = await send('GET', `/jobs/${id}`);
@@ -117,6 +120,11 @@ async function speak(voiceProfileId, name, text) {
   const seconds = Math.round((Date.now() - started) / 1000);
   const { url } = await send('GET', `/assets/${job.outputs[0].assetId}/download`);
   const audio = Buffer.from(await (await fetch(url)).arrayBuffer());
+  assert.equal(audio.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(audio.toString('ascii', 8, 12), 'WAVE');
+  assert.equal(audio.readUInt16LE(22), 1);
+  assert.equal(audio.readUInt16LE(34), 16);
+  assert.ok(audio.subarray(44).some((byte) => byte !== 0));
   writeFileSync(join(out, `${name}.wav`), audio);
   // Mono 16 bits: the duration follows from the size and the rate of the header.
   const duration = (audio.length - 44) / (2 * audio.readUInt32LE(24));
@@ -141,13 +149,20 @@ try {
   const voices = await send('GET', '/voice-profiles');
   assert.deepEqual(voices.items.map((item) => item.id), [voice.id]);
 
-  const common = 'Vous gagnez 2 850 euros par mois. Vous mettez de côté 150 euros pour vos vacances et 75 euros pour les imprévus. '
-    + 'Cela représente près de 8 % de vos revenus. Mais est-ce vraiment suffisant ? Tout dépend de vos objectifs.';
-  await speak(voice.id, 'commun', common);
-  await speak(voice.id, 'montants', 'Il vous reste 12,50 €, et non -75 €, au 15/03/2026.');
-  await speak(voice.id, 'long', [common, common, common].join('\n'));
+  if (chatterbox) {
+    const phrase = 'Vous mettez de côté 75 euros pour les vacances.';
+    await speak(voice.id, 'essai-1', phrase);
+    await speak(voice.id, 'essai-2', phrase);
+    assert.ok(readFileSync(join(out, 'essai-1.wav')).equals(readFileSync(join(out, 'essai-2.wav'))), 'WAV files differ');
+  } else {
+    const common = 'Vous gagnez 2 850 euros par mois. Vous mettez de côté 150 euros pour vos vacances et 75 euros pour les imprévus. '
+      + 'Cela représente près de 8 % de vos revenus. Mais est-ce vraiment suffisant ? Tout dépend de vos objectifs.';
+    await speak(voice.id, 'commun', common);
+    await speak(voice.id, 'montants', 'Il vous reste 12,50 €, et non -75 €, au 15/03/2026.');
+    await speak(voice.id, 'long', [common, common, common].join('\n'));
+  }
 
-  if (kept) {
+  if (kept && !chatterbox) {
     const sample = await asAdmin('POST', `/voice-profiles/${voice.id}/sample`);
     await until('sample', async () => (await send('GET', `/jobs/${sample.id}`)).status === 'completed', 1800);
     console.log('ok  sample; the stack is left up for the console: docker compose -p renderhub-recipe down -v');

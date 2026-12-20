@@ -2,7 +2,7 @@
 import type { CatalogKind as Kind, CatalogManifest, Prisma, Worker } from '@prisma/client';
 import type { ModelManifest, ProviderManifest } from './catalog-contract.js';
 import type { FieldError, OperationDefinition } from './operation-contract.js';
-import { COMPOSITION_PROVIDER, FFMPEG_PROVIDER, SPEECH_PROVIDER, WHISPER_PROVIDER } from './operation-contract.js';
+import { COMPOSITION_PROVIDER, FFMPEG_PROVIDER, SPEECH_PROVIDERS, WHISPER_PROVIDER } from './operation-contract.js';
 
 export type DesiredConfig = {
   providers: { providerId: string; version: string }[];
@@ -160,7 +160,7 @@ export async function workerDeployment(tx: Db, worker: Worker) {
     operations: published.flatMap((version) => {
       const { workflow, dependencies } = version.definition as unknown as OperationDefinition;
       // Without a workflow no agent can run it, except the engines which need none.
-      return workflow || [SPEECH_PROVIDER, COMPOSITION_PROVIDER, FFMPEG_PROVIDER, WHISPER_PROVIDER].includes(version.operation.providerId)
+      return workflow || [...SPEECH_PROVIDERS, COMPOSITION_PROVIDER, FFMPEG_PROVIDER, WHISPER_PROVIDER].includes(version.operation.providerId)
         ? [{ operation: `${version.operationId}@${version.version}`, providerId: version.operation.providerId, models: dependencies }]
         : [];
     }),

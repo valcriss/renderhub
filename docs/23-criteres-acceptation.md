@@ -21,7 +21,7 @@ Les identifiants AC-* sont utilisés dans le backlog. Tests réels indiqués M ;
 | AC-15 | MCP production uniquement, tools jobs/assets, API keys et OAuth aucun droit admin | A/M |
 | AC-16 | Connexion OAuth ChatGPT et Claude réelle, tool submission, refresh/révocation et isolation | M |
 | AC-17 | Au moins un workflow image et un vidéo exécutent un clip avec RTX 4070 8 Go ; les 3 candidats testés, limitations/écarts décidés | M |
-| AC-18 | Kokoro/Chatterbox narration française testée, profils vocaux réutilisables, consentement clonage ; ElevenLabs optionnel et désactivable | M |
+| AC-18 | Narration française testée avec Qwen3-TTS et Chatterbox (D31), profils vocaux réutilisables, consentement au clonage et provenance vérifiés, sorties WAV répétables à graine fixe. ElevenLabs optionnel et désactivable. | M |
 | AC-19 | Whisper transcrit français et sous-titres alignés ; FFmpeg conversions/frames validées sans shell libre | A/M |
 | AC-20 | Remotion JSON rendu preview et standard 5 min 1080p30, sync A/V, profils, benchmark et cache ; HQ/NVENC testés ou indisponibilité clairement affichée | M |
 | AC-21 | Horaires/seuils et pause/arrêt respectés ; une seule tâche locale ; métriques datées | A/M |

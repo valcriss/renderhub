@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import {
   checkJobRequest, resolveInputs, resolveParameters, COMPOSITION_INPUT, COMPOSITION_PROVIDER,
-  SPEECH_PROVIDER, VOICE_INPUT,
+  SPEECH_PROVIDERS, VOICE_INPUT,
   type FieldError, type JobRequest, type OperationDefinition,
 } from './operation-contract.js';
 import { MAX_COMPOSITION_BYTES, readComposition, STANDARD_SIDE } from './composition.js';
@@ -96,7 +96,7 @@ export async function resolveJobRequest(
   if (errors.length > 0) throw invalid(errors);
 
   const links = inputs.links.map(({ name, position, assetId }) => ({ name, position, assetId }));
-  if (operation!.providerId === SPEECH_PROVIDER) {
+  if (SPEECH_PROVIDERS.includes(operation!.providerId)) {
     links.push(await voiceInput(tx, applicationId, parameters.values.voiceProfileId));
   }
   if (composition) {

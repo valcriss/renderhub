@@ -5,7 +5,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { JobFiles } from './admin-jobs.js';
 import { auditAdmin } from './audit.js';
 import { describeJobs, submitJob } from './jobs.js';
-import { SPEECH_PROVIDER } from './operation-contract.js';
+import { SPEECH_PROVIDERS } from './operation-contract.js';
 import { RequestRejected } from './operations.js';
 import { problem } from './problem.js';
 import { createVoice, disableVoice, VoiceRejected, type NewVoice } from './voices.js';
@@ -79,9 +79,10 @@ export const adminVoices: FastifyPluginAsync<{ prisma: PrismaClient; files: JobF
     const profile = await prisma.voiceProfile.findUnique({ where: { id: request.params.voiceId }, include: { application: true } });
     if (!profile) return notFound(request, reply);
     if (!profile.application.enabled) return problem(request, reply, 409, 'application_disabled', 'This application is disabled');
-    const operation = await prisma.operation.findFirst({
-      where: { providerId: SPEECH_PROVIDER, enabled: true, defaultVersion: { not: null } }, orderBy: { id: 'asc' },
+    const available = await prisma.operation.findMany({
+      where: { providerId: { in: SPEECH_PROVIDERS }, enabled: true, defaultVersion: { not: null } }, orderBy: { id: 'asc' },
     });
+    const operation = SPEECH_PROVIDERS.map((id) => available.find((op) => op.providerId === id)).find(Boolean);
     if (!operation) return problem(request, reply, 409, 'operation_unavailable', 'No speech operation is published with a default version');
     try {
       const job = await submitJob(prisma, profile.applicationId, {

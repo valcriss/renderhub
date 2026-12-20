@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Job, Prisma, PrismaClient } from '@prisma/client';
-import { COMPOSITION_PROVIDER, FFMPEG_PROVIDER, SPEECH_PROVIDER, WHISPER_PROVIDER, type JobRequest, type OperationDefinition } from './operation-contract.js';
+import { COMPOSITION_PROVIDER, FFMPEG_PROVIDER, SPEECH_PROVIDERS, WHISPER_PROVIDER, type JobRequest, type OperationDefinition } from './operation-contract.js';
 import { OPEN_UPDATES } from './agent-releases.js';
 import { addOutboxEvent } from './outbox.js';
 import { readAvailability, readResources } from './resources.js';
@@ -161,14 +161,15 @@ export function claimJob(prisma: PrismaClient, workerId: string) {
       type: 'job.status_changed', jobId: job.id, applicationId: job.applicationId,
       payload: { status: 'assigned', attempt: ordinal },
     });
+    const definition = version.definition as unknown as OperationDefinition;
     return {
       jobId: job.id, attemptId: attempt.id, leaseToken, leaseUntil: leaseUntil.toISOString(),
       job: await jobRequest(tx, job),
       // Enforced by the agent: the server only sees a lease being renewed.
-      timeoutSeconds: (version.definition as unknown as OperationDefinition).timeoutSeconds,
-      execution: job.operationId.startsWith(`${SPEECH_PROVIDER}.`)
-        ? await speech(tx, job, version.definition as unknown as OperationDefinition)
-        : execution(version.definition as unknown as OperationDefinition),
+      timeoutSeconds: definition.timeoutSeconds,
+      execution: SPEECH_PROVIDERS.includes(definition.providerId)
+        ? await speech(tx, job, definition)
+        : execution(definition),
     };
   });
 }

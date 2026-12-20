@@ -627,7 +627,7 @@
       "AC-18"
     ],
     "acceptance": "Consentement/provenance, répétabilité, référence et sorties WAV.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-30",

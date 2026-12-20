@@ -1,0 +1,57 @@
+{
+  "id": "chatterbox.text-to-speech",
+  "providerId": "chatterbox",
+  "version": "1.0.0",
+  "displayName": "Texte vers parole avec Chatterbox",
+  "description": "Narration française avec un profil vocal autorisé de l’application et filigrane Perth.",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "text",
+      "voiceProfileId"
+    ],
+    "properties": {
+      "text": {
+        "type": "string",
+        "title": "Texte",
+        "minLength": 1,
+        "maxLength": 5000
+      },
+      "voiceProfileId": {
+        "type": "string",
+        "title": "Profil de voix",
+        "minLength": 36,
+        "maxLength": 36
+      },
+      "seed": {
+        "type": "integer",
+        "title": "Graine",
+        "minimum": 0,
+        "maximum": 2147483647
+      }
+    }
+  },
+  "inputs": [],
+  "outputs": [
+    {
+      "name": "audio",
+      "mimeTypes": [
+        "audio/wav"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [
+    {
+      "modelId": "chatterbox-multilingual",
+      "version": "1.0.0"
+    }
+  ],
+  "requirements": {
+    "gpuRequired": true,
+    "vramMiB": 6144
+  },
+  "timeoutSeconds": 1800
+}
