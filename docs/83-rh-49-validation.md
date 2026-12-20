@@ -45,4 +45,4 @@ Essais du 20 décembre 2026, sans GPU. **La partie automatisée est faite et ré
 
 - Les écrans Catalogue, Workers, Versions de l'agent et Voix sont ouverts dans le navigateur ; leurs actions sont vérifiées par les tests d'API, pas cliquées.
 - La chaîne avec l'agent Windows n'est pas lancée par la CI, qui ne dispose pas de Windows et de Docker Linux sur une même machine : à lancer à la main avant une version.
-- La chaîne avec le navigateur a été essayée sous Windows. Sur le runner Linux de la CI, elle reste à confirmer à la première exécution.
+- La chaîne avec le navigateur réussit sous Windows et sur le runner Linux de la CI (exécution 50631075685, commit `e1c2e8e`).
