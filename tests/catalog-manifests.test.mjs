@@ -79,3 +79,28 @@ test('the Remotion manifests are accepted and place every package as the lock do
   assert.deepEqual(refused((node) => { node.modules[0].archive = 'other.tar.gz'; }), ['/node/modules/0/archive']);
   assert.deepEqual(refused((node) => { node.interpreter = '../node.exe'; }), ['/node/interpreter']);
 });
+
+test('the FFmpeg manifests are accepted, and nothing outside the closed list is', () => {
+  const [[, provider]] = folder('../catalog/ffmpeg/providers/');
+  assert.deepEqual(checkManifest('provider', provider), []);
+  const operations = new Map(folder('../catalog/ffmpeg/operations/'));
+  assert.equal(operations.size, 6);
+  for (const [name, operation] of operations) assert.deepEqual(checkDefinition(operation), [], name);
+
+  const refused = (name, change) => {
+    const copy = JSON.parse(JSON.stringify(operations.get(name)));
+    change(copy);
+    return checkDefinition(copy).map((error) => error.path);
+  };
+  assert.deepEqual(refused('video-convert.json', (o) => { o.id = 'ffmpeg.run'; }), ['/id']);
+  assert.deepEqual(refused('video-convert.json', (o) => {
+    o.parameterSchema.properties.filter = { type: 'string', maxLength: 100 };
+  }), ['/parameterSchema']);
+  assert.deepEqual(refused('video-convert.json', (o) => { o.inputs[0].mimeTypes = ['text/plain']; }), ['/inputs']);
+  assert.deepEqual(refused('video-concat.json', (o) => { delete o.inputs[0].multiple; }), ['/inputs']);
+  assert.deepEqual(refused('audio-convert.json', (o) => { o.outputs[0].mimeTypes = ['audio/mpeg']; }), ['/outputs']);
+  assert.deepEqual(refused('audio-convert.json', (o) => {
+    o.outputs[0].mimeTypes = ['audio/mpeg'];
+    o.parameterSchema.properties.format = { type: 'string', enum: ['mp3'], default: 'mp3' };
+  }), []);
+});

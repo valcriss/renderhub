@@ -675,7 +675,7 @@
       "AC-20"
     ],
     "acceptance": "Convert/audio/frames/concat/resize avec args whitelist, ffprobe, NVENC si validé.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-33",

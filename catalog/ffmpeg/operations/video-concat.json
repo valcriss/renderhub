@@ -1,0 +1,85 @@
+{
+  "id": "ffmpeg.video-concat",
+  "providerId": "ffmpeg",
+  "version": "1.0.0",
+  "displayName": "Assemblage de vidéos",
+  "description": "Met des vidéos bout à bout, à la taille et à la cadence demandées.",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "width": {
+        "type": "integer",
+        "minimum": 16,
+        "maximum": 3840,
+        "multipleOf": 2,
+        "default": 1920,
+        "title": "Largeur"
+      },
+      "height": {
+        "type": "integer",
+        "minimum": 16,
+        "maximum": 3840,
+        "multipleOf": 2,
+        "default": 1080,
+        "title": "Hauteur"
+      },
+      "fps": {
+        "type": "integer",
+        "enum": [
+          24,
+          25,
+          30,
+          50,
+          60
+        ],
+        "default": 30,
+        "title": "Images par seconde"
+      },
+      "quality": {
+        "type": "string",
+        "enum": [
+          "standard",
+          "high"
+        ],
+        "default": "standard",
+        "title": "Qualité"
+      },
+      "encoder": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "cpu"
+        ],
+        "default": "auto",
+        "title": "Encodeur"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "name": "videos",
+      "mimeTypes": [
+        "video/mp4",
+        "video/webm"
+      ],
+      "required": true,
+      "multiple": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "video",
+      "mimeTypes": [
+        "video/mp4"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [],
+  "requirements": {
+    "gpuRequired": false
+  },
+  "timeoutSeconds": 3600
+}

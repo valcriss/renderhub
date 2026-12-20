@@ -1,0 +1,63 @@
+{
+  "id": "ffmpeg.extract-frames",
+  "providerId": "ffmpeg",
+  "version": "1.0.0",
+  "displayName": "Extraction d’images",
+  "description": "Extrait des images d’une vidéo à intervalle régulier.",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "everySeconds": {
+        "type": "number",
+        "minimum": 0.04,
+        "maximum": 3600,
+        "default": 1,
+        "title": "Intervalle (s)"
+      },
+      "maxFrames": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "default": 10,
+        "title": "Images au plus"
+      },
+      "format": {
+        "type": "string",
+        "enum": [
+          "png",
+          "jpeg"
+        ],
+        "default": "png",
+        "title": "Format"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "name": "video",
+      "mimeTypes": [
+        "video/mp4",
+        "video/webm"
+      ],
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "frames",
+      "mimeTypes": [
+        "image/png",
+        "image/jpeg"
+      ],
+      "required": true,
+      "multiple": true
+    }
+  ],
+  "dependencies": [],
+  "requirements": {
+    "gpuRequired": false
+  },
+  "timeoutSeconds": 3600
+}

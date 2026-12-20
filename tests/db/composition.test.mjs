@@ -138,3 +138,35 @@ test('the renderer is given the composition and its media, without any workflow'
   assert.equal(claim.jobId, id);
   assert.deepEqual(claim.execution, { providerId: 'remotion', models: [], output: 'video', contentType: 'video/mp4' });
 });
+
+test('FFmpeg is given the operation and its output, the parameters carrying their defaults', async () => {
+  await prisma.job.updateMany({ where: { state: { in: ['queued', 'assigned'] } }, data: { state: 'cancelled' } });
+  const id = `ffmpeg.${randomUUID()}`;
+  await prisma.operation.create({ data: { id, providerId: 'ffmpeg' } });
+  const definition = {
+    providerId: 'ffmpeg', dependencies: [], timeoutSeconds: 600,
+    parameterSchema: {
+      type: 'object', additionalProperties: false,
+      properties: { encoder: { type: 'string', enum: ['auto', 'cpu'], default: 'auto' } },
+    },
+    inputs: [{ name: 'videos', mimeTypes: ['video/mp4'], required: true, multiple: true }],
+    outputs: [{ name: 'video', mimeTypes: ['video/mp4'], required: true }],
+  };
+  await prisma.operationVersion.create({ data: { operationId: id, version: '1.0.0', definition, status: 'published' } });
+  await prisma.operation.update({ where: { id }, data: { defaultVersion: '1.0.0' } });
+  const client = await createClient();
+  const videos = [await client.asset('video/mp4'), await client.asset('video/mp4')];
+  const answer = await client.post('/jobs', { operationId: id, parameters: {}, inputs: { videos } });
+  assert.equal(answer.statusCode, 202, answer.body);
+  const worker = await prisma.worker.create({
+    data: {
+      label: 'PC de conversion fictif', version: PRODUCT_VERSION, ready: true, lastSeenAt: new Date(),
+      readyOperations: [`${id}@1.0.0`],
+    },
+  });
+  const claim = await claimJob(prisma, worker.id);
+  assert.deepEqual(claim.execution, { providerId: 'ffmpeg', models: [], output: 'video', contentType: 'video/mp4' });
+  assert.deepEqual(claim.job.parameters, { encoder: 'auto' });
+  // The clips are joined in the order they were given.
+  assert.deepEqual(claim.job.inputs.videos, videos);
+});

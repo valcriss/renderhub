@@ -2,6 +2,7 @@
 use crate::comfy::ComfyUi;
 use crate::data::DataDir;
 use crate::executor;
+use crate::ffmpeg::Ffmpeg;
 use crate::governor;
 use crate::installer;
 use crate::link::{self, Shared};
@@ -172,6 +173,7 @@ struct Engines {
     comfy: ComfyUi,
     speech: Speech,
     render: Render,
+    ffmpeg: Ffmpeg,
 }
 
 impl Provider for Engines {
@@ -180,6 +182,7 @@ impl Provider for Engines {
         let mut operations = self.comfy.operations();
         operations.extend(self.speech.operations());
         operations.extend(self.render.operations());
+        operations.extend(self.ffmpeg.operations());
         #[cfg(feature = "mock-provider")]
         operations.extend(crate::mock::Mock.operations());
         operations
@@ -195,6 +198,9 @@ impl Provider for Engines {
         }
         if execution.definition["providerId"] == crate::render::PROVIDER {
             return self.render.execute(execution);
+        }
+        if execution.definition["providerId"] == crate::ffmpeg::PROVIDER {
+            return self.ffmpeg.execute(execution);
         }
         self.comfy.execute(execution)
     }
@@ -236,6 +242,7 @@ pub fn run(data: &DataDir, with_tray: bool) -> Result<Outcome, Box<dyn Error>> {
                 comfy: ComfyUi::new(data.clone(), shared.clone()),
                 speech: Speech::new(data.clone(), shared.clone()),
                 render: Render::new(data.clone(), shared.clone()),
+                ffmpeg: Ffmpeg::new(data.clone(), shared.clone()),
             };
             let operations = || engines.operations();
             runtime.block_on(async {

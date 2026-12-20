@@ -15,6 +15,7 @@ pub mod credential;
 pub mod data;
 #[cfg(windows)]
 pub mod executor;
+mod ffmpeg;
 #[cfg(windows)]
 pub mod governor;
 #[cfg(windows)]

@@ -145,6 +145,74 @@ export function checkCompositionInput(definition: OperationDefinition): FieldErr
   return errors;
 }
 
+/** A provider whose operations are a closed list: each one fixes its command line. */
+export const FFMPEG_PROVIDER = 'ffmpeg';
+
+const VIDEO_IN = ['video/mp4', 'video/webm'];
+const AUDIO_TYPES = ['audio/wav', 'audio/mpeg', 'audio/flac', 'audio/ogg'];
+type Shape = {
+  input: { name: string; types: string[]; multiple?: boolean };
+  output: { name: string; types: string[]; multiple?: boolean };
+  parameters: string[];
+};
+const FFMPEG_ACTIONS: Record<string, Shape> = {
+  'video-convert': { input: { name: 'video', types: VIDEO_IN }, output: { name: 'video', types: ['video/mp4'] }, parameters: ['quality', 'encoder'] },
+  'audio-convert': { input: { name: 'audio', types: AUDIO_TYPES }, output: { name: 'audio', types: AUDIO_TYPES }, parameters: ['format'] },
+  'extract-audio': { input: { name: 'video', types: VIDEO_IN }, output: { name: 'audio', types: AUDIO_TYPES }, parameters: ['format'] },
+  'extract-frames': {
+    input: { name: 'video', types: VIDEO_IN }, output: { name: 'frames', types: ['image/png', 'image/jpeg'], multiple: true },
+    parameters: ['everySeconds', 'maxFrames', 'format'],
+  },
+  'video-concat': {
+    input: { name: 'videos', types: VIDEO_IN, multiple: true }, output: { name: 'video', types: ['video/mp4'] },
+    parameters: ['width', 'height', 'fps', 'quality', 'encoder'],
+  },
+  'video-resize': {
+    input: { name: 'video', types: VIDEO_IN }, output: { name: 'video', types: ['video/mp4'] },
+    parameters: ['width', 'height', 'fit', 'quality', 'encoder'],
+  },
+};
+
+// The first format is the one the agent takes when none is given.
+const SOUNDS: Record<string, string> = { wav: 'audio/wav', mp3: 'audio/mpeg', flac: 'audio/flac', ogg: 'audio/ogg' };
+const FFMPEG_FORMATS: Record<string, Record<string, string>> = {
+  'audio-convert': SOUNDS, 'extract-audio': SOUNDS, 'extract-frames': { png: 'image/png', jpeg: 'image/jpeg' },
+};
+
+/** The administrator may narrow types and limits, never add to what the agent knows. */
+export function checkFfmpeg(definition: OperationDefinition): FieldError[] {
+  if (definition.providerId !== FFMPEG_PROVIDER) return [];
+  const action = definition.id.slice(FFMPEG_PROVIDER.length + 1);
+  const shape = Object.hasOwn(FFMPEG_ACTIONS, action) ? FFMPEG_ACTIONS[action]! : undefined;
+  if (!shape) return [{ path: '/id', message: `must be one of ${Object.keys(FFMPEG_ACTIONS).join(', ')}` }];
+  const errors: FieldError[] = [];
+  for (const kind of ['input', 'output'] as const) {
+    const wanted = shape[kind];
+    const declared = definition[`${kind}s`];
+    const [entry] = declared;
+    if (declared.length !== 1 || entry!.name !== wanted.name || !entry!.required
+        || Boolean(entry!.multiple) !== Boolean(wanted.multiple) || entry!.mimeTypes.some((type) => !wanted.types.includes(type))) {
+      errors.push({
+        path: `/${kind}s`,
+        message: `must be a required ${wanted.multiple ? 'multiple' : 'single'} "${wanted.name}" of type ${wanted.types.join(', ')}`,
+      });
+    }
+  }
+  const schema = (definition.parameterSchema.properties ?? {}) as Record<string, { enum?: unknown[] }>;
+  // A format the client may pick must be a type the operation declares.
+  const formats = FFMPEG_FORMATS[action];
+  if (formats && !errors.length) {
+    const chosen = schema.format?.enum ?? (schema.format ? Object.keys(formats) : [Object.keys(formats)[0]]);
+    if (chosen.some((format) => !definition.outputs[0]!.mimeTypes.includes(formats[String(format)] ?? ''))) {
+      errors.push({ path: '/outputs', message: 'must declare the type of every format the parameter accepts' });
+    }
+  }
+  if (Object.keys(schema).some((name) => !shape.parameters.includes(name))) {
+    errors.push({ path: '/parameterSchema', message: `may only declare ${shape.parameters.join(', ')}` });
+  }
+  return errors;
+}
+
 export const WORKFLOW_PROVIDER = 'comfyui';
 
 /**
@@ -218,6 +286,7 @@ export function checkDefinition(manifest: unknown): FieldError[] {
   errors.push(...checkCompositionInput(definition));
   errors.push(...checkWorkflow(definition));
   errors.push(...checkSpeech(definition));
+  errors.push(...checkFfmpeg(definition));
   errors.push(...checkParameterSchema(definition.parameterSchema));
   const properties = definition.parameterSchema.properties;
   const declared = new Set([...Object.keys(isObject(properties) ? properties : {}), ...definition.inputs.map((input) => input.name)]);

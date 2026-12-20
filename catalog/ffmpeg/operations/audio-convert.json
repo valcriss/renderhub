@@ -1,0 +1,54 @@
+{
+  "id": "ffmpeg.audio-convert",
+  "providerId": "ffmpeg",
+  "version": "1.0.0",
+  "displayName": "Conversion audio",
+  "description": "Convertit un son en WAV, MP3, FLAC ou Ogg (Opus).",
+  "status": "draft",
+  "parameterSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "format": {
+        "type": "string",
+        "enum": [
+          "wav",
+          "mp3",
+          "flac",
+          "ogg"
+        ],
+        "default": "wav",
+        "title": "Format"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "name": "audio",
+      "mimeTypes": [
+        "audio/wav",
+        "audio/mpeg",
+        "audio/flac",
+        "audio/ogg"
+      ],
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "audio",
+      "mimeTypes": [
+        "audio/wav",
+        "audio/mpeg",
+        "audio/flac",
+        "audio/ogg"
+      ],
+      "required": true
+    }
+  ],
+  "dependencies": [],
+  "requirements": {
+    "gpuRequired": false
+  },
+  "timeoutSeconds": 3600
+}
