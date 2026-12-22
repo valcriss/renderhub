@@ -845,7 +845,7 @@
       "AC-23"
     ],
     "acceptance": "Forms issus schema, assets picker, preview, soumission même file, versions.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-43",

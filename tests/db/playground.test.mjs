@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { adminAuth } from '../../apps/server/src/admin-auth.ts';
+import { workerDeployment } from '../../apps/server/src/catalog.ts';
+import { submitJob } from '../../apps/server/src/jobs.ts';
 import { ensureBucket } from '../../apps/server/src/storage.ts';
 import { hashPassword } from '../../apps/server/src/password.ts';
 
@@ -97,4 +99,53 @@ test('a job goes through the catalogue and the same queue', async () => {
   await prisma.application.update({ where: { id: stored.applicationId }, data: { enabled: false } });
   assert.equal((await call('POST', '/playground/jobs', body)).json().code, 'application_disabled');
   await prisma.application.update({ where: { id: stored.applicationId }, data: { enabled: true } });
+});
+
+test('a draft is tested by the administrator only, frozen and announced while the test waits', async () => {
+  const providerId = `fictional-${randomUUID().slice(0, 8)}`;
+  const id = `${providerId}.test`;
+  const manifest = {
+    id, providerId, version: '1.0.0', displayName: 'Fictional draft', status: 'draft',
+    parameterSchema: { type: 'object', additionalProperties: false, properties: {} },
+    inputs: [], outputs: [{ name: 'image', mimeTypes: ['image/png'], required: true }],
+    dependencies: [], requirements: { gpuRequired: false }, timeoutSeconds: 60,
+    workflow: { 1: { class_type: 'Fictional', inputs: {} } }, mapping: [],
+  };
+  const path = `/operations/${id}/versions/1.0.0`;
+  const body = { operationId: id, version: '1.0.0', parameters: {}, inputs: {} };
+  assert.equal((await call('POST', '/operations', manifest)).statusCode, 201);
+  const offered = (await call('GET', '/playground/operations')).json().items.find((item) => item.id === id);
+  assert.equal(offered.versions[0].draft, true);
+
+  // Strict FIFO: refused while no computer could take it.
+  assert.equal((await call('POST', '/playground/jobs', body)).json().code, 'draft_not_runnable');
+  await prisma.catalogManifest.create({
+    data: { kind: 'provider', id: providerId, version: '1.0.0', status: 'approved', definition: { providerId, version: '1.0.0', platform: 'windows-x64' } },
+  });
+  const worker = await prisma.worker.create({
+    data: { label: 'Fictional PC', desiredConfig: { providers: [{ providerId, version: '1.0.0' }], models: [] } },
+  });
+  const announced = async () => (await prisma.$transaction((tx) => workerDeployment(tx, worker)))
+    .operations.map((entry) => entry.operation);
+  assert.deepEqual(await announced(), []);
+
+  // A client never reaches a draft, even with its exact version.
+  const client = await prisma.application.create({ data: { name: randomUUID() } });
+  await assert.rejects(submitJob(prisma, client.id, body), { code: 'operation_unavailable' });
+
+  const accepted = await call('POST', '/playground/jobs', body);
+  assert.equal(accepted.statusCode, 202, accepted.body);
+  const jobId = accepted.json().id;
+  assert.equal(await prisma.auditEvent.count({ where: { type: 'playground.draft_test_submitted', targetId: jobId } }), 1);
+  assert.deepEqual(await announced(), [`${id}@1.0.0`]);
+
+  const changed = await call('PUT', path, { ...manifest, timeoutSeconds: 120 });
+  assert.deepEqual([changed.statusCode, changed.json().code], [409, 'draft_in_use']);
+
+  assert.equal((await call('POST', `/jobs/${jobId}/cancel`)).statusCode < 300, true);
+  assert.deepEqual(await announced(), []);
+  assert.equal((await call('PUT', path, { ...manifest, timeoutSeconds: 120 })).statusCode, 200);
+  // A retry goes through the client rules: the draft must be submitted again.
+  assert.equal((await call('POST', `/jobs/${jobId}/retry`)).json().code, 'operation_unavailable');
+  await prisma.worker.delete({ where: { id: worker.id } });
 });

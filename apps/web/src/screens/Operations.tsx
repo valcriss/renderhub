@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../api.ts';
+import { api, ApiError } from '../api.ts';
 import { usePolling } from '../usePolling.ts';
 import { button, cell, ConfirmButton, field, Live, refusal, Table } from '../ui.tsx';
 
@@ -43,7 +43,9 @@ function Manifest({ operation, version, status, csrf, done }: {
       setMessage(inPlace ? 'Brouillon enregistré.' : 'Nouvelle version enregistrée en brouillon.');
       done();
     } catch (failed) {
-      setMessage(refusal(failed));
+      setMessage(failed instanceof ApiError && failed.code === 'draft_in_use'
+        ? 'Un essai de ce brouillon n’est pas terminé : attendez sa fin ou annulez-le dans la file.'
+        : refusal(failed));
     }
   }
 

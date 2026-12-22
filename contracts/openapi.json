@@ -4391,7 +4391,7 @@
       },
       "put": {
         "operationId": "updateOperationDraft",
-        "summary": "Remplacer un brouillon",
+        "summary": "Remplacer un brouillon (refus draft_in_use tant qu’un de ses essais n’est pas terminé)",
         "security": [
           {
             "adminSession": []
@@ -6515,7 +6515,7 @@
     "/admin/playground/operations": {
       "get": {
         "operationId": "listPlaygroundOperations",
-        "summary": "Versions publiées exécutables et schéma de leur formulaire, sans workflow",
+        "summary": "Versions publiées et brouillons à essayer (champ draft), avec le schéma de leur formulaire, sans workflow",
         "security": [
           {
             "adminSession": []
@@ -6649,7 +6649,7 @@
     "/admin/playground/jobs": {
       "post": {
         "operationId": "submitPlaygroundJob",
-        "summary": "Soumet un job de l’application interne dans la file commune",
+        "summary": "Soumet un job de l’application interne dans la file commune, y compris l’essai d’un brouillon (refus draft_not_runnable si aucun PC n’est configuré pour lui)",
         "security": [
           {
             "adminSession": []

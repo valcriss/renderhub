@@ -1,15 +1,16 @@
 import { useState, type ChangeEvent } from 'react';
-import { api, upload } from '../api.ts';
+import { api, ApiError, upload } from '../api.ts';
 import { blockMessage, formatBytes, JOB_STATE } from '../dashboard-data.ts';
 import { mediaOf } from '../asset-data.ts';
 import { buildParameters, fieldsOf, initialValues, type Field, type Schema, type Values } from '../form-schema.ts';
 import { canCancel, canRetry, type JobDetail } from '../job-data.ts';
 import { usePolling } from '../usePolling.ts';
+import { shownVersion } from '../playground-data.ts';
 import { button, cell, ConfirmButton, field, JobLink, Live, Media, refusal, Table } from '../ui.tsx';
 
 type Input = { name: string; mimeTypes: string[]; required: boolean; multiple?: boolean };
 type Version = {
-  version: string; displayName: string; description: string | null; parameterSchema: Schema;
+  version: string; draft: boolean; displayName: string; description: string | null; parameterSchema: Schema;
   inputs: Input[]; outputs: { name: string; mimeTypes: string[] }[];
 };
 type Operation = { id: string; defaultVersion: string | null; versions: Version[] };
@@ -163,7 +164,9 @@ function Run({ operationId, version, assets, csrf, added, submitted }: {
       changed();
       submitted(job.id);
     } catch (failed) {
-      setMessage(refusal(failed));
+      setMessage(failed instanceof ApiError && failed.code === 'draft_not_runnable'
+        ? 'Essai refusé : aucun PC n’est configuré avec le moteur et les modèles de ce brouillon.'
+        : refusal(failed));
     }
     setSending(false);
   }
@@ -172,6 +175,12 @@ function Run({ operationId, version, assets, csrf, added, submitted }: {
     <section className={card}>
       <h2 className="text-base font-semibold">{version.displayName}</h2>
       {version.description && <p>{version.description}</p>}
+      {version.draft && (
+        <p className="rounded border border-amber-300 bg-amber-50 p-2">
+          Essai d’un brouillon, invisible pour les applications. Il passe par la file commune, qu’il bloque tant qu’aucun PC
+          ne peut le prendre. Le manifeste ne peut plus être modifié avant la fin du job.
+        </p>
+      )}
       {fields.map((item) => (
         <Parameter key={item.name} item={item} value={values[item.name] ?? ''} error={errors[item.name]}
           change={(value) => { setValues((previous) => ({ ...previous, [item.name]: value })); changed(); }} />
@@ -181,7 +190,7 @@ function Run({ operationId, version, assets, csrf, added, submitted }: {
           choose={(ids) => { setInputs((previous) => ({ ...previous, [input.name]: ids })); changed(); }} />
       ))}
       <button type="button" className={`${button} border-slate-900 font-semibold`} disabled={sending} onClick={send}>
-        {sending ? 'Envoi…' : 'Soumettre dans la file'}
+        {sending ? 'Envoi…' : version.draft ? 'Essayer le brouillon' : 'Soumettre dans la file'}
       </button>
       {message && <p role="alert" className="text-red-700">{message}</p>}
     </section>
@@ -196,8 +205,7 @@ export function PlaygroundScreen({ csrf, onExpired }: Props) {
   const [jobs, setJobs] = useState<string[]>([]);
 
   const operation = operations.data?.items.find((item) => item.id === operationId);
-  const version = operation?.versions.find((item) => item.version === (versionId || operation.defaultVersion))
-    ?? operation?.versions[0];
+  const version = operation && shownVersion(operation, versionId);
 
   return (
     <div className="space-y-4">
@@ -215,16 +223,16 @@ export function PlaygroundScreen({ csrf, onExpired }: Props) {
             <label>Version{' '}
               <select value={version.version} onChange={(event) => setVersionId(event.target.value)} className={field}>
                 {operation.versions.map((item) => (
-                  <option key={item.version} value={item.version}>{item.version}{item.version === operation.defaultVersion ? ' (par défaut)' : ''}</option>
+                  <option key={item.version} value={item.version}>{item.version}{item.version === operation.defaultVersion ? ' (par défaut)' : ''}{item.draft ? ' (brouillon)' : ''}</option>
                 ))}
               </select>
             </label>
           )}
         </div>
       )}
-      {operations.data?.items.length === 0 && <p>Aucune opération publiée.</p>}
+      {operations.data?.items.length === 0 && <p>Aucune opération publiée ni en brouillon.</p>}
       {operation && version && (
-        <Run key={`${operation.id}@${version.version}`} operationId={operation.id} version={version} csrf={csrf}
+        <Run key={`${operation.id}@${version.version}@${version.draft}`} operationId={operation.id} version={version} csrf={csrf}
           assets={assets.data?.items ?? []} added={assets.refresh} submitted={(id) => setJobs((previous) => [id, ...previous])} />
       )}
       {jobs[0] && <Result key={jobs[0]} jobId={jobs[0]} csrf={csrf} onExpired={onExpired} />}

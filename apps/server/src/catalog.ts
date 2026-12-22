@@ -1,5 +1,5 @@
 // The approved catalogue, what each worker should have, and what it says it has.
-import type { CatalogKind as Kind, CatalogManifest, Prisma, Worker } from '@prisma/client';
+import type { CatalogKind as Kind, CatalogManifest, JobState, Prisma, Worker } from '@prisma/client';
 import type { ModelManifest, ProviderManifest } from './catalog-contract.js';
 import type { FieldError, OperationDefinition } from './operation-contract.js';
 import { COMPOSITION_PROVIDER, FFMPEG_PROVIDER, SPEECH_PROVIDERS, WHISPER_PROVIDER } from './operation-contract.js';
@@ -139,15 +139,40 @@ export async function deploymentStatus(tx: Db, worker: Worker) {
   };
 }
 
+// Without a workflow no agent can run an operation, except with the engines which need none.
+const hasWhatToRun = (providerId: string, { workflow }: OperationDefinition) =>
+  !!workflow || [...SPEECH_PROVIDERS, COMPOSITION_PROVIDER, FFMPEG_PROVIDER, WHISPER_PROVIDER].includes(providerId);
+
+/** States after which a job will not run again. */
+export const FINISHED_JOB: JobState[] = ['completed', 'failed', 'cancelled'];
+
+/**
+ * Whether one computer could run this version: it already says so, or its
+ * configuration has the engine and the models. It may be switched off now.
+ */
+export async function someWorkerCanRun(tx: Db, providerId: string, definition: OperationDefinition) {
+  const operation = `${definition.id}@${definition.version}`;
+  const workers = await tx.worker.findMany({ where: { kind: 'agent' } });
+  return workers.some((worker) => {
+    if (worker.readyOperations.includes(operation)) return true;
+    const config = readConfig(worker.desiredConfig);
+    return hasWhatToRun(providerId, definition)
+      && config.providers.some((ref) => ref.providerId === providerId)
+      && definition.dependencies.every((wanted) =>
+        config.models.some((ref) => ref.modelId === wanted.modelId && ref.version === wanted.version));
+  });
+}
+
 /** What the agent has to install: the full manifests of its configuration. */
 export async function workerDeployment(tx: Db, worker: Worker) {
   const { providers, models } = await selected(tx, readConfig(worker.desiredConfig));
   const manifests = <T>(items: { row: CatalogManifest | null }[]) =>
     items.flatMap(({ row }) => (row ? [definition<T>(row)] : []));
   // What the agent may offer once the provider and these models are installed.
-  const published = await tx.operationVersion.findMany({
+  // A draft is announced only while a test of the administrator waits for it.
+  const offered = await tx.operationVersion.findMany({
     where: {
-      status: 'published',
+      OR: [{ status: 'published' }, { status: 'draft', jobs: { some: { state: { notIn: FINISHED_JOB } } } }],
       operation: { enabled: true, providerId: { in: manifests<ProviderManifest>(providers).map((p) => p.providerId) } },
     },
     orderBy: [{ operationId: 'asc' }, { version: 'asc' }],
@@ -157,10 +182,10 @@ export async function workerDeployment(tx: Db, worker: Worker) {
     revision: worker.desiredRevision,
     providers: manifests<ProviderManifest>(providers),
     models: manifests<ModelManifest>(models),
-    operations: published.flatMap((version) => {
-      const { workflow, dependencies } = version.definition as unknown as OperationDefinition;
-      // Without a workflow no agent can run it, except the engines which need none.
-      return workflow || [...SPEECH_PROVIDERS, COMPOSITION_PROVIDER, FFMPEG_PROVIDER, WHISPER_PROVIDER].includes(version.operation.providerId)
+    operations: offered.flatMap((version) => {
+      const definition = version.definition as unknown as OperationDefinition;
+      const { dependencies } = definition;
+      return hasWhatToRun(version.operation.providerId, definition)
         ? [{ operation: `${version.operationId}@${version.version}`, providerId: version.operation.providerId, models: dependencies }]
         : [];
     }),

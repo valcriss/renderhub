@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { auditAdmin } from './audit.js';
+import { FINISHED_JOB } from './catalog.js';
 import { checkDefinition, type OperationDefinition } from './operation-contract.js';
 import { problem } from './problem.js';
 import { testProviderErrors } from './test-provider.js';
@@ -89,6 +90,10 @@ export const adminOperations: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
       if (definition.id !== target.operationId || definition.version !== target.version || definition.providerId !== providerId) {
         return 'identity_mismatch';
       }
+      // A test runs what was submitted: the draft is frozen until it ends.
+      if (await tx.job.count({
+        where: { operationId: target.operationId, operationVersion: target.version, state: { notIn: FINISHED_JOB } },
+      }) > 0) return 'draft_in_use';
       await tx.operationVersion.update({
         where: { operationId_version: target }, data: { definition: definition as unknown as Prisma.InputJsonValue },
       });
@@ -97,6 +102,7 @@ export const adminOperations: FastifyPluginAsync<{ prisma: PrismaClient }> = asy
     });
     if (outcome === 'missing') return notFound(request, reply);
     if (outcome === 'not_draft') return conflict(request, reply, outcome, 'Only a draft can be changed: create a new version');
+    if (outcome === 'draft_in_use') return conflict(request, reply, outcome, 'A test of this draft is not finished: wait for it or cancel it');
     if (outcome === 'identity_mismatch') return conflict(request, reply, outcome, 'Id, provider and version cannot change');
     return { ...definition, status: 'draft' };
   });

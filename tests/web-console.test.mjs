@@ -20,6 +20,7 @@ test('the playground never preselects acceptance of ElevenLabs charges', () => {
 });
 import { assetsPath, mediaOf, NO_FILTER } from '../apps/web/src/asset-data.ts';
 import { screenOf, targetOf } from '../apps/web/src/screens.ts';
+import { shownVersion } from '../apps/web/src/playground-data.ts';
 
 const server = createRequire(new URL('../apps/server/package.json', import.meta.url));
 const Fastify = server('fastify');
@@ -150,4 +151,11 @@ test('a worker that an update left behind is named in an alert', () => {
   ]);
   assert.equal(alerts.length, 1);
   assert.match(alerts[0], /^PC A .*annulée \(UPDATE_ROLLED_BACK\).*0\.0\.9/);
+});
+
+test('the playground shows a draft only when it is chosen or nothing else exists', () => {
+  const versions = [{ version: '2.0.0', draft: true }, { version: '1.0.0', draft: false }];
+  assert.equal(shownVersion({ defaultVersion: null, versions }, '').version, '1.0.0');
+  assert.equal(shownVersion({ defaultVersion: '1.0.0', versions }, '2.0.0').version, '2.0.0');
+  assert.equal(shownVersion({ defaultVersion: null, versions: [versions[0]] }, '').version, '2.0.0');
 });

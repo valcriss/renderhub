@@ -61,8 +61,9 @@ async function once(
 /** Validates a request and writes the job, its inputs and its event, which commit together. */
 async function admit(
   tx: Db, applicationId: string, body: unknown, extra: { idempotencyKey?: string; payloadHash?: string; retryOfJobId?: string }, read?: ReadObject,
+  options?: { drafts: boolean },
 ) {
-  const request = await resolveJobRequest(tx, applicationId, body, read);
+  const request = await resolveJobRequest(tx, applicationId, body, read, options);
   const job = await tx.job.create({
     data: {
       applicationId,
@@ -85,8 +86,9 @@ async function admit(
 
 /** A replay still answers if the catalogue has changed since the first submission. */
 export const submitJob = (
-  prisma: PrismaClient, applicationId: string, body: unknown, idempotencyKey?: string, read?: ReadObject,
-) => once(prisma, applicationId, body, idempotencyKey, (tx, idempotency) => admit(tx, applicationId, body, idempotency, read));
+  prisma: PrismaClient, applicationId: string, body: unknown, idempotencyKey?: string, read?: ReadObject, options?: { drafts: boolean },
+) => once(prisma, applicationId, body, idempotencyKey,
+  (tx, idempotency) => admit(tx, applicationId, body, idempotency, read, options));
 
 export class WrongJobState extends Error {}
 const TERMINAL: Job['state'][] = ['completed', 'failed', 'cancelled'];

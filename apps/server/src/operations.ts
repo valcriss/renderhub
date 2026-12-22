@@ -1,12 +1,14 @@
 import { cloudConfig } from './elevenlabs-config.js';
 import type { Prisma } from '@prisma/client';
 import {
-  checkJobRequest, resolveInputs, resolveParameters, COMPOSITION_INPUT, COMPOSITION_PROVIDER,
+  checkDefinition, checkJobRequest, resolveInputs, resolveParameters, COMPOSITION_INPUT, COMPOSITION_PROVIDER,
   SPEECH_PROVIDERS, VOICE_INPUT,
   type FieldError, type JobRequest, type OperationDefinition,
 } from './operation-contract.js';
 import { MAX_COMPOSITION_BYTES, readComposition, STANDARD_SIDE } from './composition.js';
 import { findOwnedAsset } from './ownership.js';
+import { someWorkerCanRun } from './catalog.js';
+import { testProviderErrors } from './test-provider.js';
 import { CLOUD_SPEECH, CLOUD_VERSION } from './elevenlabs-operation.js';
 
 export class RequestRejected extends Error {
@@ -62,9 +64,10 @@ async function voiceInput(tx: Prisma.TransactionClient, applicationId: string, i
  * Validates a job request of an application and pins the version it will run.
  * Call it in the transaction that inserts the job: the lock makes a concurrent
  * disabling of the operation wait until that job is committed.
+ * Only the Playground may ask for a draft, to test it.
  */
 export async function resolveJobRequest(
-  tx: Prisma.TransactionClient, applicationId: string, body: unknown, read?: ReadObject,
+  tx: Prisma.TransactionClient, applicationId: string, body: unknown, read?: ReadObject, { drafts = false } = {},
 ) {
   const invalid = (errors: FieldError[]) => new RequestRejected('invalid_job', 'The request does not match the contract', errors);
   const shape = checkJobRequest(body);
@@ -79,7 +82,7 @@ export async function resolveJobRequest(
   const version = request.version ?? operation?.defaultVersion;
   if (operation?.enabled && !version) throw new RequestRejected('no_default_version', 'This operation has no default version');
   const published = operation?.enabled && version ? await tx.operationVersion.findFirst({
-    where: { operationId: operation.id, version, status: 'published' },
+    where: { operationId: operation.id, version, status: drafts ? { in: ['published', 'draft'] } : 'published' },
   }) : null;
   // One answer for unknown, draft and disabled.
   if (!published) throw new RequestRejected('operation_unavailable', 'No such published operation');
@@ -87,6 +90,15 @@ export async function resolveJobRequest(
     throw new RequestRejected('invalid_job', 'Explicit acceptance of ElevenLabs charges is required');
   }
   const definition = published.definition as unknown as OperationDefinition;
+  if (published.status === 'draft') {
+    // The checks of a publication, which may have become stricter since the import.
+    const refused = [...checkDefinition({ ...definition, status: 'draft' }), ...testProviderErrors(definition)];
+    if (refused.length > 0) throw new RequestRejected('invalid_definition', 'Invalid operation manifest', refused);
+    // Strict FIFO: a job that no computer can take would hold every other one.
+    if (!await someWorkerCanRun(tx, operation!.providerId, definition)) {
+      throw new RequestRejected('draft_not_runnable', 'No worker is configured with the provider and models of this draft');
+    }
+  }
 
   const parameters = resolveParameters(definition.parameterSchema, request.parameters);
   const inputs = resolveInputs(definition.inputs, request.inputs ?? {});

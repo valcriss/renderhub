@@ -35,12 +35,12 @@ export const adminPlayground: FastifyPluginAsync<{ prisma: PrismaClient; files: 
   const disabled = (request: FastifyRequest, reply: FastifyReply) =>
     problem(request, reply, 409, 'application_disabled', 'The Playground application is disabled');
 
-  /** What can be run now, with what a form needs. Never the workflow. */
+  /** What can be run or tested, with what a form needs. Never the workflow. */
   app.get('/playground/operations', async () => {
     const operations = await prisma.operation.findMany({
-      where: { enabled: true, versions: { some: { status: 'published' } } },
+      where: { enabled: true, versions: { some: { status: { in: ['published', 'draft'] } } } },
       orderBy: { id: 'asc' },
-      include: { versions: { where: { status: 'published' }, orderBy: { createdAt: 'desc' } } },
+      include: { versions: { where: { status: { in: ['published', 'draft'] } }, orderBy: { createdAt: 'desc' } } },
     });
     return {
       items: operations.map((operation) => ({
@@ -48,7 +48,7 @@ export const adminPlayground: FastifyPluginAsync<{ prisma: PrismaClient; files: 
         defaultVersion: operation.defaultVersion,
         versions: operation.versions.map((version) => {
           const { displayName, description, parameterSchema, inputs, outputs } = version.definition as unknown as OperationDefinition;
-          return { version: version.version, displayName, description: description ?? null, parameterSchema, inputs, outputs };
+          return { version: version.version, draft: version.status === 'draft', displayName, description: description ?? null, parameterSchema, inputs, outputs };
         }),
       })),
     };
@@ -76,8 +76,11 @@ export const adminPlayground: FastifyPluginAsync<{ prisma: PrismaClient; files: 
     const application = await playgroundApplication(prisma);
     if (!application.enabled) return disabled(request, reply);
     try {
-      const job = await submitJob(prisma, application.id, request.body, key, files.read);
-      await auditAdmin(prisma, 'playground.job_submitted', request, job.id);
+      const job = await submitJob(prisma, application.id, request.body, key, files.read, { drafts: true });
+      const tested = await prisma.operationVersion.findFirst({
+        where: { operationId: job.operationId, version: job.operationVersion, status: 'draft' }, select: { version: true },
+      });
+      await auditAdmin(prisma, tested ? 'playground.draft_test_submitted' : 'playground.job_submitted', request, job.id);
       return reply.code(202).send((await describeJobs(prisma, [job]))[0]);
     } catch (error) {
       if (error instanceof IdempotencyConflict) return problem(request, reply, 409, 'idempotency_conflict', 'This Idempotency-Key was used for another request');

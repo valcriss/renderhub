@@ -12,8 +12,8 @@ const sha256 = (content) => createHash('sha256').update(content).digest('hex');
 
 export async function consoleScenario({ base, password, asAdmin, client, send, asWorker, sync }) {
   /** The simulated worker takes the next job and publishes one image. */
-  async function compute(jobId) {
-    await sync();
+  async function compute(jobId, operations) {
+    await sync(operations);
     const claim = (await asWorker('/claim')).body;
     assert.equal(claim.jobId, jobId);
     const proof = { leaseToken: claim.leaseToken };
@@ -108,6 +108,30 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
     await compute(played);
     await page.getByText('Terminé').first().waitFor();
     await until('preview drawn', () => page.getByRole('img', { name: 'Résultat image' }).evaluate((image) => image.naturalWidth > 0));
+
+    console.log('  console: a draft is tried, refused while no computer can take it');
+    await asAdmin('POST', '/operations', {
+      id: 'mock.echo', providerId: 'mock', version: '2.0.0', displayName: 'Fictional draft', status: 'draft',
+      parameterSchema: { type: 'object', additionalProperties: false, properties: {} },
+      inputs: [], outputs: [{ name: 'image', mimeTypes: ['image/png'], required: true }],
+      dependencies: [], requirements: { gpuRequired: false }, timeoutSeconds: 60,
+    });
+    await page.reload();
+    await page.getByLabel('Opération').selectOption('mock.echo');
+    // The published version stays the one shown: a draft is chosen on purpose.
+    assert.equal(await page.getByLabel('Version').inputValue(), '1.0.0');
+    await page.getByLabel('Version').selectOption('2.0.0');
+    await page.getByText('Essai d’un brouillon').waitFor();
+    await button('Essayer le brouillon').click();
+    await page.getByRole('alert').getByText('Essai refusé').waitFor();
+    const announced = ['mock.render@1.0.0', 'mock.echo@1.0.0', 'mock.echo@2.0.0'];
+    await sync(announced);
+    const trial = page.waitForResponse((answer) => answer.url().endsWith('/playground/jobs') && answer.status() === 202);
+    await button('Essayer le brouillon').click();
+    const tried = (await (await trial).json()).id;
+    assert.equal((await send('GET', '/api/v1/operations/mock.echo?version=2.0.0', { headers: client, expect: [404] })).status, 404);
+    await compute(tried, announced);
+    await until('the trial is shown done', async () => (await page.getByRole('heading', { name: `Job` }).locator('..').innerText()).includes('Terminé'));
 
     console.log('  console: a paused queue gives nothing');
     await screen('queue', 'File d’attente');

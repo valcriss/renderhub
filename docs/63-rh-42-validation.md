@@ -1,6 +1,6 @@
 # RH-42 — opérations et Playground
 
-État : **partiel**. Les écrans Opérations et Playground sont faits, et l’écran Voix a été ajouté par [RH-28](71-rh-28-validation.md). Il manque l’essai d’une version en brouillon depuis le Playground ([docs/09](09-gestion-des-operations.md)). Le ticket reste ouvert. AC-06 est couvert pour ces écrans ; AC-18, AC-20 et AC-23 restent partiels.
+État : **terminé** le 22 décembre 2026, avec l’[essai d’un brouillon](#essai-dun-brouillon). Les écrans Opérations et Playground sont faits, et l’écran Voix a été ajouté par [RH-28](71-rh-28-validation.md). AC-06 est couvert pour ces écrans ; AC-18, AC-20 et AC-23 restent partiels.
 
 ## Écrans
 
@@ -34,3 +34,17 @@ La régénération se fait en soumettant à nouveau le formulaire : chaque soumi
 - Pas de reprise d'une sortie comme entrée depuis le Playground : elle reste rattachée à son job ; son identifiant est affiché.
 - Pas de suppression des fichiers du Playground depuis la console (écran Assets, RH-43).
 - Pas de test automatique de l'interface dans un navigateur.
+
+## Essai d’un brouillon
+
+Le Playground propose les versions en brouillon, signalées « (brouillon) ». Une version publiée reste affichée par défaut. Les applications, par l’API ou MCP, ne les voient ni ne peuvent les soumettre.
+
+- **Même file, même contrôles.** L’essai passe par l’application interne et respecte la FIFO stricte. Il bloque les jobs suivants tant qu’aucun PC ne peut le prendre : l’annuler libère la file.
+- **Refus préalable.** L’essai est refusé (`draft_not_runnable`) si aucun PC n’a le moteur et les modèles de la version dans sa configuration, ni ne l’annonce déjà. Un PC éteint mais configuré convient.
+- **Brouillon figé.** Tant qu’un essai n’est pas terminé, le manifeste ne peut pas être remplacé (`draft_in_use`).
+- **Annonce aux agents.** Le déploiement d’un PC ne contient un brouillon que pendant qu’un essai l’attend. L’agent relit ce déploiement toutes les 60 s : l’essai peut attendre jusqu’à une à deux minutes avant de démarrer.
+- **Journal.** La soumission est journalisée `playground.draft_test_submitted`. Une relance est refusée : soumettre un nouvel essai.
+
+Aucune migration, aucun changement de l’agent. Après la fin d’un essai, le brouillon peut changer : l’historique ne conserve pas le manifeste essayé.
+
+Vérifié le 22 décembre 2026 : `npm run check` (60 tests), `npm run test:db` (147 tests) et `npm run test:compose-e2e` (brouillon importé, refusé puis essayé dans Chrome avec un worker simulé). **Non essayé** : un brouillon avec l’agent Windows et un moteur réel.
