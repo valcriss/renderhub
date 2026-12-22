@@ -58,7 +58,7 @@
       "AC-16"
     ],
     "acceptance": "Connecteur réel : discovery, autorisation PKCE, tool call, refresh/révocation, isolation ; rapport.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-06",
@@ -70,7 +70,7 @@
       "AC-16"
     ],
     "acceptance": "Même validation réelle avec Claude ; vérifier exigences SDK/client, CLI facultatives.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-07",
@@ -267,7 +267,7 @@
       "AC-16"
     ],
     "acceptance": "Metadata, PKCE, DCR/client compatible, audience/scopes, refresh/révocation, lien app.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-07",
@@ -755,7 +755,7 @@
       "AC-16"
     ],
     "acceptance": "SDK MCP distant, tools discovery/jobs/assets, aucune admin, tests isolation.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-38",
@@ -865,7 +865,7 @@
       "AC-23"
     ],
     "acceptance": "Preview/download, suppression contrôlée, clés, grants et revoke.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-44",
@@ -928,7 +928,7 @@
       "AC-25"
     ],
     "acceptance": "Dump DB+S3 cohérents, secrets séparés, restauration et vérif file.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-48",
@@ -974,7 +974,7 @@
       "AC-24"
     ],
     "acceptance": "Scénarios doc 21 valides, isolation, replay, recovery, UI/playground.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-50",

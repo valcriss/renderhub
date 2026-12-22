@@ -3,8 +3,8 @@ SP-01,E00 Phase 0,Exécution Windows en session verrouillée,P0,,AC-02;AC-09,"Te
 SP-02,E00 Phase 0,Benchmark Wan 2.2 TI2V 5B 8 Go,P0,,AC-17,"Tester clip I2V/T2V 480p puis 720p si possible ; versions, RAM/VRAM, durée, qualité, licence.",done
 SP-03,E00 Phase 0,Benchmark LTX-Video 2B 8 Go,P0,,AC-17,Tester workflow et même entrée de référence ; comparer qualité/temps et consigner échecs.,done
 SP-04,E00 Phase 0,Benchmark FramePack 8 Go,P0,,AC-17,"Tester intégration et clip de 5 s ou plus, mesurer, valider dépendances/licence.",cancelled
-SP-05,E00 Phase 0,Prototype OAuth MCP ChatGPT,P0,,AC-16,"Connecteur réel : discovery, autorisation PKCE, tool call, refresh/révocation, isolation ; rapport.",todo
-SP-06,E00 Phase 0,Prototype OAuth MCP Claude,P0,,AC-16,"Même validation réelle avec Claude ; vérifier exigences SDK/client, CLI facultatives.",todo
+SP-05,E00 Phase 0,Prototype OAuth MCP ChatGPT,P0,,AC-16,"Connecteur réel : discovery, autorisation PKCE, tool call, refresh/révocation, isolation ; rapport.",done
+SP-06,E00 Phase 0,Prototype OAuth MCP Claude,P0,,AC-16,"Même validation réelle avec Claude ; vérifier exigences SDK/client, CLI facultatives.",done
 SP-07,E00 Phase 0,Évaluer Kokoro en français,P1,,AC-18,"Générer le texte commun, écouter plusieurs voix, mesurer débit et droits.",done
 SP-08,E00 Phase 0,Évaluer Chatterbox / ElevenLabs,P1,,AC-18,Tester narration et voix de référence autorisée ; noter coûts/contraintes de cloud éventuel.,done
 SP-09,E00 Phase 0,Benchmark Remotion 5 minutes,P1,,AC-20,"Mesurer 30 s puis 5 min 1080p30, preview, synchro, pics ressources, cache.",done
@@ -18,7 +18,7 @@ RH-02,E01 Socle,Docker Compose autonome + migrations,P0,RH-01;SP-11,AC-01,"DB/Re
 RH-03,E01 Socle,Modèle de données et outbox,P0,RH-02,AC-07;AC-08;AC-10,"Migrations Prisma, contraintes, index FIFO, tentatives/job inputs/outputs/outbox.",done
 RH-04,E02 Auth,"Admin unique, sessions et protection brute force",P0,RH-02,AC-01;AC-23,"Login/logout, hash, cookies et CSRF, audit, credentials sans secret log.",done
 RH-05,E02 Auth,"Applications, clés API, isolation",P0,RH-03;RH-04,AC-13;AC-15,"Créer/révoquer clé, guard propriété par app testée, pas de fuite IDOR.",done
-RH-06,E02 Auth,OAuth intégré et consentement,P0,RH-05;SP-05;SP-06,AC-15;AC-16,"Metadata, PKCE, DCR/client compatible, audience/scopes, refresh/révocation, lien app.",todo
+RH-06,E02 Auth,OAuth intégré et consentement,P0,RH-05;SP-05;SP-06,AC-15;AC-16,"Metadata, PKCE, DCR/client compatible, audience/scopes, refresh/révocation, lien app.",done
 RH-07,E03 Jobs,Catalogue d'opérations et validation contrat,P0,RH-03;RH-05,AC-06,"Versions immuables, défaut explicite, inputs et params validés ; API découverte.",done
 RH-08,E03 Jobs,Soumission asynchrone/idempotence,P0,RH-07,AC-07,"202 + ID durable même offline, transaction outbox, replay identique, conflit 409.",done
 RH-09,E03 Jobs,Reservation atomique FIFO et occupation,P0,RH-08,AC-08,"Une tâche par worker, ordre strict, block reason, doubles claims refusés.",done
@@ -49,19 +49,19 @@ RH-33,E08 Remotion,Contrat JSON et validation sémantique,P0,RH-07,AC-06;AC-20,"
 RH-34,E08 Remotion,"Renderer composants, audio et sous-titres",P1,RH-33;RH-22;SP-09,AC-20,"Rendu images/vidéos/textes/shapes/charts, animations, mix, A/V sync.",done
 RH-35,E08 Remotion,"Profils, cache, encodeur et benchmark",P1,RH-34;RH-32;SP-09;SP-10,AC-20,"Preview/standard/HQ, cache bounded, concurrency configurable, fallback, rapport 5 min.",done
 RH-36,E09 Intégrations,Webhooks HMAC et polling,P1,RH-12;RH-05,AC-14,"Outbox, delivery/retry, signature stable, replay, URL contrôlée SSRF.",done
-RH-37,E09 Intégrations,MCP tools jobs et assets,P0,RH-06;RH-10;RH-15,AC-15;AC-16,"SDK MCP distant, tools discovery/jobs/assets, aucune admin, tests isolation.",todo
+RH-37,E09 Intégrations,MCP tools jobs et assets,P0,RH-06;RH-10;RH-15,AC-15;AC-16,"SDK MCP distant, tools discovery/jobs/assets, aucune admin, tests isolation.",done
 RH-38,E09 Intégrations,MCP recette réelle ChatGPT/Claude,P1,RH-37;SP-05;SP-06,AC-16,"Connexion et tool submit mock/réel, refresh/révocation, guide compte.",todo
 RH-39,E10 Web,"Navigation, login, dashboard",P1,RH-04;RH-18,AC-23,"Interface originale responsive, métriques état et accès, déconnexion signalée.",done
 RH-40,E10 Web,Queue et historique jobs,P1,RH-39;RH-10;RH-12,AC-08;AC-11;AC-23,"Ordre, blockage, attempts, cancel/retry/paused, outputs.",done
 RH-41,E10 Web,"Workers, configurations et installations",P1,RH-39;RH-20;RH-22,AC-03;AC-04;AC-05;AC-21;AC-23,"Enrollment, desired/actual, catalogue, modèles/installation, métriques.",done
 RH-42,E10 Web,"Opérations, profils et Playground dynamique",P1,RH-39;RH-07;RH-15;RH-28;RH-33,AC-06;AC-18;AC-20;AC-23,"Forms issus schema, assets picker, preview, soumission même file, versions.",todo
-RH-43,E10 Web,"Assets, applications et OAuth/webhooks",P1,RH-39;RH-15;RH-36;RH-06,AC-12;AC-13;AC-14;AC-23,"Preview/download, suppression contrôlée, clés, grants et revoke.",todo
+RH-43,E10 Web,"Assets, applications et OAuth/webhooks",P1,RH-39;RH-15;RH-36;RH-06,AC-12;AC-13;AC-14;AC-23,"Preview/download, suppression contrôlée, clés, grants et revoke.",done
 RH-44,E11 Maintenance,Logs natifs et audit,P1,RH-03;RH-18,AC-24,"Pino/tracing, health, logs par job, rotation, redaction et pas de Sentry.",done
 RH-45,E11 Maintenance,MSI et updater vérifié,P1,RH-17;SP-13,AC-02;AC-22,"Install, startup, version et signature, drain, rollback, pas de service.",todo
 RH-46,E11 Maintenance,Déploiement centralisé version unique,P1,RH-45;RH-18;RH-39,AC-22;AC-23,"Release manifest, cible workers, mismatch block, alert après rollback.",todo
-RH-47,E11 Maintenance,Backup/restore externe documenté,P1,RH-12;RH-13,AC-25,"Dump DB+S3 cohérents, secrets séparés, restauration et vérif file.",todo
+RH-47,E11 Maintenance,Backup/restore externe documenté,P1,RH-12;RH-13,AC-25,"Dump DB+S3 cohérents, secrets séparés, restauration et vérif file.",done
 RH-48,E12 Qualité,CI automatisée sans GPU et packaging,P0,RH-01;RH-02,AC-26,"Checks TS/Rust, unit/integration, E2E mock, scan, build MSI/containers, pas de runner GPU.",done
-RH-49,E12 Qualité,E2E mock et tests sécurité complets,P1,RH-23;RH-37;RH-40;RH-43;RH-44;RH-48,AC-03;AC-06;AC-07;AC-08;AC-09;AC-10;AC-11;AC-12;AC-13;AC-14;AC-15;AC-23;AC-24,"Scénarios doc 21 valides, isolation, replay, recovery, UI/playground.",todo
+RH-49,E12 Qualité,E2E mock et tests sécurité complets,P1,RH-23;RH-37;RH-40;RH-43;RH-44;RH-48,AC-03;AC-06;AC-07;AC-08;AC-09;AC-10;AC-11;AC-12;AC-13;AC-14;AC-15;AC-23;AC-24,"Scénarios doc 21 valides, isolation, replay, recovery, UI/playground.",done
 RH-50,E12 Qualité,Manuel chaîne Le Budget de bout en bout,P1,RH-25;RH-26;RH-27;RH-29;RH-30;RH-31;RH-35;RH-38;RH-42;RH-46;RH-49,AC-17;AC-18;AC-19;AC-20;AC-21;AC-27,"Projet fictif client externe, image->clip, voix, transcription, Remotion, PC offline/reboot, résultat et temps mesurés.",todo
 RH-51,E12 Qualité,Release publique et documentation,P1,RH-47;RH-48;RH-50;SP-12,AC-25;AC-26;AC-27,"Recette signée, licences notices, Apache-2.0 code original, tag produit unique, GHCR/MSI, guide utilisateur.",todo
 RH-52,E07 Providers,MiniMax H3 image vers vidéo (optionnel),P1,RH-24;RH-25,AC-17,"Opération avec première et dernière image, désactivée tant que l'exploitant n'a pas l'autorisation de MiniMax pour son territoire (la licence exclut notamment l'UE, le Royaume-Uni, la Corée du Sud et les États-Unis) ; versions et empreintes exactes des fichiers, mémoire, durée et qualité mesurées sur 8 Go ; mentions exigées par la licence (affichage « MiniMax H3 », marquage IA, notice) ; aucun fichier redistribué.",todo

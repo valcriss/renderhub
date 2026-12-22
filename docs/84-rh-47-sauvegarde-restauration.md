@@ -53,4 +53,4 @@ Le script vérifie les empreintes de la sauvegarde, refuse une base ou un stocka
 
 Essai du 20 décembre 2026, `npm run test:backup-restore` (aussi en CI) : une stack avec un fichier importé, un job terminé, un job en calcul et un job en file est sauvegardée, détruite avec ses volumes, puis restaurée dans un autre projet. Vérifié : empreintes des fichiers, états des jobs, rejeu d'une soumission sans doublon, FIFO, sessions fermées, fin du calcul en cours, refus d'une tentative inconnue, d'une sauvegarde abîmée et d'une stack non vide. **AC-25** est couvert pour la partie automatique.
 
-**Non essayé** : une sauvegarde de la stack de `renderhub.asterie.eu` et une restauration sur une autre machine. L'image déployée (`722dd36`) précède `verify:storage` : la sauvegarde fonctionne avec elle, la restauration demande une image plus récente.
+**Non essayé** : une sauvegarde de la stack de `renderhub.asterie.eu` et une restauration sur une autre machine. L'image déployée depuis le 20 décembre (`ab66c13`) contient `verify:storage`, nécessaire à la restauration.

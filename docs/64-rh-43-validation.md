@@ -1,6 +1,6 @@
 # RH-43 — assets et applications
 
-État : **partiel**. Les écrans Assets et Applications (clés, webhooks) sont faits ; les autorisations OAuth attendent RH-06, lui-même en attente de SP-05 et SP-06. Le ticket reste ouvert. AC-12 à AC-14 portent sur OAuth ou l'isolation entre clients : ces écrans n'ajoutent rien à OAuth, et AC-23 reste partiel.
+État : **terminé** le 22 décembre 2026. Les autorisations OAuth ont été ajoutées par [RH-06](80-rh-06-validation.md) (voir la fin du document). Les constats ci-dessous datent de la première livraison. AC-12 à AC-14 portent sur OAuth ou l'isolation entre clients : ces écrans n'ajoutent rien à OAuth, et AC-23 reste partiel.
 
 ## Écrans
 

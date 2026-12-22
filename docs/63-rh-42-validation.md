@@ -1,6 +1,6 @@
 # RH-42 — opérations et Playground
 
-État : **partiel**. Les écrans Opérations et Playground sont faits ; les profils (voix, rendu) attendent RH-28, lui-même en attente de SP-07. Le ticket reste ouvert. AC-06 est couvert pour ces écrans ; AC-18, AC-20 et AC-23 restent partiels.
+État : **partiel**. Les écrans Opérations et Playground sont faits, et l’écran Voix a été ajouté par [RH-28](71-rh-28-validation.md). Il manque l’essai d’une version en brouillon depuis le Playground ([docs/09](09-gestion-des-operations.md)). Le ticket reste ouvert. AC-06 est couvert pour ces écrans ; AC-18, AC-20 et AC-23 restent partiels.
 
 ## Écrans
 
