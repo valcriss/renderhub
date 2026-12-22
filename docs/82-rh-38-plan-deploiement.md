@@ -68,6 +68,14 @@ Le 20 décembre 2026 : image `renderhub-server:722dd36` (CI et CodeQL réussis),
 
 Vérifié depuis le PC : `/` et la découverte OAuth répondent 200 ; `/mcp` et `/api/v1/jobs` sans jeton 401, avec l'adresse de découverte ; `/api/v1/worker/sync`, `/ws/workers` et `/health` 404 ; le stockage refuse une lecture non signée (403).
 
+## Raccordement de Traefik
+
+Traefik appartient à la stack Infrastructure `manage`, pas à `renderhub`. Son Compose doit déclarer `renderhub_edge` comme réseau externe et y raccorder le service `traefik` avec `gw_priority: -1`. Un raccordement fait seulement avec `docker network connect` disparaît quand le conteneur est recréé.
+
+Après chaque déploiement de `manage`, mise à jour d'image comprise, vérifier que `https://renderhub.asterie.eu/` répond 200 et qu'un `POST /mcp` sans jeton répond 401. Les contrôles de santé des conteneurs de `renderhub` ne détectent pas cette panne.
+
+**Incident du 22 décembre 2026.** Le déploiement de la révision 33 de `manage` a recréé Traefik sans ce réseau : 502 sur la console et `/mcp`, quatre conteneurs `renderhub` sains. Traefik a été raccordé à chaud, puis la révision 34 de `manage`, qui déclare le réseau, a été enregistrée sans être déployée. Restaurer la révision 33 ou une révision antérieure ramène la panne.
+
 ## Résultats de la recette
 
 **ChatGPT, 20 décembre 2026.** Connexion OAuth et consentement vers une application fictive, liste des opérations, `submit_job` puis lecture de l'état : réussis ; le job est en base, en file (`no_worker`), rattaché à la bonne application. `import_asset` a répondu, mais **ChatGPT n'a pas pu envoyer le fichier** : son environnement n'a pas joint le stockage. Le dépôt, la relecture et la suppression d'un objet par adresse signée réussissent depuis le PC, par la même adresse publique.
