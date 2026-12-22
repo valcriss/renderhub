@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Button, Radio, TextInput } from '@valcriss/backoffice-ds-ui';
 import { LEVEL, logQuery, logsPath, NO_LOG_FILTER, type LogFilters } from '../log-data.ts';
 import { usePolling } from '../usePolling.ts';
-import { button, cell, field, JobLink, Live, Table, time } from '../ui.tsx';
+import { Choice, DataTable, JobLink, Live, time } from '../ui.tsx';
 
 type Entry = {
   id: string; at: string; level: string; source: string; code: string; message: string | null;
@@ -13,9 +14,9 @@ type Page<T> = { items: T[]; nextCursor: string | null };
 /** Previous and next page. The cursors passed are kept; the last one is the page shown. */
 function Pages({ pages, next, setPages }: { pages: string[]; next: string | null; setPages: (pages: string[]) => void }) {
   return (
-    <div className="flex gap-2">
-      {pages.length > 0 && <button type="button" className={button} onClick={() => setPages(pages.slice(0, -1))}>Page précédente</button>}
-      {next && <button type="button" className={button} onClick={() => setPages([...pages, next])}>Page suivante</button>}
+    <div className="row">
+      {pages.length > 0 && <Button onPress={() => setPages(pages.slice(0, -1))}>Page précédente</Button>}
+      {next && <Button onPress={() => setPages([...pages, next])}>Page suivante</Button>}
     </div>
   );
 }
@@ -29,53 +30,36 @@ function Journal({ jobId, onExpired }: { jobId: string; onExpired: () => void })
     setPages([]);
   };
   const identifier = (name: 'jobId' | 'attemptId' | 'workerId', label: string) => (
-    <label>{label}{' '}
-      <input value={filters[name]} onChange={(event) => filter({ [name]: event.target.value })} placeholder="identifiant complet"
-        className={`${field} w-80 max-w-full font-mono`} />
-    </label>
+    <TextInput label={label} value={filters[name]} onChange={(value) => filter({ [name]: value })} placeholder="identifiant complet" />
   );
 
   return (
-    <div className="space-y-4">
+    <div className="stack">
       <Live at={at} lost={lost} refresh={refresh} />
-      <div className="flex flex-wrap gap-3 text-sm">
-        <label>Niveau{' '}
-          <select value={filters.level} onChange={(event) => filter({ level: event.target.value })} className={field}>
-            <option value="">Tous</option>
-            {Object.entries(LEVEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <label>Source{' '}
-          <select value={filters.source} onChange={(event) => filter({ source: event.target.value })} className={field}>
-            <option value="">Toutes</option>
-            <option value="job">Jobs</option>
-            <option value="attempt">Tentatives</option>
-            <option value="webhook">Webhooks</option>
-            <option value="server">Serveur</option>
-          </select>
-        </label>
+      <div className="row-end">
+        <Choice label="Niveau" blank="Tous" value={filters.level} change={(value) => filter({ level: value })}
+          options={Object.entries(LEVEL).map(([id, label]) => ({ id, label }))} />
+        <Choice label="Source" blank="Toutes" value={filters.source} change={(value) => filter({ source: value })}
+          options={[{ id: 'job', label: 'Jobs' }, { id: 'attempt', label: 'Tentatives' }, { id: 'webhook', label: 'Webhooks' }, { id: 'server', label: 'Serveur' }]} />
         {identifier('jobId', 'Job')}
         {identifier('attemptId', 'Tentative')}
         {identifier('workerId', 'Worker')}
-        <a href={`/api/v1/admin/logs/export?${logQuery(filters)}`} download className={button}>Exporter</a>
+        <a href={`/api/v1/admin/logs/export?${logQuery(filters)}`} download>Exporter</a>
       </div>
       {data && (
         <>
-          <Table title="Entrées, les plus récentes d’abord" empty="Aucune entrée."
+          <DataTable title="Entrées, les plus récentes d’abord" empty="Aucune entrée."
             headings={['Date', 'Niveau', 'Événement', 'Job', 'Tentative', 'Worker', 'Code']}
-            rows={data.items.map((entry) => (
-              <tr key={entry.id}>
-                <td className={cell}>{time(entry.at)}</td>
-                <td className={`${cell} ${entry.level === 'error' ? 'text-red-800' : ''}`}>{LEVEL[entry.level] ?? entry.level}</td>
-                <td className={cell}>{entry.code}</td>
-                <td className={cell}>{entry.jobId ? <JobLink id={entry.jobId} /> : '—'}</td>
-                <td className={`${cell} font-mono`} title={entry.attemptId ?? ''}>{entry.attemptId?.slice(0, 8) ?? '—'}</td>
-                <td className={cell}>
-                  {entry.workerId ? <a href={`#/workers/${entry.workerId}`} className="font-mono text-sky-800 underline">{entry.workerId.slice(0, 8)}</a> : '—'}
-                </td>
-                <td className={cell}>{entry.message ?? '—'}</td>
-              </tr>
-            ))} />
+            rows={data.items.map((entry) => ({
+              id: entry.id,
+              cells: [
+                time(entry.at), LEVEL[entry.level] ?? entry.level, entry.code,
+                entry.jobId ? <JobLink id={entry.jobId} /> : '—',
+                <span className="mono" title={entry.attemptId ?? ''}>{entry.attemptId?.slice(0, 8) ?? '—'}</span>,
+                entry.workerId ? <a href={`#/workers/${entry.workerId}`} className="mono">{entry.workerId.slice(0, 8)}</a> : '—',
+                entry.message ?? '—',
+              ],
+            }))} />
           <Pages pages={pages} next={data.nextCursor} setPages={setPages} />
         </>
       )}
@@ -88,20 +72,15 @@ function Audit({ onExpired }: { onExpired: () => void }) {
   const cursor = pages.at(-1);
   const { data, at, lost, refresh } = usePolling<Page<Action>>(`/audit${cursor ? `?cursor=${cursor}` : ''}`, onExpired, 15_000);
   return (
-    <div className="space-y-4">
+    <div className="stack">
       <Live at={at} lost={lost} refresh={refresh} />
       {data && (
         <>
-          <Table title="Actions d’administration" empty="Aucune action." headings={['Date', 'Action', 'Cible', 'Administrateur', 'Adresse']}
-            rows={data.items.map((action) => (
-              <tr key={action.id}>
-                <td className={cell}>{time(action.at)}</td>
-                <td className={cell}>{action.type}</td>
-                <td className={`${cell} font-mono`}>{action.targetId ?? '—'}</td>
-                <td className={cell}>{action.admin ?? '—'}</td>
-                <td className={cell}>{action.ip ?? '—'}</td>
-              </tr>
-            ))} />
+          <DataTable title="Actions d’administration" empty="Aucune action." headings={['Date', 'Action', 'Cible', 'Administrateur', 'Adresse']}
+            rows={data.items.map((action) => ({
+              id: action.id,
+              cells: [time(action.at), action.type, <span className="mono">{action.targetId ?? '—'}</span>, action.admin ?? '—', action.ip ?? '—'],
+            }))} />
           <Pages pages={pages} next={data.nextCursor} setPages={setPages} />
         </>
       )}
@@ -110,15 +89,11 @@ function Audit({ onExpired }: { onExpired: () => void }) {
 }
 
 export function LogsScreen({ jobId, onExpired }: { jobId: string; onExpired: () => void }) {
-  const [tab, setTab] = useState<'journal' | 'audit'>('journal');
+  const [tab, setTab] = useState('journal');
   return (
-    <div className="space-y-4">
-      <div role="group" aria-label="Contenu" className="flex gap-2">
-        {([['journal', 'Journal des jobs'], ['audit', 'Audit']] as const).map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}
-            className={`${button} aria-pressed:border-slate-900 aria-pressed:font-semibold`}>{label}</button>
-        ))}
-      </div>
+    <div className="stack">
+      <Radio label="Contenu" value={tab} onChange={setTab}
+        options={[{ value: 'journal', label: 'Journal des jobs' }, { value: 'audit', label: 'Audit' }]} />
       {tab === 'journal' ? <Journal jobId={jobId} onExpired={onExpired} /> : <Audit onExpired={onExpired} />}
     </div>
   );

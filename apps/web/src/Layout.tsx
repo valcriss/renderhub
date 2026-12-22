@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Button, Sidebar, UserMenu, type SidebarGroup } from '@valcriss/backoffice-ds-ui';
 import { api, ApiError, type Session } from './api.ts';
-import { consentOf, screenOf, SCREENS, targetOf } from './screens.ts';
+import { consentOf, GROUPS, screenOf, targetOf } from './screens.ts';
+import { Problem } from './ui.tsx';
 import { ConsentScreen } from './screens/Consent.tsx';
 import { ApplicationsScreen } from './screens/Applications.tsx';
 import { AssetsScreen } from './screens/Assets.tsx';
@@ -17,13 +19,24 @@ import { WorkerScreen } from './screens/Worker.tsx';
 import { WorkersScreen } from './screens/Workers.tsx';
 import { VoicesScreen } from './screens/Voices.tsx';
 
+const NAVIGATION: SidebarGroup[] = GROUPS.map((group) => ({
+  id: group.id,
+  label: group.label,
+  items: group.screens.map((screen) => ({ id: screen.path || 'dashboard', label: screen.label, href: `#/${screen.path}`, icon: screen.icon })),
+}));
+
 type Props = { session: Session; onExpired: () => void; onSignedOut: () => void };
 
 export function Layout({ session, onExpired, onSignedOut }: Props) {
   const [hash, setHash] = useState(window.location.hash);
   const [error, setError] = useState('');
+  // On a narrow screen the navigation is folded until asked for.
+  const [menu, setMenu] = useState(false);
   useEffect(() => {
-    const changed = () => setHash(window.location.hash);
+    const changed = () => {
+      setHash(window.location.hash);
+      setMenu(false);
+    };
     window.addEventListener('hashchange', changed);
     return () => window.removeEventListener('hashchange', changed);
   }, []);
@@ -44,30 +57,25 @@ export function Layout({ session, onExpired, onSignedOut }: Props) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:flex-row">
-      <nav aria-label="Navigation principale" className="bg-slate-900 text-slate-100 md:w-56 md:shrink-0">
-        <p className="px-4 py-3 text-lg font-semibold">RenderHub</p>
-        <ul className="flex overflow-x-auto pb-2 md:block">
-          {SCREENS.map((screen) => (
-            <li key={screen.path}>
-              <a href={`#/${screen.path}`} aria-current={screen === current ? 'page' : undefined}
-                className="flex gap-2 px-4 py-2 whitespace-nowrap hover:bg-slate-700 aria-[current=page]:bg-slate-700 aria-[current=page]:font-semibold">
-                <span aria-hidden="true">{screen.icon}</span>{screen.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <div className="min-w-0 flex-1">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
-          <h1 className="text-xl font-semibold">{consent ? 'Autoriser un client' : current.label}</h1>
-          <div className="flex items-center gap-3 text-sm">
-            {error && <span role="alert" className="text-red-700">{error}</span>}
-            <span>{session.email}</span>
-            <button type="button" onClick={signOut} className="rounded border border-slate-400 px-3 py-1">Se déconnecter</button>
+    <div className="shell">
+      <div className="shell-nav" data-open={menu || undefined}>
+        <Sidebar label="RenderHub" groups={NAVIGATION} activeId={current.path || 'dashboard'} />
+      </div>
+      <div className="shell-content">
+        <header className="shell-header">
+          <div className="row">
+            <span className="shell-toggle">
+              <Button aria-label={menu ? 'Fermer le menu' : 'Ouvrir le menu'} onPress={() => setMenu(!menu)}>Menu</Button>
+            </span>
+            <h1>{consent ? 'Autoriser un client' : current.label}</h1>
+          </div>
+          <div className="row">
+            <Problem>{error}</Problem>
+            <UserMenu name={session.email} label="Compte" onAction={() => void signOut()}
+              items={[{ id: 'logout', label: 'Se déconnecter', icon: 'arrow-right-from-bracket' }]} />
           </div>
         </header>
-        <main className="p-4">
+        <main>
           {consent && <ConsentScreen key={consent} uid={consent} csrf={session.csrfToken} onExpired={onExpired} />}
           {!consent && current.path === '' && <DashboardScreen onExpired={onExpired} />}
           {current.path === 'queue' && <QueueScreen csrf={session.csrfToken} onExpired={onExpired} />}

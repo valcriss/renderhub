@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { Button } from '@valcriss/backoffice-ds-ui';
 import { api } from '../api.ts';
 import { blockMessage, formatBytes, JOB_STATE } from '../dashboard-data.ts';
 import { canCancel, canRetry, type Job, type JobDetail } from '../job-data.ts';
 import { usePolling } from '../usePolling.ts';
-import { button, cell, ConfirmButton, JobLink, Live, Table, time } from '../ui.tsx';
+import { ConfirmButton, DataTable, JobLink, Live, Problem, Section, time } from '../ui.tsx';
 
 const ATTEMPT: Record<string, string> = {
   active: 'En cours', succeeded: 'Réussi', failed: 'Échoué', cancelled: 'Annulé', expired: 'Bail expiré',
@@ -34,16 +35,16 @@ function FileLinks({ jobId, assetId, contentType, onExpired }: {
 
   if (!links) {
     return (
-      <>
-        <button type="button" className={button} onClick={prepare}>Obtenir les liens</button>
-        {error && <span role="alert" className="ml-2 text-red-700">Lien indisponible.</span>}
-      </>
+      <span className="row">
+        <Button variant="ghost" onPress={prepare}>Obtenir les liens</Button>
+        <Problem>{error ? 'Lien indisponible.' : ''}</Problem>
+      </span>
     );
   }
   return (
-    <span className="space-x-3">
-      <a href={links.download} rel="noreferrer" className="text-sky-800 underline">Télécharger</a>
-      {links.preview && <a href={links.preview} target="_blank" rel="noreferrer" className="text-sky-800 underline">Aperçu</a>}
+    <span className="row">
+      <a href={links.download} rel="noreferrer">Télécharger</a>
+      {links.preview && <a href={links.preview} target="_blank" rel="noreferrer">Aperçu</a>}
     </span>
   );
 }
@@ -64,87 +65,74 @@ export function JobScreen({ jobId, csrf, onExpired }: { jobId: string; csrf: str
   }
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm"><a href="#/history" className="text-sky-800 underline">← Historique</a></p>
+    <div className="stack">
+      <p><a href="#/history">← Historique</a></p>
       <Live at={at} lost={lost} refresh={refresh} />
       {job && (
         <>
-          <section className="rounded border border-slate-200 bg-white p-4">
-            <h2 className="font-mono text-sm break-all">{job.id}</h2>
-            <a href={`#/logs/${job.id}`} className="text-sm text-sky-800 underline">Journal de ce job</a>
-            <p className="text-xl font-semibold">
+          <Section>
+            <h2 className="mono">{job.id}</h2>
+            <p><a href={`#/logs/${job.id}`}>Journal de ce job</a></p>
+            <p className="metric">
               {JOB_STATE[job.status] ?? job.status}
               {job.progress !== null && !canRetry(job) ? ` — ${Math.round(job.progress)} %` : ''}
               {job.cancelRequested && !canRetry(job) ? ' — annulation demandée' : ''}
             </p>
-            <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-              <dt className="text-slate-600">Application</dt><dd>{job.application}</dd>
-              <dt className="text-slate-600">Opération</dt><dd>{job.operationId}, version {job.version}</dd>
-              <dt className="text-slate-600">Créé</dt><dd>{time(job.createdAt)}</dd>
-              <dt className="text-slate-600">Terminé</dt><dd>{time(job.completedAt)}</dd>
-              {job.queuePosition !== null && <><dt className="text-slate-600">Position</dt><dd>{job.queuePosition}</dd></>}
+            <dl className="details">
+              <dt>Application</dt><dd>{job.application}</dd>
+              <dt>Opération</dt><dd>{job.operationId}, version {job.version}</dd>
+              <dt>Créé</dt><dd>{time(job.createdAt)}</dd>
+              <dt>Terminé</dt><dd>{time(job.completedAt)}</dd>
+              {job.queuePosition !== null && <><dt>Position</dt><dd>{job.queuePosition}</dd></>}
               {job.blockedReason && (
-                <><dt className="text-slate-600">Attente</dt>
+                <><dt>Attente</dt>
                   <dd>{job.blockedReason === 'queue_head_blocked' ? 'Derrière un job bloqué' : blockMessage(job.blockedReason)}</dd></>
               )}
-              {job.retryAt && <><dt className="text-slate-600">Nouvel essai après</dt><dd>{time(job.retryAt)}</dd></>}
-              {job.retryOf && <><dt className="text-slate-600">Relance de</dt><dd><JobLink id={job.retryOf} /></dd></>}
+              {job.retryAt && <><dt>Nouvel essai après</dt><dd>{time(job.retryAt)}</dd></>}
+              {job.retryOf && <><dt>Relance de</dt><dd><JobLink id={job.retryOf} /></dd></>}
               {job.retries.length > 0 && (
-                <><dt className="text-slate-600">Relancé par</dt>
-                  <dd className="space-x-2">{job.retries.map((id) => <JobLink key={id} id={id} />)}</dd></>
+                <><dt>Relancé par</dt>
+                  <dd className="row">{job.retries.map((id) => <JobLink key={id} id={id} />)}</dd></>
               )}
-              {job.error && (
-                <><dt className="text-slate-600">Erreur</dt>
-                  <dd className="text-red-800">{job.error.code} : {job.error.message}</dd></>
-              )}
+              {job.error && <><dt>Erreur</dt><dd>{job.error.code} : {job.error.message}</dd></>}
             </dl>
-            <div className="mt-3 flex flex-wrap gap-3">
-              {canCancel(job) && <ConfirmButton label="Annuler le job" question="Annuler ce job ?" act={cancel} />}
+            <div className="row">
+              {canCancel(job) && <ConfirmButton label="Annuler le job" question="Annuler ce job ?" variant="danger" act={cancel} />}
               {canRetry(job) && (job.operationId === 'elevenlabs.text-to-speech'
                 ? <p>Pour relancer cette synthèse payante, soumettez une nouvelle demande et confirmez son coût.</p>
                 : <ConfirmButton label="Relancer" question="Créer un nouveau job avec la même demande ?" act={retry} />)}
             </div>
-          </section>
-          <section className="rounded border border-slate-200 bg-white p-4">
-            <h2 className="font-semibold">Paramètres</h2>
-            <pre className="mt-2 max-h-80 overflow-auto text-sm whitespace-pre-wrap break-all">{JSON.stringify(job.parameters, null, 2)}</pre>
-          </section>
-          <Table title="Entrées" empty="Aucun fichier en entrée." headings={['Nom', 'Fichier', 'Taille', 'Liens']}
-            rows={job.inputs.map((input, index) => (
-              <tr key={`${input.name}-${index}`}>
-                <th scope="row" className={cell}>{input.name}</th>
-                <td className={cell}>{input.fileName}</td>
-                <td className={cell}>{formatBytes(input.sizeBytes)}</td>
-                <td className={cell}>
-                  {input.state === 'ready'
-                    ? <FileLinks jobId={job.id} assetId={input.assetId} contentType={input.contentType} onExpired={onExpired} />
-                    : 'Fichier supprimé'}
-                </td>
-              </tr>
-            ))} />
-          <Table title="Sorties" empty="Aucun résultat." headings={['Nom', 'Type', 'Taille', 'Liens']}
-            rows={job.outputs.map((output) => (
-              <tr key={output.assetId}>
-                <th scope="row" className={cell}>{output.name}</th>
-                <td className={cell}>{output.contentType}</td>
-                <td className={cell}>{formatBytes(output.sizeBytes)}</td>
-                <td className={cell}>
-                  <FileLinks jobId={job.id} assetId={output.assetId} contentType={output.contentType} onExpired={onExpired} />
-                </td>
-              </tr>
-            ))} />
-          <Table title="Essais" empty="Aucun worker n’a encore pris ce job."
+          </Section>
+          <Section title="Paramètres">
+            <pre>{JSON.stringify(job.parameters, null, 2)}</pre>
+          </Section>
+          <DataTable title="Entrées" empty="Aucun fichier en entrée." headings={['Nom', 'Fichier', 'Taille', 'Liens']}
+            rows={job.inputs.map((input, index) => ({
+              id: `${input.name}-${index}`,
+              cells: [
+                input.name, input.fileName, formatBytes(input.sizeBytes),
+                input.state === 'ready'
+                  ? <FileLinks jobId={job.id} assetId={input.assetId} contentType={input.contentType} onExpired={onExpired} />
+                  : 'Fichier supprimé',
+              ],
+            }))} />
+          <DataTable title="Sorties" empty="Aucun résultat." headings={['Nom', 'Type', 'Taille', 'Liens']}
+            rows={job.outputs.map((output) => ({
+              id: output.assetId,
+              cells: [
+                output.name, output.contentType, formatBytes(output.sizeBytes),
+                <FileLinks jobId={job.id} assetId={output.assetId} contentType={output.contentType} onExpired={onExpired} />,
+              ],
+            }))} />
+          <DataTable title="Essais" empty="Aucun worker n’a encore pris ce job."
             headings={['Numéro', 'Worker', 'État', 'Début', 'Fin', 'Erreur']}
-            rows={job.attempts.map((attempt) => (
-              <tr key={attempt.ordinal}>
-                <th scope="row" className={cell}>{attempt.ordinal}</th>
-                <td className={cell}>{attempt.worker}</td>
-                <td className={cell}>{ATTEMPT[attempt.status] ?? attempt.status}</td>
-                <td className={cell}>{time(attempt.startedAt)}</td>
-                <td className={cell}>{time(attempt.endedAt)}</td>
-                <td className={cell}>{attempt.errorCode ?? ''}</td>
-              </tr>
-            ))} />
+            rows={job.attempts.map((attempt) => ({
+              id: String(attempt.ordinal),
+              cells: [
+                attempt.ordinal, attempt.worker, ATTEMPT[attempt.status] ?? attempt.status,
+                time(attempt.startedAt), time(attempt.endedAt), attempt.errorCode ?? '',
+              ],
+            }))} />
         </>
       )}
     </div>

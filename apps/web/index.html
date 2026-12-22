@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>RenderHub</title>
+    <!-- React Aria injects a style element unless one has this id; the content security
+         policy would refuse it. Its rule is in src/styles.css. -->
+    <meta id="react-aria-pressable-style" />
   </head>
   <body>
     <div id="root"></div>

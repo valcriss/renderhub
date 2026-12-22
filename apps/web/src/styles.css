@@ -1,7 +1,53 @@
-@import "tailwindcss";
-
-:focus-visible { outline: 2px solid var(--color-sky-600); outline-offset: 2px; }
-
-/* One light theme: without these, a dark browser paints its own canvas under dark text. */
+/* Layout of the console. Components come from the design system; this file only places them,
+   with its tokens. */
 :root { color-scheme: light; }
-body { background: var(--color-slate-50); color: var(--color-slate-900); }
+body {
+  margin: 0;
+  background: var(--ds-color-surface-subtle, var(--ds-color-surface-default));
+  color: var(--ds-color-text-primary);
+  font-family: var(--ds-font-family-sans);
+  font-size: var(--ds-font-size-sm);
+  line-height: var(--ds-font-line-height-normal, 1.5);
+}
+h1, h2, h3, p, dl, dd, figure, pre { margin: 0; }
+h1 { font-size: var(--ds-font-size-xl, var(--ds-font-size-lg)); font-weight: var(--ds-font-weight-semibold); }
+h2 { font-size: var(--ds-font-size-lg); font-weight: var(--ds-font-weight-semibold); }
+h3 { font-size: var(--ds-font-size-md, var(--ds-font-size-sm)); font-weight: var(--ds-font-weight-semibold); }
+a { color: var(--ds-color-action-primary-default); }
+a:focus-visible, summary:focus-visible { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); }
+code, .mono { font-family: var(--ds-font-family-mono); overflow-wrap: anywhere; }
+pre { max-height: calc(var(--ds-space-12) * 7); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--ds-font-family-mono); }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--ds-space-2); }
+legend { font-weight: var(--ds-font-weight-medium); padding: 0; margin-block-end: var(--ds-space-2); }
+img, video { max-width: 100%; max-height: calc(var(--ds-space-12) * 8); }
+audio { width: 100%; }
+
+.shell { display: flex; min-height: 100vh; align-items: stretch; }
+.shell-nav { display: flex; }
+.shell-toggle { display: none; }
+.shell-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.shell-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-4); background: var(--ds-color-surface-default); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border-default); }
+.shell main { padding: var(--ds-space-4); }
+.centered { display: grid; gap: var(--ds-space-4); max-width: calc(var(--ds-space-12) * 8); margin: var(--ds-space-12) auto; padding-inline: var(--ds-space-4); }
+
+.stack { display: grid; gap: var(--ds-space-4); grid-template-columns: minmax(0, 1fr); align-content: start; }
+.stack-tight { display: grid; gap: var(--ds-space-2); grid-template-columns: minmax(0, 1fr); align-content: start; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); }
+.row-end { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ds-space-3); }
+.cards { display: grid; gap: var(--ds-space-3); grid-template-columns: repeat(auto-fit, minmax(calc(var(--ds-space-12) * 5), 1fr)); }
+.details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--ds-space-1) var(--ds-space-4); }
+.details dt, .muted { color: var(--ds-color-text-secondary); }
+.metric { font-size: var(--ds-font-size-xl, var(--ds-font-size-lg)); font-weight: var(--ds-font-weight-semibold); }
+.wrap { white-space: normal; overflow-wrap: anywhere; }
+.stale { opacity: 0.6; }
+
+/* What React Aria would inject: see index.html. */
+@layer { [data-react-aria-pressable] { touch-action: pan-x pan-y pinch-zoom; } }
+
+@media (max-width: 48rem) {
+  .shell { flex-direction: column; }
+  .shell-nav { display: none; }
+  .shell-nav[data-open] { display: grid; }
+  .shell .shell-nav > aside { width: 100%; }
+  .shell-toggle { display: inline-flex; }
+}

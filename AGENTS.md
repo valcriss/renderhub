@@ -25,3 +25,6 @@ Implémenter RenderHub conformément aux spécifications de ce dépôt, en prior
 
 ## Definition of done
 Implémentation, tests unitaires/intégration/E2E concernés, contrats et docs à jour, pas de régression ou de secret exposé, critères vérifiés et résultat de validation écrit. Les tests qui nécessitent le PC utilisateur doivent rester explicitement « à exécuter » tant qu'ils ne l'ont pas été.
+
+## Interface de la console
+Avant de modifier une interface de `apps/web`, lire `node_modules/@valcriss/backoffice-ds-agent/dist/AGENTS.md` et les contrats des composants concernés. Les écarts admis et leurs raisons sont dans `docs/87-console-design-system.md`.

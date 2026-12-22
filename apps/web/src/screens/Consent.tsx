@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Button } from '@valcriss/backoffice-ds-ui';
 import { api, ApiError } from '../api.ts';
-import { button, field, refusal } from '../ui.tsx';
+import { Choice, Problem, refusal, Section } from '../ui.tsx';
 
 type Request = { clientName: string; redirectUri: string; resource: string; scopes: string[] };
 type Application = { id: string; name: string; enabled: boolean; internal: boolean };
@@ -50,30 +51,26 @@ export function ConsentScreen({ uid, csrf, onExpired }: Props) {
   const allow = (event: FormEvent) => { event.preventDefault(); void decide('allow'); };
 
   return (
-    <section className="max-w-xl space-y-3 rounded border border-slate-200 bg-white p-4 text-sm">
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+    <Section>
+      <Problem>{error}</Problem>
       {request && (
-        <form onSubmit={allow} className="space-y-3">
+        <form onSubmit={allow} className="stack">
           <p>Un client demande à créer et lire les jobs et les assets d’une application. Il n’aura aucun droit d’administration.</p>
-          <dl>
-            <dt className="font-semibold">Retour vers</dt>
-            <dd className="font-mono break-all">{request.redirectUri}</dd>
-            <dt className="font-semibold">Nom annoncé par le client (non vérifié)</dt>
-            <dd>{request.clientName || '—'}</dd>
+          <dl className="details">
+            <dt>Retour vers</dt>
+            <dd className="mono">{request.redirectUri}</dd>
+            <dt>Nom annoncé par le client (non vérifié)</dt>
+            <dd className="wrap">{request.clientName || '—'}</dd>
           </dl>
-          <label className="block">Application
-            <select required value={applicationId} onChange={(event) => setApplicationId(event.target.value)} className={`${field} block w-full`}>
-              <option value="">Choisir…</option>
-              {applications.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
-          {applications.length === 0 && <p>Aucune application disponible : <a href="#/applications" className="underline">créez-en une</a>, puis relancez la connexion.</p>}
-          <div className="flex gap-2">
-            <button type="submit" disabled={sending} className={button}>Autoriser</button>
-            <button type="button" disabled={sending} onClick={() => void decide('deny')} className={button}>Refuser</button>
+          <Choice label="Application" isRequired placeholder="Choisir…" value={applicationId} change={setApplicationId}
+            options={applications.map((item) => ({ id: item.id, label: item.name }))} />
+          {applications.length === 0 && <p>Aucune application disponible : <a href="#/applications">créez-en une</a>, puis relancez la connexion.</p>}
+          <div className="row">
+            <Button type="submit" variant="primary" isDisabled={sending || !applicationId}>Autoriser</Button>
+            <Button isDisabled={sending} onPress={() => void decide('deny')}>Refuser</Button>
           </div>
         </form>
       )}
-    </section>
+    </Section>
   );
 }

@@ -1,31 +1,43 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Button, Card, Dialog, InfoPanel, Select, Table } from '@valcriss/backoffice-ds-ui';
 import { ApiError } from './api.ts';
-
-export const cell = 'border-t border-slate-100 px-4 py-2 align-top whitespace-nowrap';
-export const button = 'rounded border border-slate-400 bg-white px-3 py-1 text-sm disabled:opacity-60';
-export const field = 'rounded border border-slate-400 bg-white px-2 py-1';
 
 export const time = (value: string | null) => (value ? new Date(value).toLocaleString('fr-FR') : '—');
 
-export const JobLink = ({ id }: { id: string }) => (
-  <a href={`#/history/${id}`} title={id} className="font-mono text-sky-800 underline">{id.slice(0, 8)}</a>
-);
+export const JobLink = ({ id }: { id: string }) => <a href={`#/history/${id}`} title={id} className="mono">{id.slice(0, 8)}</a>;
 
-export function Table({ title, headings, empty, rows }: { title: string; headings: string[]; empty: string; rows: ReactNode[] }) {
+/** A titled block. The heading is a real one: it names the block for assistive tools. */
+export function Section({ title, children }: { title?: string; children: ReactNode }) {
+  return <Card><div className="stack-tight">{title && <h2>{title}</h2>}{children}</div></Card>;
+}
+
+export type Row = { id: string; cells: ReactNode[] };
+
+/** The first cell names its row. */
+export function DataTable({ title, headings, empty, rows }: { title: string; headings: string[]; empty: string; rows: Row[] }) {
   return (
-    <section className="rounded border border-slate-200 bg-white">
-      <h2 className="border-b border-slate-200 px-4 py-2 font-semibold">{title}</h2>
-      {rows.length === 0 ? <p className="px-4 py-3 text-slate-600">{empty}</p> : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr>{headings.map((heading) => <th key={heading} scope="col" className="px-4 py-2 font-medium">{heading}</th>)}</tr>
-            </thead>
-            <tbody>{rows}</tbody>
-          </table>
-        </div>
-      )}
+    <section className="stack-tight">
+      <h2>{title}</h2>
+      <Table label={title}
+        columns={headings.map((label, index) => ({ id: String(index), label, isRowHeader: index === 0 }))}
+        rows={rows.map((row) => ({ id: row.id, cells: Object.fromEntries(row.cells.map((value, index) => [String(index), value])) }))}
+        messages={{ empty, loading: 'Chargement…', error: 'Lecture impossible.', forbidden: 'Accès refusé.' }} />
     </section>
+  );
+}
+
+// An option cannot have an empty id.
+const BLANK = '_blank';
+
+/** One value among a list. With `blank`, "nothing chosen" is an option of its own. */
+export function Choice({ label, value, change, options, blank, placeholder, isRequired }: {
+  label: string; value: string; change: (value: string) => void; options: { id: string; label: string }[];
+  blank?: string; placeholder?: string; isRequired?: boolean;
+}) {
+  return (
+    <Select label={label} {...(isRequired && { isRequired })} {...(placeholder && { placeholder })} toggleLabel={`Ouvrir la liste : ${label}`} emptyMessage="Aucun choix."
+      value={value || (blank ? BLANK : null)} onChange={(next) => change(next === null || next === BLANK ? '' : next)}
+      options={blank ? [{ id: BLANK, label: blank }, ...options] : options} />
   );
 }
 
@@ -33,14 +45,14 @@ export function Table({ title, headings, empty, rows }: { title: string; heading
 export function Live({ at, lost, refresh }: { at: Date | null; lost: boolean; refresh: () => void }) {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span>{at ? `Mis à jour à ${at.toLocaleTimeString('fr-FR')}` : 'Chargement…'}</span>
-        <button type="button" onClick={refresh} className={button}>Rafraîchir</button>
+      <div className="row">
+        <span className="muted">{at ? `Mis à jour à ${at.toLocaleTimeString('fr-FR')}` : 'Chargement…'}</span>
+        <Button variant="ghost" onPress={refresh}>Rafraîchir</Button>
       </div>
       {lost && (
-        <p role="alert" className="rounded bg-red-100 px-4 py-2 text-red-900">
+        <InfoPanel variant="danger" announce>
           Lecture impossible. {at ? 'Les valeurs affichées datent de la dernière mise à jour.' : 'Nouvel essai en cours.'}
-        </p>
+        </InfoPanel>
       )}
     </>
   );
@@ -51,44 +63,103 @@ export const refusal = (failed: unknown) => (failed instanceof ApiError
   ? `Refusé par le serveur (${failed.code}). ${failed.errors.map((error) => (error.path ? `${error.path} : ${error.message}` : error.message)).join(' ; ')}`.trim()
   : 'Le serveur ne répond pas.');
 
+export const Problem = ({ children }: { children: ReactNode }) => (children
+  ? <InfoPanel variant="danger" announce>{children}</InfoPanel> : null);
+
 /**
  * An action that asks before it acts. It never claims success: the screen is read
  * again, and a refusal of the server is shown.
  */
-export function ConfirmButton({ label, question, act }: { label: string; question: string; act: () => Promise<void> }) {
-  const [state, setState] = useState<'idle' | 'asking' | 'sending'>('idle');
+export function ConfirmButton({ label, question, act, variant = 'secondary' }: {
+  label: string; question: string; act: () => Promise<void>; variant?: 'secondary' | 'primary' | 'danger';
+}) {
+  const [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
   async function confirm() {
-    setState('sending');
+    setSending(true);
     setError('');
     try {
       await act();
+      setAsking(false);
     } catch (failed) {
       setError(refusal(failed));
     }
-    setState('idle');
+    setSending(false);
   }
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      {state === 'idle'
-        ? <button type="button" className={button} onClick={() => setState('asking')}>{label}</button>
-        : (
-          <span role="group" aria-label={question} className="inline-flex flex-wrap items-center gap-2">
-            <span>{question}</span>
-            <button type="button" className={`${button} border-slate-900 font-semibold`} disabled={state === 'sending'} onClick={confirm}>Confirmer</button>
-            <button type="button" className={button} disabled={state === 'sending'} onClick={() => setState('idle')}>Non</button>
-          </span>
-        )}
-      {error && <span role="alert" className="text-sm text-red-700">{error}</span>}
-    </span>
+    <>
+      <Button variant={variant} onPress={() => { setError(''); setAsking(true); }}>{label}</Button>
+      <Dialog title={label} closeLabel="Fermer" size="small" isOpen={asking} onClose={() => { if (!sending) setAsking(false); }}>
+        <div className="stack wrap">
+          <p>{question}</p>
+          <Problem>{error}</Problem>
+          <div className="row">
+            <Button variant={variant === 'danger' ? 'danger' : 'primary'} isPending={sending} onPress={confirm}>Confirmer</Button>
+            <Button isDisabled={sending} onPress={() => setAsking(false)}>Non</Button>
+          </div>
+        </div>
+      </Dialog>
+    </>
   );
 }
 
+/** A button that opens a dialog. What it shows is built at each opening: nothing stays from the last one. */
+export function DialogButton({ label, title = label, size = 'medium', variant = 'secondary', children }: {
+  label: string; title?: string; size?: 'small' | 'medium' | 'large'; variant?: 'secondary' | 'primary';
+  children: (close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <Button variant={variant} onPress={() => setOpen(true)}>{label}</Button>
+      <Dialog title={title} closeLabel="Fermer" size={size} isOpen={open} onClose={close}>
+        <div className="stack wrap">{children(close)}</div>
+      </Dialog>
+    </>
+  );
+}
+
+/** Fields, what the server refused, then save or cancel. */
+export function Form({ submit, action, isDisabled, close, children }: {
+  submit: () => Promise<void>; action: string; isDisabled?: boolean; close: () => void; children: ReactNode;
+}) {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    setSending(true);
+    setError('');
+    try {
+      await submit();
+    } catch (failed) {
+      setError(failed instanceof Error && !(failed instanceof ApiError) && failed.name === 'Invalid' ? failed.message : refusal(failed));
+    }
+    setSending(false);
+  }
+
+  return (
+    <form onSubmit={send} className="stack">
+      {children}
+      <Problem>{error}</Problem>
+      <div className="row">
+        <Button type="submit" variant="primary" isDisabled={isDisabled ?? false} isPending={sending}>{action}</Button>
+        <Button onPress={close}>Annuler</Button>
+      </div>
+    </form>
+  );
+}
+
+/** Refused before anything is sent: the form shows the sentence as it is. */
+export const invalid = (message: string) => Object.assign(new Error(message), { name: 'Invalid' });
+
 /** A file of the storage shown in the page. */
 export function Media({ type, url, name }: { type: 'image' | 'audio' | 'video'; url: string; name: string }) {
-  if (type === 'image') return <img src={url} alt={name} className="max-h-96 max-w-full border border-slate-200" />;
-  if (type === 'audio') return <audio src={url} controls className="w-full" />;
-  return <video src={url} controls className="max-h-96 max-w-full" />;
+  if (type === 'image') return <img src={url} alt={name} />;
+  if (type === 'audio') return <audio src={url} controls />;
+  return <video src={url} controls />;
 }

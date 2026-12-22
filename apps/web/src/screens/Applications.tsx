@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Badge, Button, Checkbox, InfoPanel, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api, ApiError } from '../api.ts';
 import { usePolling } from '../usePolling.ts';
-import { button, cell, ConfirmButton, field, JobLink, Live, refusal, Table, time } from '../ui.tsx';
+import { ConfirmButton, DataTable, DialogButton, Form, JobLink, Live, Problem, refusal, Section, time } from '../ui.tsx';
 
 type Application = { id: string; name: string; enabled: boolean; internal: boolean; createdAt: string };
 type Key = { id: string; prefix: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null };
@@ -11,17 +12,17 @@ type Delivery = {
   lastStatusCode: number | null; lastError: string | null; createdAt: string;
 };
 type Props = { csrf: string; onExpired: () => void };
-const card = 'space-y-3 rounded border border-slate-200 bg-white p-4 text-sm';
 const DELIVERY = { pending: 'En attente', delivered: 'Livrée', dead: 'Abandonnée' } as const;
 
 /** Shown once, at its creation: the server does not give it again. */
 function Secret({ label, value, close }: { label: string; value: string; close: () => void }) {
   return (
-    <div role="status" className="space-y-2 rounded border border-amber-500 bg-amber-50 p-3">
-      <p className="font-semibold">{label} — à copier maintenant, il ne sera plus affiché.</p>
-      <input readOnly value={value} aria-label={label} onFocus={(event) => event.target.select()} className={`${field} w-full font-mono`} />
-      <button type="button" className={button} onClick={close}>J’ai copié, masquer</button>
-    </div>
+    <InfoPanel variant="warning" announce title={`${label} — à copier maintenant, il ne sera plus affiché.`}>
+      <div className="stack-tight">
+        <code aria-label={label}>{value}</code>
+        <div className="row"><Button onPress={close}>J’ai copié, masquer</Button></div>
+      </div>
+    </InfoPanel>
   );
 }
 
@@ -31,23 +32,22 @@ function Keys({ application, csrf, onExpired }: Props & { application: Applicati
   const [created, setCreated] = useState('');
 
   return (
-    <div className="space-y-2">
-      <Table title="Clés API" empty="Aucune clé." headings={['Préfixe', 'Créée', 'Dernière utilisation', 'État']}
-        rows={(data?.items ?? []).map((key) => (
-          <tr key={key.id}>
-            <th scope="row" className={`${cell} font-mono`}>{key.prefix}</th>
-            <td className={cell}>{time(key.createdAt)}</td>
-            <td className={cell}>{time(key.lastUsedAt)}</td>
-            <td className={cell}>
-              {key.revokedAt ? `Révoquée le ${time(key.revokedAt)}` : (
-                <ConfirmButton label="Révoquer" question="Refuser cette clé dès maintenant ? C’est définitif."
-                  act={async () => { await api('DELETE', `${base}/${key.id}`, { csrf }); refresh(); }} />
-              )}
-            </td>
-          </tr>
-        ))} />
-      <ConfirmButton label="Créer une clé" question="Créer une nouvelle clé pour cette application ?"
-        act={async () => { setCreated((await api<{ key: string }>('POST', base, { csrf })).key); refresh(); }} />
+    <div className="stack-tight">
+      <DataTable title="Clés API" empty="Aucune clé." headings={['Préfixe', 'Créée', 'Dernière utilisation', 'État']}
+        rows={(data?.items ?? []).map((key) => ({
+          id: key.id,
+          cells: [
+            <span className="mono">{key.prefix}</span>, time(key.createdAt), time(key.lastUsedAt),
+            key.revokedAt ? `Révoquée le ${time(key.revokedAt)}` : (
+              <ConfirmButton label="Révoquer" question="Refuser cette clé dès maintenant ? C’est définitif." variant="danger"
+                act={async () => { await api('DELETE', `${base}/${key.id}`, { csrf }); refresh(); }} />
+            ),
+          ],
+        }))} />
+      <div className="row">
+        <ConfirmButton label="Créer une clé" question="Créer une nouvelle clé pour cette application ?"
+          act={async () => { setCreated((await api<{ key: string }>('POST', base, { csrf })).key); refresh(); }} />
+      </div>
       {created && <Secret label="Clé API" value={created} close={() => setCreated('')} />}
     </div>
   );
@@ -60,23 +60,19 @@ function Grants({ application, csrf, onExpired }: Props & { application: Applica
   const { data, refresh } = usePolling<{ enabled: boolean; items: Grant[] }>(base, onExpired, 15_000);
 
   return (
-    <div className="space-y-2">
-      <Table title="Accès OAuth" empty="Aucun client connecté." headings={['Client', 'Retour vers', 'Autorisé', 'Dernière utilisation', 'État']}
-        rows={(data?.items ?? []).map((grant) => (
-          <tr key={grant.id}>
-            <th scope="row" className={cell}>{grant.clientName || '—'}</th>
-            <td className={`${cell} font-mono`}>{grant.redirectHost}</td>
-            <td className={cell}>{time(grant.createdAt)}</td>
-            <td className={cell}>{time(grant.lastUsedAt)}</td>
-            <td className={cell}>
-              {grant.revokedAt ? `Révoqué le ${time(grant.revokedAt)}` : (
-                <ConfirmButton label="Révoquer" question="Couper cet accès dès maintenant ? C’est définitif."
-                  act={async () => { await api('DELETE', `${base}/${encodeURIComponent(grant.id)}`, { csrf }); refresh(); }} />
-              )}
-            </td>
-          </tr>
-        ))} />
-      {data && !data.enabled && <p className="text-sm">OAuth est désactivé sur ce serveur : PUBLIC_BASE_URL et SECRETS_ENCRYPTION_KEY sont nécessaires.</p>}
+    <div className="stack-tight">
+      <DataTable title="Accès OAuth" empty="Aucun client connecté." headings={['Client', 'Retour vers', 'Autorisé', 'Dernière utilisation', 'État']}
+        rows={(data?.items ?? []).map((grant) => ({
+          id: grant.id,
+          cells: [
+            grant.clientName || '—', <span className="mono">{grant.redirectHost}</span>, time(grant.createdAt), time(grant.lastUsedAt),
+            grant.revokedAt ? `Révoqué le ${time(grant.revokedAt)}` : (
+              <ConfirmButton label="Révoquer" question="Couper cet accès dès maintenant ? C’est définitif." variant="danger"
+                act={async () => { await api('DELETE', `${base}/${encodeURIComponent(grant.id)}`, { csrf }); refresh(); }} />
+            ),
+          ],
+        }))} />
+      {data && !data.enabled && <p>OAuth est désactivé sur ce serveur : PUBLIC_BASE_URL et SECRETS_ENCRYPTION_KEY sont nécessaires.</p>}
     </div>
   );
 }
@@ -102,15 +98,11 @@ function WebhookForm({ base, csrf, initial, saved }: {
   }
 
   return (
-    <form onSubmit={save} className="space-y-2">
-      <label className="block">Adresse
-        <input type="url" required maxLength={2048} value={url} onChange={(event) => setUrl(event.target.value)} className={`${field} block w-full`} />
-      </label>
-      <label className="block"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /> Actif</label>
-      <label className="block">
-        <input type="checkbox" checked={statusChanges} onChange={(event) => setStatusChanges(event.target.checked)} /> Envoyer aussi les changements d’état
-      </label>
-      <button type="submit" className={button}>Enregistrer</button>
+    <form onSubmit={save} className="stack">
+      <TextInput label="Adresse" type="url" isRequired value={url} onChange={setUrl} />
+      <Checkbox label="Actif" isSelected={enabled} onChange={setEnabled} />
+      <Checkbox label="Envoyer aussi les changements d’état" isSelected={statusChanges} onChange={setStatusChanges} />
+      <div className="row"><Button type="submit" variant="primary">Enregistrer</Button></div>
       {message && <p role="status">{message}</p>}
     </form>
   );
@@ -140,10 +132,9 @@ function Webhooks({ application, csrf, onExpired }: Props & { application: Appli
   }, [base, round, onExpired]);
 
   return (
-    <div className="space-y-3">
-      <section className={card}>
-        <h3 className="text-base font-semibold">Webhook</h3>
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+    <div className="stack">
+      <Section title="Webhook">
+        <Problem>{error}</Problem>
         {config === null && <p>Aucun webhook : l’application lit l’état de ses jobs par l’API.</p>}
         {config !== undefined && (
           <WebhookForm key={config?.updatedAt ?? 'none'} base={base} csrf={csrf} initial={config}
@@ -151,57 +142,61 @@ function Webhooks({ application, csrf, onExpired }: Props & { application: Appli
         )}
         {secret && <Secret label="Secret de signature" value={secret} close={() => setSecret('')} />}
         {config && (
-          <div className="flex flex-wrap gap-2">
+          <div className="row">
             <ConfirmButton label="Renouveler le secret" question="L’ancien secret ne signera plus rien. Continuer ?"
               act={async () => setSecret((await api<{ secret: string }>('POST', `${base}/secret`, { csrf })).secret)} />
-            <ConfirmButton label="Supprimer le webhook" question="Supprimer et abandonner les envois en attente ?"
+            <ConfirmButton label="Supprimer le webhook" question="Supprimer et abandonner les envois en attente ?" variant="danger"
               act={async () => { await api('DELETE', base, { csrf }); setSecret(''); setRound((value) => value + 1); deliveries.refresh(); }} />
           </div>
         )}
-      </section>
-      <Table title="Derniers envois" empty="Aucun envoi." headings={['Date', 'Événement', 'Job', 'État', 'Essais', 'Réponse', 'Action']}
-        rows={(deliveries.data?.items ?? []).map((delivery) => (
-          <tr key={delivery.id}>
-            <td className={cell}>{time(delivery.createdAt)}</td>
-            <td className={cell}>{delivery.type}</td>
-            <td className={cell}>{delivery.jobId ? <JobLink id={delivery.jobId} /> : '—'}</td>
-            <td className={cell}>{DELIVERY[delivery.status]}</td>
-            <td className={cell}>{delivery.attempts}</td>
-            <td className={cell}>{delivery.lastStatusCode ?? delivery.lastError ?? '—'}</td>
-            <td className={cell}>
-              <ConfirmButton label="Renvoyer" question="Renvoyer le même événement ?"
-                act={async () => { await api('POST', `${base}/deliveries/${delivery.id}/replay`, { csrf }); deliveries.refresh(); }} />
-            </td>
-          </tr>
-        ))} />
+      </Section>
+      <DataTable title="Derniers envois" empty="Aucun envoi." headings={['Date', 'Événement', 'Job', 'État', 'Essais', 'Réponse', 'Action']}
+        rows={(deliveries.data?.items ?? []).map((delivery) => ({
+          id: delivery.id,
+          cells: [
+            time(delivery.createdAt), delivery.type, delivery.jobId ? <JobLink id={delivery.jobId} /> : '—',
+            DELIVERY[delivery.status], delivery.attempts, delivery.lastStatusCode ?? delivery.lastError ?? '—',
+            <ConfirmButton label="Renvoyer" question="Renvoyer le même événement ?"
+              act={async () => { await api('POST', `${base}/deliveries/${delivery.id}/replay`, { csrf }); deliveries.refresh(); }} />,
+          ],
+        }))} />
     </div>
   );
 }
 
-function Detail({ application, csrf, onExpired, changed }: Props & { application: Application; changed: () => void }) {
+function Renaming({ application, change, close }: {
+  application: Application; change: (body: object) => Promise<void>; close: () => void;
+}) {
   const [name, setName] = useState(application.name);
+  return (
+    <Form action="Enregistrer" close={close} isDisabled={!name.trim() || name === application.name}
+      submit={async () => { await change({ name }); close(); }}>
+      <TextInput label="Nom" isRequired value={name} onChange={setName} />
+    </Form>
+  );
+}
+
+function Detail({ application, csrf, onExpired, changed }: Props & { application: Application; changed: () => void }) {
   const change = async (body: object) => {
     await api('PATCH', `/applications/${application.id}`, { csrf, body });
     changed();
   };
 
   return (
-    <div className="space-y-4">
-      <section className={card}>
-        <h2 className="text-base font-semibold">{application.name}</h2>
+    <div className="stack">
+      <Section title={application.name}>
         <p><code>{application.id}</code></p>
-        <div className="flex flex-wrap items-center gap-2">
-          <label>Nom <input value={name} maxLength={128} onChange={(event) => setName(event.target.value)} className={field} /></label>
-          {name !== application.name && (
-            <ConfirmButton label="Renommer" question="Renommer l’application ?" act={() => change({ name })} />
-          )}
+        <div className="row">
+          <DialogButton label="Renommer" title="Renommer l’application">
+            {(close) => <Renaming application={application} change={change} close={close} />}
+          </DialogButton>
           <ConfirmButton key={String(application.enabled)} label={application.enabled ? 'Désactiver' : 'Réactiver'}
             question={application.enabled ? 'Refuser toutes les demandes de cette application ?' : 'Accepter de nouveau ses demandes ?'}
             act={() => change({ enabled: !application.enabled })} />
         </div>
-      </section>
+      </Section>
       {application.internal
-        ? <p className="text-sm">Application interne du Playground : elle n’a pas de clé API.</p>
+        ? <p>Application interne du Playground : elle n’a pas de clé API.</p>
         : (
           <>
             <Keys application={application} csrf={csrf} onExpired={onExpired} />
@@ -213,47 +208,46 @@ function Detail({ application, csrf, onExpired, changed }: Props & { application
   );
 }
 
+function Creation({ csrf, done, close }: { csrf: string; done: () => void; close: () => void }) {
+  const [name, setName] = useState('');
+  return (
+    <Form action="Créer" close={close} submit={async () => {
+      const created = await api<Application>('POST', '/applications', { csrf, body: { name: name.trim() } });
+      done();
+      close();
+      window.location.hash = `#/applications/${created.id}`;
+    }}>
+      <TextInput label="Nom de la nouvelle application" isRequired value={name} onChange={setName} />
+    </Form>
+  );
+}
+
 export function ApplicationsScreen({ applicationId, csrf, onExpired }: Props & { applicationId: string }) {
   const { data, at, lost, refresh } = usePolling<{ items: Application[] }>('/applications', onExpired, 15_000);
-  const [name, setName] = useState('');
-  const [message, setMessage] = useState('');
   const selected = data?.items.find((item) => item.id === applicationId);
 
-  async function create(event: FormEvent) {
-    event.preventDefault();
-    setMessage('');
-    try {
-      const created = await api<Application>('POST', '/applications', { csrf, body: { name: name.trim() } });
-      setName('');
-      refresh();
-      window.location.hash = `#/applications/${created.id}`;
-    } catch (failed) {
-      setMessage(refusal(failed));
-    }
-  }
-
   return (
-    <div className="space-y-4">
+    <div className="stack">
       <Live at={at} lost={lost} refresh={refresh} />
+      <div className="row">
+        <DialogButton label="Nouvelle application" variant="primary">
+          {(close) => <Creation csrf={csrf} done={refresh} close={close} />}
+        </DialogButton>
+      </div>
       {data && (
-        <Table title="Applications" empty="Aucune application." headings={['Nom', 'État', 'Créée']}
-          rows={data.items.map((item) => (
-            <tr key={item.id}>
-              <th scope="row" className={cell}>
-                <a href={`#/applications/${item.id}`} aria-current={item.id === applicationId ? 'true' : undefined}
-                  className="text-sky-800 underline aria-[current=true]:font-bold">{item.name}</a>
-                {item.internal ? ' (interne)' : ''}
-              </th>
-              <td className={cell}>{item.enabled ? 'Active' : 'Désactivée'}</td>
-              <td className={cell}>{time(item.createdAt)}</td>
-            </tr>
-          ))} />
+        <DataTable title="Applications" empty="Aucune application." headings={['Nom', 'État', 'Créée']}
+          rows={data.items.map((item) => ({
+            id: item.id,
+            cells: [
+              <span className="row">
+                <a href={`#/applications/${item.id}`} aria-current={item.id === applicationId ? 'true' : undefined}>{item.name}</a>
+                {item.internal ? <Badge>interne</Badge> : null}
+              </span>,
+              item.enabled ? 'Active' : 'Désactivée',
+              time(item.createdAt),
+            ],
+          }))} />
       )}
-      <form onSubmit={create} className="flex flex-wrap items-center gap-2 text-sm">
-        <label>Nouvelle application <input value={name} required maxLength={128} onChange={(event) => setName(event.target.value)} className={field} /></label>
-        <button type="submit" className={button}>Créer</button>
-        {message && <span role="alert" className="text-red-700">{message}</span>}
-      </form>
       {/* A new key for each application: no secret or field of the previous one stays on screen. */}
       {selected && <Detail key={selected.id} application={selected} csrf={csrf} onExpired={onExpired} changed={refresh} />}
     </div>

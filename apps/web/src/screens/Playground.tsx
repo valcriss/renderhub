@@ -1,4 +1,5 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
+import { Button, FileInput, InfoPanel, MultiSelect, NumberInput, TextArea, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api, ApiError, upload } from '../api.ts';
 import { blockMessage, formatBytes, JOB_STATE } from '../dashboard-data.ts';
 import { mediaOf } from '../asset-data.ts';
@@ -6,7 +7,7 @@ import { buildParameters, fieldsOf, initialValues, type Field, type Schema, type
 import { canCancel, canRetry, type JobDetail } from '../job-data.ts';
 import { usePolling } from '../usePolling.ts';
 import { shownVersion } from '../playground-data.ts';
-import { button, cell, ConfirmButton, field, JobLink, Live, Media, refusal, Table } from '../ui.tsx';
+import { Choice, ConfirmButton, DataTable, JobLink, Live, Media, Problem, refusal, Section } from '../ui.tsx';
 
 type Input = { name: string; mimeTypes: string[]; required: boolean; multiple?: boolean };
 type Version = {
@@ -17,37 +18,40 @@ type Operation = { id: string; defaultVersion: string | null; versions: Version[
 type Asset = { id: string; name: string; contentType: string; sizeBytes: number };
 type Props = { csrf: string; onExpired: () => void };
 
-const card = 'space-y-3 rounded border border-slate-200 bg-white p-4 text-sm';
 const newKey = () => crypto.randomUUID?.() ?? `console-${Date.now()}-${Math.random()}`;
 
 function Parameter({ item, value, error, change }: { item: Field; value: string; error: string | undefined; change: (value: string) => void }) {
-  const { kind, schema, label, help, required, name } = item;
-  const id = `parameter-${name}`;
-  const common = { id, value, 'aria-invalid': !!error, onChange: (event: ChangeEvent<{ value: string }>) => change(event.target.value) };
+  const { kind, schema, help, required } = item;
+  const label = `${item.label}${required ? ' *' : ''}`;
+  // The design system takes no `undefined`: an absent text is an absent prop.
+  const texts = { ...(help && { description: help }), ...(error && { error }) };
+  if (kind === 'fixed') {
+    return <p><strong>{label}</strong> <code>{JSON.stringify(schema.const)}</code>{help && <span className="muted"> {help}</span>}</p>;
+  }
+  if (kind === 'choice' || kind === 'boolean') {
+    const options = kind === 'boolean'
+      ? [{ id: 'true', label: 'Oui' }, { id: 'false', label: 'Non' }]
+      : schema.enum!.map((choice, index) => ({ id: String(index), label: String(choice) }));
+    return (
+      <div className="stack-tight">
+        <Choice label={label} blank="—" value={value} change={change} options={options} />
+        {help && <p className="muted">{help}</p>}
+        <Problem>{error}</Problem>
+      </div>
+    );
+  }
+  if (kind === 'number') {
+    return (
+      <NumberInput label={label} {...texts} {...(schema.minimum !== undefined && { min: schema.minimum })}
+        {...(schema.maximum !== undefined && { max: schema.maximum })}
+        {...((schema.multipleOf !== undefined || schema.type === 'integer') && { step: schema.multipleOf ?? 1 })}
+        value={value === '' ? null : Number(value)} onChange={(next) => change(next === null ? '' : String(next))} />
+    );
+  }
+  if (kind === 'text') return <TextInput label={label} {...texts} value={value} onChange={change} />;
   return (
-    <div>
-      <label htmlFor={id} className="block font-medium">{label}{required ? ' *' : ''}</label>
-      {help && <p className="text-slate-600">{help}</p>}
-      {kind === 'fixed' && <input id={id} value={JSON.stringify(schema.const)} readOnly className={`${field} w-full`} />}
-      {(kind === 'choice' || kind === 'boolean') && (
-        <select {...common} className={field}>
-          <option value="">—</option>
-          {kind === 'boolean'
-            ? [<option key="true" value="true">Oui</option>, <option key="false" value="false">Non</option>]
-            : schema.enum!.map((choice, index) => <option key={index} value={String(index)}>{String(choice)}</option>)}
-        </select>
-      )}
-      {kind === 'number' && (
-        <input {...common} type="number" min={schema.minimum} max={schema.maximum}
-          step={schema.multipleOf ?? (schema.type === 'integer' ? 1 : 'any')} className={`${field} w-40`} />
-      )}
-      {kind === 'text' && <input {...common} maxLength={schema.maxLength} className={`${field} w-full`} />}
-      {(kind === 'longtext' || kind === 'json') && (
-        <textarea {...common} rows={kind === 'json' ? 6 : 4} maxLength={kind === 'json' ? undefined : schema.maxLength}
-          spellCheck={kind !== 'json'} className={`${field} w-full ${kind === 'json' ? 'font-mono' : ''}`} />
-      )}
-      {error && <p role="alert" className="text-red-700">{error}</p>}
-    </div>
+    <TextArea label={label} {...texts} value={value} onChange={change} isCode={kind === 'json'}
+      rows={kind === 'json' ? 6 : 4} {...(kind !== 'json' && schema.maxLength !== undefined && { maxLength: schema.maxLength })} />
   );
 }
 
@@ -56,36 +60,36 @@ function AssetPicker({ input, assets, chosen, choose, csrf, added }: {
   input: Input; assets: Asset[]; chosen: string[]; choose: (ids: string[]) => void; csrf: string; added: () => void;
 }) {
   const [message, setMessage] = useState('');
-  const accepted = assets.filter((asset) => input.mimeTypes.includes(asset.contentType));
+  const [error, setError] = useState('');
+  // The browser keeps the last file chosen: a new field is shown once it is sent.
+  const [round, setRound] = useState(0);
+  const options = assets.filter((asset) => input.mimeTypes.includes(asset.contentType))
+    .map((asset) => ({ id: asset.id, label: `${asset.name} (${formatBytes(asset.sizeBytes)}) ${asset.id.slice(0, 8)}` }));
 
-  async function send(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+  async function send(file: File | undefined) {
     if (!file) return;
     setMessage('Envoi…');
+    setError('');
     try {
       const asset = await upload<Asset>('/playground/assets', file, csrf);
       choose(input.multiple ? [...chosen, asset.id] : [asset.id]);
-      setMessage('');
       added();
     } catch (failed) {
-      setMessage(refusal(failed));
+      setError(refusal(failed));
     }
+    setMessage('');
+    setRound((value) => value + 1);
   }
 
   return (
     <fieldset>
-      <legend className="font-medium">{input.name}{input.required ? ' *' : ''} <span className="text-slate-600">({input.mimeTypes.join(', ')})</span></legend>
-      <select multiple={input.multiple} aria-label={`Fichier pour ${input.name}`} className={`${field} w-full`}
-        value={input.multiple ? chosen : chosen[0] ?? ''}
-        onChange={(event) => choose([...event.target.selectedOptions].map((option) => option.value).filter(Boolean))}>
-        {!input.multiple && <option value="">—</option>}
-        {accepted.map((asset) => <option key={asset.id} value={asset.id}>{asset.name} ({formatBytes(asset.sizeBytes)}) {asset.id.slice(0, 8)}</option>)}
-      </select>
-      <label className="mt-1 block">Ajouter un fichier{' '}
-        <input type="file" accept={input.mimeTypes.join(',')} onChange={send} />
-      </label>
+      <legend>{input.name}{input.required ? ' *' : ''} <span className="muted">({input.mimeTypes.join(', ')})</span></legend>
+      {input.multiple
+        ? <MultiSelect label={`Fichier pour ${input.name}`} value={chosen} onChange={choose} options={options} />
+        : <Choice label={`Fichier pour ${input.name}`} blank="—" value={chosen[0] ?? ''} change={(id) => choose(id ? [id] : [])} options={options} />}
+      <FileInput key={round} label={`Ajouter un fichier pour ${input.name}`} accept={input.mimeTypes.join(',')} onChange={(files) => void send(files[0])} />
       {message && <p role="status">{message}</p>}
+      <Problem>{error}</Problem>
     </fieldset>
   );
 }
@@ -97,10 +101,10 @@ function Preview({ jobId, output, onExpired }: { jobId: string; output: JobDetai
     `/jobs/${jobId}/assets/${output.assetId}/download?disposition=${media ? 'inline' : 'attachment'}`, onExpired, 240_000,
   );
   return (
-    <figure className="space-y-1">
+    <figure className="stack-tight">
       <figcaption>{output.name} — {output.contentType}, {formatBytes(output.sizeBytes)} — identifiant <code>{output.assetId}</code></figcaption>
       {data && media && <Media type={media} url={data.url} name={`Résultat ${output.name}`} />}
-      {data && !media && <a href={data.url} rel="noreferrer" className="text-sky-800 underline">Télécharger</a>}
+      {data && !media && <a href={data.url} rel="noreferrer">Télécharger</a>}
     </figure>
   );
 }
@@ -108,26 +112,28 @@ function Preview({ jobId, output, onExpired }: { jobId: string; output: JobDetai
 function Result({ jobId, csrf, onExpired }: Props & { jobId: string }) {
   const { data: job, at, lost, refresh } = usePolling<JobDetail>(`/jobs/${jobId}`, onExpired, 2000);
   return (
-    <section className={card}>
-      <h2 className="text-base font-semibold">Job <JobLink id={jobId} /></h2>
+    <Section>
+      <h2>Job <JobLink id={jobId} /></h2>
       <Live at={at} lost={lost} refresh={refresh} />
       {job && (
         <>
-          <p className="text-lg">
+          <p className="metric">
             {JOB_STATE[job.status] ?? job.status}
             {job.progress !== null && !canRetry(job) ? ` — ${Math.round(job.progress)} %` : ''}
             {job.queuePosition !== null ? ` — position ${job.queuePosition}` : ''}
           </p>
           {job.blockedReason && <p>{job.blockedReason === 'queue_head_blocked' ? 'Derrière un job bloqué' : blockMessage(job.blockedReason)}</p>}
-          {job.error && <p className="text-red-800">{job.error.code} : {job.error.message}</p>}
+          <Problem>{job.error ? `${job.error.code} : ${job.error.message}` : ''}</Problem>
           {job.outputs.map((output) => <Preview key={output.assetId} jobId={job.id} output={output} onExpired={onExpired} />)}
           {canCancel(job) && (
-            <ConfirmButton label="Annuler le job" question="Annuler ce job ?"
-              act={async () => { await api('POST', `/jobs/${job.id}/cancel`, { csrf }); refresh(); }} />
+            <div className="row">
+              <ConfirmButton label="Annuler le job" question="Annuler ce job ?" variant="danger"
+                act={async () => { await api('POST', `/jobs/${job.id}/cancel`, { csrf }); refresh(); }} />
+            </div>
           )}
         </>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -172,14 +178,13 @@ function Run({ operationId, version, assets, csrf, added, submitted }: {
   }
 
   return (
-    <section className={card}>
-      <h2 className="text-base font-semibold">{version.displayName}</h2>
+    <Section title={version.displayName}>
       {version.description && <p>{version.description}</p>}
       {version.draft && (
-        <p className="rounded border border-amber-300 bg-amber-50 p-2">
+        <InfoPanel variant="warning">
           Essai d’un brouillon, invisible pour les applications. Il passe par la file commune, qu’il bloque tant qu’aucun PC
           ne peut le prendre. Le manifeste ne peut plus être modifié avant la fin du job.
-        </p>
+        </InfoPanel>
       )}
       {fields.map((item) => (
         <Parameter key={item.name} item={item} value={values[item.name] ?? ''} error={errors[item.name]}
@@ -189,11 +194,13 @@ function Run({ operationId, version, assets, csrf, added, submitted }: {
         <AssetPicker key={input.name} input={input} assets={assets} chosen={inputs[input.name] ?? []} csrf={csrf} added={added}
           choose={(ids) => { setInputs((previous) => ({ ...previous, [input.name]: ids })); changed(); }} />
       ))}
-      <button type="button" className={`${button} border-slate-900 font-semibold`} disabled={sending} onClick={send}>
-        {sending ? 'Envoi…' : version.draft ? 'Essayer le brouillon' : 'Soumettre dans la file'}
-      </button>
-      {message && <p role="alert" className="text-red-700">{message}</p>}
-    </section>
+      <div className="row">
+        <Button variant="primary" isPending={sending} onPress={() => void send()}>
+          {version.draft ? 'Essayer le brouillon' : 'Soumettre dans la file'}
+        </Button>
+      </div>
+      <Problem>{message}</Problem>
+    </Section>
   );
 }
 
@@ -208,25 +215,20 @@ export function PlaygroundScreen({ csrf, onExpired }: Props) {
   const version = operation && shownVersion(operation, versionId);
 
   return (
-    <div className="space-y-4">
+    <div className="stack">
       <Live at={operations.at} lost={operations.lost} refresh={() => { operations.refresh(); assets.refresh(); }} />
-      <p className="text-sm text-slate-600">Les jobs passent par la même file et les mêmes contrôles que ceux des applications.</p>
+      <p className="muted">Les jobs passent par la même file et les mêmes contrôles que ceux des applications.</p>
       {operations.data && (
-        <div className="flex flex-wrap gap-3 text-sm">
-          <label>Opération{' '}
-            <select value={operationId} onChange={(event) => { setOperationId(event.target.value); setVersionId(''); }} className={field}>
-              <option value="">Choisir…</option>
-              {operations.data.items.map((item) => <option key={item.id} value={item.id}>{item.id}</option>)}
-            </select>
-          </label>
+        <div className="row-end">
+          <Choice label="Opération" placeholder="Choisir…" value={operationId}
+            change={(value) => { setOperationId(value); setVersionId(''); }}
+            options={operations.data.items.map((item) => ({ id: item.id, label: item.id }))} />
           {operation && version && (
-            <label>Version{' '}
-              <select value={version.version} onChange={(event) => setVersionId(event.target.value)} className={field}>
-                {operation.versions.map((item) => (
-                  <option key={item.version} value={item.version}>{item.version}{item.version === operation.defaultVersion ? ' (par défaut)' : ''}{item.draft ? ' (brouillon)' : ''}</option>
-                ))}
-              </select>
-            </label>
+            <Choice label="Version" value={version.version} change={setVersionId}
+              options={operation.versions.map((item) => ({
+                id: item.version,
+                label: `${item.version}${item.version === operation.defaultVersion ? ' (par défaut)' : ''}${item.draft ? ' (brouillon)' : ''}`,
+              }))} />
           )}
         </div>
       )}
@@ -237,8 +239,8 @@ export function PlaygroundScreen({ csrf, onExpired }: Props) {
       )}
       {jobs[0] && <Result key={jobs[0]} jobId={jobs[0]} csrf={csrf} onExpired={onExpired} />}
       {jobs.length > 1 && (
-        <Table title="Jobs précédents de cette visite" headings={['Job']} empty=""
-          rows={jobs.slice(1).map((id) => <tr key={id}><th scope="row" className={cell}><JobLink id={id} /></th></tr>)} />
+        <DataTable title="Jobs précédents de cette visite" headings={['Job']} empty="Aucun job."
+          rows={jobs.slice(1).map((id) => ({ id, cells: [<JobLink id={id} />] }))} />
       )}
     </div>
   );

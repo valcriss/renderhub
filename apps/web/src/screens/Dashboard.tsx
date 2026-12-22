@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { cell, JobLink, Live, Table, time } from '../ui.tsx';
+import { Badge, InfoPanel, type BadgeProps } from '@valcriss/backoffice-ds-ui';
+import { DataTable, JobLink, Live, Section, time } from '../ui.tsx';
 import {
   activeJobs, blockMessage, formatBytes, formatPercent, formatUse, JOB_STATE, updateAlerts, WORKER_STATUS,
   type Dashboard, type WorkerStatus,
@@ -7,19 +8,17 @@ import {
 import { usePolling } from '../usePolling.ts';
 
 // The word says the status; the colour only helps to find it.
-const TONE: Record<WorkerStatus, string> = {
-  ready: 'bg-green-100 text-green-900', busy: 'bg-sky-100 text-sky-900', offline: 'bg-slate-200 text-slate-800',
-  paused: 'bg-amber-100 text-amber-900', unavailable: 'bg-amber-100 text-amber-900',
-  not_ready: 'bg-amber-100 text-amber-900', mismatch: 'bg-red-100 text-red-900',
+const TONE: Record<WorkerStatus, NonNullable<BadgeProps['variant']>> = {
+  ready: 'primary', busy: 'primary', offline: 'secondary', paused: 'warning', unavailable: 'warning',
+  not_ready: 'warning', mismatch: 'danger',
 };
 
-function Card({ title, value, detail }: { title: string; value: ReactNode; detail?: string }) {
+function Metric({ title, value, detail }: { title: string; value: ReactNode; detail?: string }) {
   return (
-    <div className="rounded border border-slate-200 bg-white p-4">
-      <h2 className="text-sm text-slate-600">{title}</h2>
-      <p className="text-2xl font-semibold">{value}</p>
-      {detail && <p className="text-sm text-slate-600">{detail}</p>}
-    </div>
+    <Section title={title}>
+      <p className="metric">{value}</p>
+      {detail && <p className="muted">{detail}</p>}
+    </Section>
   );
 }
 
@@ -30,61 +29,57 @@ export function DashboardScreen({ onExpired }: { onExpired: () => void }) {
   const count = (status: WorkerStatus) => workers.filter((worker) => worker.status === status).length;
 
   return (
-    <div className="space-y-4">
+    <div className="stack">
       <Live at={at} lost={lost} refresh={refresh} />
       {data && (
-        <div className={lost ? 'space-y-4 opacity-60' : 'space-y-4'}>
+        <div className={lost ? 'stack stale' : 'stack'}>
           {data.queue.reason && (
-            <p role="status" className={`rounded px-4 py-2 ${data.queue.blocked ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900'}`}>
-              <strong>{data.queue.blocked ? 'File bloquée. ' : 'File en attente. '}</strong>{blockMessage(data.queue.reason)}
-            </p>
+            <InfoPanel variant={data.queue.blocked ? 'warning' : 'primary'} announce
+              title={data.queue.blocked ? 'File bloquée.' : 'File en attente.'}>{blockMessage(data.queue.reason)}</InfoPanel>
           )}
           {updateAlerts(data.workers).map((message) => (
-            <p key={message} role="alert" className="rounded bg-red-100 px-4 py-2 text-red-900">
-              {message} <a href="#/releases" className="underline">Versions de l’agent</a>
-            </p>
+            <InfoPanel key={message} variant="danger" announce>{message} <a href="#/releases">Versions de l’agent</a></InfoPanel>
           ))}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Card title="Workers prêts" value={`${count('ready')} / ${workers.length}`}
+          <div className="cards">
+            <Metric title="Workers prêts" value={`${count('ready')} / ${workers.length}`}
               detail={`${count('busy')} occupé(s), ${count('offline')} hors ligne`} />
-            <Card title="Jobs en file" value={data.jobs.queued ?? 0} detail={`${activeJobs(data.jobs)} en cours`} />
-            <Card title="Jobs terminés" value={data.jobs.completed ?? 0}
+            <Metric title="Jobs en file" value={data.jobs.queued ?? 0} detail={`${activeJobs(data.jobs)} en cours`} />
+            <Metric title="Jobs terminés" value={data.jobs.completed ?? 0}
               detail={`${data.jobs.failed ?? 0} échoué(s), ${data.jobs.cancelled ?? 0} annulé(s)`} />
-            <Card title="Stockage" value={formatBytes(data.storage.bytes)} detail={`${data.storage.assets} asset(s)`} />
+            <Metric title="Stockage" value={formatBytes(data.storage.bytes)} detail={`${data.storage.assets} asset(s)`} />
           </div>
-          <Table title="Workers" empty="Aucun worker enregistré."
+          <DataTable title="Workers" empty="Aucun worker enregistré."
             headings={['Nom', 'État', 'Version', 'GPU', 'VRAM', 'RAM', 'Disque libre', 'Température', 'Dernier contact']}
             rows={workers.map((worker) => {
               // Measures of a silent worker are old: they are not shown as current.
               const metrics = worker.status === 'offline' ? null : worker.metrics;
-              return (
-                <tr key={worker.id}>
-                  <th scope="row" className={cell}>{worker.label}</th>
-                  <td className={cell}>
-                    <span className={`rounded px-2 py-0.5 ${TONE[worker.status]}`}>{WORKER_STATUS[worker.status]}</span>
-                    {worker.status === 'unavailable' && worker.reason && <span className="ml-2 text-slate-600">{worker.reason}</span>}
-                  </td>
-                  <td className={cell}>{worker.version ?? '—'}</td>
-                  <td className={cell}>{formatPercent(metrics?.gpuPercent)}</td>
-                  <td className={cell}>{formatUse(metrics?.vramUsedBytes, metrics?.vramTotalBytes)}</td>
-                  <td className={cell}>{formatUse(metrics?.ramUsedBytes, metrics?.ramTotalBytes)}</td>
-                  <td className={cell}>{formatBytes(metrics?.diskFreeBytes)}</td>
-                  <td className={cell}>{typeof metrics?.gpuTemperatureC === 'number' ? `${metrics.gpuTemperatureC} °C` : '—'}</td>
-                  <td className={cell}>{worker.lastSeenAt ? time(worker.lastSeenAt) : 'Jamais'}</td>
-                </tr>
-              );
+              return {
+                id: worker.id,
+                cells: [
+                  worker.label,
+                  <span className="row">
+                    <Badge variant={TONE[worker.status]}>{WORKER_STATUS[worker.status]}</Badge>
+                    {worker.status === 'unavailable' && worker.reason && <span className="muted">{worker.reason}</span>}
+                  </span>,
+                  worker.version ?? '—',
+                  formatPercent(metrics?.gpuPercent),
+                  formatUse(metrics?.vramUsedBytes, metrics?.vramTotalBytes),
+                  formatUse(metrics?.ramUsedBytes, metrics?.ramTotalBytes),
+                  formatBytes(metrics?.diskFreeBytes),
+                  typeof metrics?.gpuTemperatureC === 'number' ? `${metrics.gpuTemperatureC} °C` : '—',
+                  worker.lastSeenAt ? time(worker.lastSeenAt) : 'Jamais',
+                ],
+              };
             })} />
-          <Table title="Activité récente" empty="Aucun job." headings={['Job', 'Application', 'Opération', 'État', 'Mis à jour']}
-            rows={data.recent.map((job) => (
-              <tr key={job.id}>
-                <th scope="row" className={cell}><JobLink id={job.id} /></th>
-                <td className={cell}>{job.application}</td>
-                <td className={cell}>{job.operationId} {job.operationVersion}</td>
-                <td className={cell}>{JOB_STATE[job.state] ?? job.state}{job.errorCode ? ` (${job.errorCode})` : ''}</td>
-                <td className={cell}>{time(job.updatedAt)}</td>
-              </tr>
-            ))} />
-          <p className="text-sm text-slate-600">Serveur {data.version}</p>
+          <DataTable title="Activité récente" empty="Aucun job." headings={['Job', 'Application', 'Opération', 'État', 'Mis à jour']}
+            rows={data.recent.map((job) => ({
+              id: job.id,
+              cells: [
+                <JobLink id={job.id} />, job.application, `${job.operationId} ${job.operationVersion}`,
+                `${JOB_STATE[job.state] ?? job.state}${job.errorCode ? ` (${job.errorCode})` : ''}`, time(job.updatedAt),
+              ],
+            }))} />
+          <p className="muted">Serveur {data.version}</p>
         </div>
       )}
     </div>

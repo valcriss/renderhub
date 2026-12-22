@@ -57,7 +57,7 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
 
   // A name written like markup, to see that the console shows it and runs nothing.
   const hostile = '<img src=x onerror="window.pwned=1">';
-  const assistant = await asAdmin('POST', '/applications', { name: hostile });
+  await asAdmin('POST', '/applications', { name: hostile });
 
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
@@ -71,6 +71,12 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
       await page.goto(`${base}/#/${path}`);
       await page.getByRole('heading', { level: 1, name: title, exact: true }).waitFor();
     };
+    // The lists of the design system are not native: open, then press the option.
+    const list = (label) => page.getByRole('combobox', { name: label, exact: true });
+    const choose = async (label, option) => {
+      await page.getByRole('button', { name: `Ouvrir la liste : ${label}` }).click();
+      await page.getByRole('option', { name: option, exact: true }).click();
+    };
     const confirmed = async (label) => {
       await button(label).first().click();
       await button('Confirmer').click();
@@ -78,6 +84,7 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
 
     console.log('  console: sign in');
     await page.goto(base);
+    await page.getByLabel('Email').waitFor();
     await page.getByLabel('Email').fill('admin@example.invalid');
     await page.getByLabel('Mot de passe').fill('not the password of anyone');
     await button('Se connecter').click();
@@ -95,15 +102,47 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
       await screen(path, title);
       await page.getByText('Mis à jour à').first().waitFor();
     }
+    await screen('', 'Tableau de bord');
+    await page.getByText('Mis à jour à').first().waitFor();
+
+    console.log('  console: a record is created and renamed in a dialog');
+    await screen('applications', 'Applications');
+    await button('Nouvelle application').click();
+    await page.getByRole('dialog').getByRole('textbox').fill('fictional studio');
+    await button('Créer').click();
+    await page.getByRole('heading', { name: 'fictional studio', exact: true }).waitFor();
+    await button('Renommer').click();
+    await page.getByRole('dialog').getByRole('textbox').fill('fictional workshop');
+    await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await page.getByRole('heading', { name: 'fictional workshop', exact: true }).waitFor();
+
+    console.log('  console: the settings of a worker are saved, a manifest is edited');
+    await screen('workers', 'Workers');
+    await page.getByRole('link', { name: 'simulated', exact: true }).click();
+    await page.getByRole('spinbutton', { name: 'RAM maximale (%)', exact: true }).fill('90');
+    await confirmed('Enregistrer la politique');
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await until('policy saved', async () => (await page.getByRole('spinbutton', { name: 'RAM maximale (%)', exact: true }).inputValue()) === '90');
+    await screen('operations', 'Opérations');
+    await button('Manifeste').first().click();
+    await page.getByRole('dialog').getByRole('textbox').waitFor();
+    await page.getByRole('dialog').getByRole('button', { name: 'Annuler', exact: true }).click();
+    await page.setViewportSize({ width: 390, height: 800 });
+    await screen('queue', 'File d’attente');
+    await button('Ouvrir le menu').click();
+    await page.getByRole('link', { name: 'Historique', exact: true }).click();
+    await page.getByRole('heading', { level: 1, name: 'Historique' }).waitFor();
+    await page.getByRole('navigation', { name: 'RenderHub' }).waitFor({ state: 'hidden' });
+    await page.setViewportSize({ width: 1280, height: 720 });
 
     console.log('  console: playground, from the form to the preview');
     await screen('playground', 'Playground');
-    await page.getByLabel('Opération').selectOption('mock.echo');
+    await choose('Opération', 'mock.echo');
     await page.locator('input[type=file]').setInputFiles({ name: 'source.png', mimeType: 'image/png', buffer: PNG });
-    await until('uploaded', async () => await page.getByLabel('Fichier pour source').inputValue());
-    await page.locator('#parameter-text').fill('fictional');
+    await until('uploaded', async () => (await list('Fichier pour source').inputValue()).includes('source.png'));
+    await page.getByRole('textbox', { name: /^text/ }).fill('fictional');
     const submitted = page.waitForResponse((answer) => answer.url().endsWith('/playground/jobs') && answer.request().method() === 'POST');
-    await page.locator('section').getByRole('button').last().click();
+    await button('Soumettre dans la file').click();
     const played = (await (await submitted).json()).id;
     await compute(played);
     await page.getByText('Terminé').first().waitFor();
@@ -117,10 +156,10 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
       dependencies: [], requirements: { gpuRequired: false }, timeoutSeconds: 60,
     });
     await page.reload();
-    await page.getByLabel('Opération').selectOption('mock.echo');
+    await choose('Opération', 'mock.echo');
     // The published version stays the one shown: a draft is chosen on purpose.
-    assert.equal(await page.getByLabel('Version').inputValue(), '1.0.0');
-    await page.getByLabel('Version').selectOption('2.0.0');
+    assert.equal(await list('Version').inputValue(), '1.0.0 (par défaut)');
+    await choose('Version', '2.0.0 (brouillon)');
     await page.getByText('Essai d’un brouillon').waitFor();
     await button('Essayer le brouillon').click();
     await page.getByRole('alert').getByText('Essai refusé').waitFor();
@@ -185,7 +224,7 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
 
     await consent('allowed');
     assert.ok((await page.locator('dd').allInnerTexts()).includes(hostile), 'the announced name is shown as text');
-    await page.getByLabel('Application').selectOption(assistant.id);
+    await choose('Application', hostile);
     const granted = await returned('Autoriser');
     const token = async (form, status) => {
       const answer = await fetch(`${base}/oauth/token`, {
@@ -234,7 +273,8 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
     await token({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token }, 400);
 
     assert.equal(await page.evaluate(() => window.pwned), undefined, 'a name must never run');
-    await button('Se déconnecter').click();
+    await page.getByRole('button', { name: /^Compte/ }).click();
+    await page.getByRole('menuitem', { name: 'Se déconnecter' }).click();
     await button('Se connecter').waitFor();
     assert.deepEqual(faults, []);
   } finally {

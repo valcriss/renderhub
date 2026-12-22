@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { Button, Checkbox, FileInput, TextArea, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api, upload } from '../api.ts';
 import { usePolling } from '../usePolling.ts';
-import { button, cell, ConfirmButton, field, JobLink, Live, Media, refusal, Table, time } from '../ui.tsx';
+import { Choice, ConfirmButton, DataTable, DialogButton, Form, invalid, JobLink, Live, Media, Problem, refusal, Section, time } from '../ui.tsx';
 
 type Voice = {
   id: string; application: string; name: string; language: string; referenceAssetId: string; referenceText: string;
@@ -12,40 +13,52 @@ type Voice = {
 // Browsers name these files in several ways: the extension decides.
 const TYPES: Record<string, string> = { wav: 'audio/wav', mp3: 'audio/mpeg', flac: 'audio/flac', ogg: 'audio/ogg' };
 
+type Application = { id: string; name: string; enabled: boolean };
+
+function Creation({ applications, csrf, done, close }: { applications: Application[]; csrf: string; done: () => void; close: () => void }) {
+  const [applicationId, setApplicationId] = useState('');
+  const [name, setName] = useState('');
+  const [recording, setRecording] = useState<File>();
+  const [referenceText, setReferenceText] = useState('');
+  const [consentBy, setConsentBy] = useState('');
+  const [consent, setConsent] = useState(false);
+  const complete = applicationId && name.trim() && recording && referenceText.trim() && consentBy.trim() && consent;
+
+  return (
+    <Form action="Créer la voix" isDisabled={!complete} close={close} submit={async () => {
+      if (!recording) throw invalid('Choisissez un enregistrement.');
+      const type = TYPES[recording.name.split('.').at(-1)!.toLowerCase()];
+      if (!type) throw invalid('L’enregistrement doit être un fichier WAV, MP3, FLAC ou Ogg.');
+      try {
+        const asset = await upload<{ id: string }>(`/assets?applicationId=${applicationId}`, new File([recording], recording.name, { type }), csrf);
+        await api('POST', '/voice-profiles', {
+          csrf,
+          body: {
+            applicationId, name: name.trim(), language: 'fr', referenceAssetId: asset.id,
+            referenceText: referenceText.trim(), consentBy: consentBy.trim(), consent,
+          },
+        });
+        close();
+      } finally {
+        done();
+      }
+    }}>
+      <Choice label="Application" isRequired placeholder="Choisir…" value={applicationId} change={setApplicationId}
+        options={applications.filter((item) => item.enabled).map((item) => ({ id: item.id, label: item.name }))} />
+      <TextInput label="Nom" isRequired value={name} onChange={setName} />
+      <FileInput label="Enregistrement (10 à 20 s, français)" accept=".wav,.mp3,.flac,.ogg" isRequired onChange={(files) => setRecording(files[0])} />
+      <TextArea label="Texte exact de l’enregistrement" isRequired maxLength={1000} rows={2} value={referenceText} onChange={setReferenceText} />
+      <TextInput label="Personne enregistrée" isRequired value={consentBy} onChange={setConsentBy} />
+      <Checkbox label="Cette personne a accepté que sa voix soit clonée pour cette application." isRequired isSelected={consent} onChange={setConsent} />
+    </Form>
+  );
+}
+
 export function VoicesScreen({ csrf, onExpired }: { csrf: string; onExpired: () => void }) {
   const voices = usePolling<{ items: Voice[] }>('/voice-profiles', onExpired);
-  const applications = usePolling<{ items: { id: string; name: string; enabled: boolean }[] }>('/applications', onExpired);
+  const applications = usePolling<{ items: Application[] }>('/applications', onExpired);
   const [error, setError] = useState('');
-  const [sending, setSending] = useState(false);
   const [player, setPlayer] = useState<{ name: string; url: string } | null>(null);
-
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    const text = (name: string) => String(values.get(name) ?? '').trim();
-    const chosen = values.get('recording') as File;
-    const type = TYPES[chosen.name.split('.').at(-1)!.toLowerCase()];
-    if (!type) return setError('L’enregistrement doit être un fichier WAV, MP3, FLAC ou Ogg.');
-    setError('');
-    setSending(true);
-    try {
-      const applicationId = text('applicationId');
-      const asset = await upload<{ id: string }>(`/assets?applicationId=${applicationId}`, new File([chosen], chosen.name, { type }), csrf);
-      await api('POST', '/voice-profiles', {
-        csrf,
-        body: {
-          applicationId, name: text('name'), language: 'fr', referenceAssetId: asset.id,
-          referenceText: text('referenceText'), consentBy: text('consentBy'), consent: values.get('consent') === 'on',
-        },
-      });
-      form.reset();
-    } catch (failed) {
-      setError(refusal(failed));
-    }
-    setSending(false);
-    voices.refresh();
-  }
 
   async function listen(name: string, assetId: string) {
     setError('');
@@ -58,66 +71,43 @@ export function VoicesScreen({ csrf, onExpired }: { csrf: string; onExpired: () 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="stack">
       <Live at={voices.at} lost={voices.lost} refresh={voices.refresh} />
-      <form onSubmit={create} className="space-y-2 rounded border border-slate-200 bg-white p-4 text-sm">
-        <h2 className="font-semibold">Nouvelle voix</h2>
-        <div className="flex flex-wrap gap-3">
-          <label>Application{' '}
-            <select name="applicationId" required className={field}>
-              {applications.data?.items.filter((item) => item.enabled).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
-          <label>Nom{' '}<input name="name" required maxLength={128} className={field} /></label>
-          <label>Enregistrement (10 à 20 s, français){' '}
-            <input name="recording" type="file" accept=".wav,.mp3,.flac,.ogg" required className={field} />
-          </label>
-        </div>
-        <label className="block">Texte exact de l’enregistrement
-          <textarea name="referenceText" required maxLength={1000} rows={2} className={`${field} block w-full`} />
-        </label>
-        <label className="block">Personne enregistrée{' '}<input name="consentBy" required maxLength={255} className={field} /></label>
-        <label className="block">
-          <input name="consent" type="checkbox" required /> Cette personne a accepté que sa voix soit clonée pour cette application.
-        </label>
-        <button type="submit" className={button} disabled={sending}>{sending ? 'Envoi…' : 'Créer la voix'}</button>
-        {error && <span role="alert" className="ml-3 text-red-700">{error}</span>}
-      </form>
+      <div className="row">
+        <DialogButton label="Nouvelle voix" variant="primary">
+          {(close) => <Creation applications={applications.data?.items ?? []} csrf={csrf} done={voices.refresh} close={close} />}
+        </DialogButton>
+      </div>
+      <Problem>{error}</Problem>
       {player && (
-        <section className="rounded border border-slate-200 bg-white p-4">
-          <h2 className="mb-2 text-sm font-semibold">{player.name}</h2>
+        <Section title={player.name}>
           <Media type="audio" url={player.url} name={player.name} />
-        </section>
+        </Section>
       )}
       {voices.data && (
-        <Table title="Voix" empty="Aucune voix." headings={['Nom', 'Application', 'Consentement', 'Créée le', 'Écouter', '']}
-          rows={voices.data.items.map((voice) => (
-            <tr key={voice.id}>
-              <th scope="row" className={cell} title={voice.id}>{voice.name}{voice.disabledAt ? ' (désactivée)' : ''}</th>
-              <td className={cell}>{voice.application}</td>
-              <td className={cell}>{voice.consentBy}</td>
-              <td className={cell}>{time(voice.createdAt)}</td>
-              <td className={cell}>
-                <span className="inline-flex flex-wrap items-center gap-2">
-                  <button type="button" className={button} onClick={() => listen(`${voice.name} : enregistrement`, voice.referenceAssetId)}>Enregistrement</button>
-                  {voice.sample?.assetId && (
-                    <button type="button" className={button} onClick={() => listen(`${voice.name} : échantillon`, voice.sample!.assetId!)}>Échantillon</button>
-                  )}
-                  {voice.sample && !voice.sample.assetId && <span>Échantillon : <JobLink id={voice.sample.jobId} /> ({voice.sample.state})</span>}
-                </span>
-              </td>
-              <td className={cell}>
-                {!voice.disabledAt && (
-                  <span className="inline-flex flex-wrap items-center gap-2">
-                    <ConfirmButton label="Générer un échantillon" question="Ajouter un job à la file ?"
-                      act={async () => { await api('POST', `/voice-profiles/${voice.id}/sample`, { csrf }); voices.refresh(); }} />
-                    <ConfirmButton label="Désactiver" question="Ne plus jamais utiliser cette voix et annuler ses jobs ?"
-                      act={async () => { await api('POST', `/voice-profiles/${voice.id}/disable`, { csrf }); voices.refresh(); }} />
-                  </span>
+        <DataTable title="Voix" empty="Aucune voix." headings={['Nom', 'Application', 'Consentement', 'Créée le', 'Écouter', 'Action']}
+          rows={voices.data.items.map((voice) => ({
+            id: voice.id,
+            cells: [
+              <span title={voice.id}>{voice.name}{voice.disabledAt ? ' (désactivée)' : ''}</span>,
+              voice.application, voice.consentBy, time(voice.createdAt),
+              <span className="row">
+                <Button onPress={() => void listen(`${voice.name} : enregistrement`, voice.referenceAssetId)}>Enregistrement</Button>
+                {voice.sample?.assetId && (
+                  <Button onPress={() => void listen(`${voice.name} : échantillon`, voice.sample!.assetId!)}>Échantillon</Button>
                 )}
-              </td>
-            </tr>
-          ))} />
+                {voice.sample && !voice.sample.assetId && <span>Échantillon : <JobLink id={voice.sample.jobId} /> ({voice.sample.state})</span>}
+              </span>,
+              voice.disabledAt ? '' : (
+                <span className="row">
+                  <ConfirmButton label="Générer un échantillon" question="Ajouter un job à la file ?"
+                    act={async () => { await api('POST', `/voice-profiles/${voice.id}/sample`, { csrf }); voices.refresh(); }} />
+                  <ConfirmButton label="Désactiver" question="Ne plus jamais utiliser cette voix et annuler ses jobs ?" variant="danger"
+                    act={async () => { await api('POST', `/voice-profiles/${voice.id}/disable`, { csrf }); voices.refresh(); }} />
+                </span>
+              ),
+            ],
+          }))} />
       )}
     </div>
   );

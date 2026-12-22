@@ -17,7 +17,7 @@
 | D11 | Reprise intelligente selon le type d'incident, persistance des outputs locaux | V |
 | D12 | Mise à jour de l'agent pilotée par le serveur avec vérification et rollback | V |
 | D13 | Compte administrateur unique au MVP | V |
-| D14 | Stack React/TS/Tailwind/shadcn, Fastify/Prisma/PostgreSQL, Redis/BullMQ, S3, Rust/Tokio/Tauri/SQLite, GitHub Actions/GHCR | V |
+| D14 | Stack React/TS/Tailwind/shadcn, Fastify/Prisma/PostgreSQL, Redis/BullMQ, S3, Rust/Tokio/Tauri/SQLite, GitHub Actions/GHCR. Le 22/12/2026, la console passe de Tailwind/shadcn au [Backoffice Design System](87-console-design-system.md) de l’exploitant | V |
 | D15 | Sentry exclu ; journaux et supervision natifs | V |
 | D16 | Console complète + Playground générique issu des contrats | V |
 | D17 | Catalogue initial préconfiguré et testé, sans marketplace | V |
