@@ -10,15 +10,14 @@ const bundled = (path, metadata) => {
   return metadata.inBundle === true && parent?.bundleDependencies?.includes(path.slice(at + 14)) && /^sha512-/.test(parent.integrity ?? '');
 };
 // First-party packages of the design system, vendored as archives: see vendor/README.md.
-// They declare no licence yet, and their checksum is in the lock file.
+// Their checksum is in the lock file, without a registry address.
 const vendored = (path, metadata) => path.startsWith('node_modules/@valcriss/backoffice-ds-')
   && /^file:vendor\/valcriss-backoffice-ds-[a-z]+-[\d.]+\.tgz$/.test(metadata.resolved ?? '') && /^sha512-/.test(metadata.integrity ?? '');
 const missing = [];
 const licenses = new Map();
 for (const [path, metadata] of packages) {
   if (!metadata.version) missing.push(`${path}: version`);
-  if (vendored(path, metadata)) continue;
-  if (!bundled(path, metadata)) {
+  if (!bundled(path, metadata) && !vendored(path, metadata)) {
     if (!metadata.resolved?.startsWith('https://registry.npmjs.org/')) missing.push(`${path}: registry URL`);
     if (!/^sha(256|384|512)-/.test(metadata.integrity ?? '')) missing.push(`${path}: integrity`);
   }

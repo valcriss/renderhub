@@ -10,8 +10,8 @@ construisent sans jeton GitHub Packages.
 | `valcriss-backoffice-ds-ui` | composants React et leur feuille de style |
 | `valcriss-backoffice-ds-agent` | règles et contrats lus par les agents de développement |
 
-La version 0.2.0 a ajouté `TextArea`, `MultiSelect` et la propriété `type` de `TextInput` à la version 0.1.3
-publiée. La version 0.3.0 ajoute la variante `success` de `Badge`. Elle n'est **pas publiée** : elle a été construite depuis la copie de travail du design system.
+La version 0.3.0 ajoute la variante `success` de `Badge`, la 0.3.3 la licence MIT. Elle n'est **pas publiée** :
+elle a été construite depuis la copie de travail du design system.
 
 ## Mettre à jour
 
@@ -30,8 +30,7 @@ Toute nouvelle archive prend un nouveau numéro de version.
 
 ## Licences
 
-- Design system : même auteur que RenderHub ; son dépôt **ne déclare pas encore de licence**.
-  `scripts/audit-dependencies.mjs` accepte ces trois archives à ce titre, et elles seules.
+- Design system : [MIT](https://github.com/valcriss/backend-design-system), même auteur que RenderHub.
 - Icônes Font Awesome Free 6.7.2, © Fonticons, Inc., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
   incluses dans le paquet des composants (`src/internal/FONT-AWESOME.md`).
 - React Aria Components 1.23.0 (Apache-2.0), depuis le registre npm.

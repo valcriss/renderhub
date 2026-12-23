@@ -31,19 +31,13 @@ signe les deux programmes puis importe les fichiers dans la console.
 - **MSI non signé** : publié tel quel, sans certificat (P11). Windows affiche un avertissement.
 - **MiniMax H3** : les manifestes restent au catalogue avec leur avertissement de licence, l'opération en
   brouillon et sans aucun poids distribué. L'autorisation écrite de MiniMax n'est pas reçue.
+- **Design system** : distribué sous MIT (version 0.3.3, archives de `vendor/`).
 - **Première version** : `1.0.0`. Un serveur `1.0.0` ne donne aucun job à un agent `0.1.0` : mettre à jour les
   deux ensemble.
 
-## Décision encore ouverte
-
-**Licence du design system (bloquant).** `vendor/` contient les archives du Backoffice Design System, développé
-par les mêmes auteurs, dont le dépôt ne déclare aucune licence, alors que la console publiée l'embarque. Les
-auteurs peuvent le distribuer, mais ceux qui reçoivent RenderHub n'ont aucun droit écrit sur cette partie. Il
-suffit de le déclarer sous Apache-2.0, dans RenderHub ou dans son propre dépôt. Le paquet GHCR, privé à la
-première publication, devra aussi être rendu public.
-
 ## Restes avant le tag
 
+- Rendre public le paquet GHCR, privé à sa première publication.
 - Vérifier les composants sous GPL de l'image de base Alpine : le SBOM de l'image les liste ; indiquer dans les
   notes de release où trouver leurs sources (dépôt `aports` d'Alpine).
 - Les couches des images PostgreSQL, Redis et RustFS sont référencées par Compose et non redistribuées ; celles

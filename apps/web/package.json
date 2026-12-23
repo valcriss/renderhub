@@ -4,15 +4,15 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@valcriss/backoffice-ds-tokens": "file:../../vendor/valcriss-backoffice-ds-tokens-0.3.0.tgz",
-    "@valcriss/backoffice-ds-ui": "file:../../vendor/valcriss-backoffice-ds-ui-0.3.0.tgz",
+    "@valcriss/backoffice-ds-tokens": "file:../../vendor/valcriss-backoffice-ds-tokens-0.3.3.tgz",
+    "@valcriss/backoffice-ds-ui": "file:../../vendor/valcriss-backoffice-ds-ui-0.3.3.tgz",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@valcriss/backoffice-ds-agent": "file:../../vendor/valcriss-backoffice-ds-agent-0.3.0.tgz",
+    "@valcriss/backoffice-ds-agent": "file:../../vendor/valcriss-backoffice-ds-agent-0.3.3.tgz",
     "@vitejs/plugin-react": "^6.3.1",
     "vite": "^8.4.4"
   },
