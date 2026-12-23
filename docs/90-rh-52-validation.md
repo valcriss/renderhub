@@ -34,13 +34,35 @@ Pics relevés toutes les cinq secondes : 7,4 Go de mémoire vidéo et **31 Go de
 - La dernière image est respectée, défauts compris (l'image d'essai venait de Wan et portait des taches colorées).
 - La mémoire vive est presque pleine : un PC de 32 Go chargé par d'autres programmes peut échanger sur disque ou échouer.
 
+## Chaîne complète
+
+Essai du 23 décembre 2026 sur `renderhub.asterie.eu` et le PC de l'exploitant.
+
+| Étape | Résultat |
+|---|---|
+| Modèle importé puis publié | licence acceptée et publication faites par l'exploitant |
+| Installation par l'agent | 41,4 Gio téléchargés et vérifiés en 4 minutes environ |
+| Job depuis le Playground (brouillon, 2,3 s, 832 × 480) | vidéo reçue et lisible en 2 min 22 |
+| Annulation d'un job de 5 s en plein calcul | « Annulé » en quelques secondes ; mémoire vidéo à 0, plus de processus ComfyUI |
+
+L'opération reste en **brouillon** : le Playground la teste, les applications et les clients MCP ne la voient pas.
+
+Constats :
+
+- Pendant l'installation, la console n'indique ni pourcentage ni volume reçu : l'agent ne signale que « en cours d'installation », « installé » ou « en échec ».
+- La fiche du worker affiche « Insuffisant : ram », car le modèle déclare 32 Gio et Windows en voit 31,7. La mention est indicative et ne bloque rien.
+
 ## Non vérifié
 
-- Installation des 44 Go par l'agent depuis le manifeste, et job passant par le serveur, la console ou MCP.
-- Annulation, pause et arrêt d'urgence pendant un job H3.
+- Opération première et dernière image par la chaîne complète (non importée sur le serveur), et appel par MCP.
+- Pause, arrêt d'urgence et reprise après redémarrage pendant un job H3.
 - 1344 × 768 au-delà de 2,3 s, moins ou plus de 8 étapes, autres graines et autres styles d'image.
 - Qualité du son : présent, non évalué.
 
+## État laissé
+
+Modèle publié sur le serveur, opération image vers vidéo en brouillon, modèle installé et demandé dans la configuration de « PC recette » (41,4 Gio).
+
 ## Retrait
 
-Supprimer le manifeste de modèle, les deux opérations, ce document et l'exclusion dans `scripts/recipe-budget-setup.mjs`, puis repasser RH-52 à « non commencé ».
+Retirer le modèle de la configuration du worker, le rendre obsolète et supprimer ses fichiers du PC. Dans le dépôt, supprimer le manifeste de modèle, les deux opérations, ce document et l'exclusion dans `scripts/recipe-budget-setup.mjs`, puis repasser RH-52 à « non commencé ».
