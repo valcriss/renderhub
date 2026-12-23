@@ -1003,7 +1003,7 @@
       "AC-27"
     ],
     "acceptance": "Projet fictif client externe, image->clip, voix, transcription, Remotion, PC offline/reboot, résultat et temps mesurés.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-51",

@@ -1,6 +1,6 @@
 # Backlog MVP
 
-66 tickets, dont 14 prototypes. Importables via backlog/tickets.json et tickets.csv. Les IDs sont locaux, pas des issues GitHub créées. Priorités P0 socle/risques bloquants, P1 périmètre MVP. RH-01, RH-02, RH-03, RH-04, RH-05, RH-06, RH-07, RH-08, RH-09, RH-10, RH-11, RH-12, RH-13, RH-14, RH-15, RH-16, RH-17, RH-18, RH-19, RH-20, RH-21, RH-22, RH-23, RH-24, RH-25, RH-26, RH-27, RH-28, RH-29, RH-30, RH-31, RH-32, RH-33, RH-34, RH-35, RH-36, RH-37, RH-38, RH-39, RH-40, RH-41, RH-42, RH-43, RH-44, RH-45, RH-46, RH-47, RH-48, RH-49, SP-01, SP-02, SP-03, SP-05, SP-06, SP-07, SP-08, SP-09, SP-10, SP-11, SP-12, SP-13 et SP-14 sont terminés. SP-04 est abandonné.
+66 tickets, dont 14 prototypes. Importables via backlog/tickets.json et tickets.csv. Les IDs sont locaux, pas des issues GitHub créées. Priorités P0 socle/risques bloquants, P1 périmètre MVP. RH-01, RH-02, RH-03, RH-04, RH-05, RH-06, RH-07, RH-08, RH-09, RH-10, RH-11, RH-12, RH-13, RH-14, RH-15, RH-16, RH-17, RH-18, RH-19, RH-20, RH-21, RH-22, RH-23, RH-24, RH-25, RH-26, RH-27, RH-28, RH-29, RH-30, RH-31, RH-32, RH-33, RH-34, RH-35, RH-36, RH-37, RH-38, RH-39, RH-40, RH-41, RH-42, RH-43, RH-44, RH-45, RH-46, RH-47, RH-48, RH-49, RH-50, SP-01, SP-02, SP-03, SP-05, SP-06, SP-07, SP-08, SP-09, SP-10, SP-11, SP-12, SP-13 et SP-14 sont terminés. SP-04 est abandonné.
 
 ## Reste à faire
 
@@ -8,8 +8,7 @@ Statuts revus le 22 décembre 2026 à partir des documents de validation et des 
 
 | Ticket | Ce qui manque |
 |---|---|
-| RH-50 | Recette manuelle de bout en bout. |
-| RH-51 | Release publique. Attend RH-50. |
+| RH-51 | Release publique. |
 | RH-52 | Optionnel. Non commencé. |
 
 ## Ordre suggéré
