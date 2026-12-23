@@ -1,0 +1,6 @@
+# Runs a published server image instead of building from the sources.
+#   docker compose -f compose.yaml -f packaging/server/release.yaml up -d
+services:
+  server:
+    build: !reset null
+    image: ghcr.io/valcriss/renderhub-server:${RENDERHUB_VERSION:?set RENDERHUB_VERSION}

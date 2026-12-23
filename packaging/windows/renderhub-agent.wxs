@@ -1,7 +1,7 @@
 <!--
   Unsigned development package, built by WiX 5 (scripts/build-msi.ps1). Installs
-  for the current user only: no administrator right and no service. Signature,
-  notices and updates come with RH-45 and RH-51.
+  for the current user only: no administrator right and no service. The package
+  is not signed (docs/92); updates are signed apart (RH-45).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="RenderHub Agent" Manufacturer="RenderHub" Version="$(Version)"
@@ -19,6 +19,8 @@
       <Component Directory="INSTALLFOLDER"><File Source="$(Bin)\renderhub-agent.exe" /></Component>
       <Component Directory="INSTALLFOLDER"><File Source="$(Bin)\renderhub-agentw.exe" /></Component>
       <Component Directory="INSTALLFOLDER"><File Source="LICENSE" Name="LICENSE.txt" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="NOTICE" Name="NOTICE.txt" /></Component>
+      <Component Directory="INSTALLFOLDER"><File Source="$(Notices)" Name="THIRD-PARTY-NOTICES.txt" /></Component>
     </Feature>
   </Package>
 </Wix>

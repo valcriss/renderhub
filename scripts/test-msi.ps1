@@ -18,6 +18,9 @@ try {
     # A test build would announce itself here.
     if ($reported -ne $expected) { throw "Unexpected version: $reported" }
     if (-not (Test-Path (Join-Path $folder 'renderhub-agentw.exe'))) { throw 'Background program missing' }
+    foreach ($file in 'LICENSE.txt', 'NOTICE.txt', 'THIRD-PARTY-NOTICES.txt') {
+        if (-not (Test-Path (Join-Path $folder $file))) { throw "$file missing" }
+    }
 }
 finally {
     Invoke-Msiexec '/x'

@@ -1,0 +1,8 @@
+RenderHub
+Copyright 2026 the RenderHub authors
+
+The original code of RenderHub is licensed under the Apache License, Version 2.0
+(see LICENSE). Third-party components keep their own licences: they are listed in
+the THIRD-PARTY-NOTICES.txt file that ships with the agent package and the server
+image. Engines, model weights and voices are not redistributed: the agent downloads
+them from their publisher, after the operator has accepted their licence.
