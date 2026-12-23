@@ -6,7 +6,8 @@ import { mediaOf } from '../asset-data.ts';
 import { buildParameters, fieldsOf, initialValues, type Field, type Schema, type Values } from '../form-schema.ts';
 import { canCancel, type JobDetail } from '../job-data.ts';
 import { usePolling } from '../usePolling.ts';
-import { shownVersion } from '../playground-data.ts';
+import { inputHelp, parameterHelp } from '../field-help.ts';
+import { operationLabel, shownVersion } from '../playground-data.ts';
 import { Choice, ConfirmButton, DataTable, JobHeadline, JobLink, Live, Media, Problem, refusal, Section } from '../ui.tsx';
 
 type Input = { name: string; mimeTypes: string[]; required: boolean; multiple?: boolean };
@@ -20,9 +21,12 @@ type Props = { csrf: string; onExpired: () => void };
 
 const newKey = () => crypto.randomUUID?.() ?? `console-${Date.now()}-${Math.random()}`;
 
-function Parameter({ item, value, error, change }: { item: Field; value: string; error: string | undefined; change: (value: string) => void }) {
-  const { kind, schema, help, required } = item;
-  const label = `${item.label}${required ? ' *' : ''}`;
+function Parameter({ operationId, item, value, error, change }: {
+  operationId: string; item: Field; value: string; error: string | undefined; change: (value: string) => void;
+}) {
+  const { kind, schema, required } = item;
+  const { label: named, description: help } = parameterHelp(operationId, item.name, schema);
+  const label = `${named}${required ? ' *' : ''}`;
   // The design system takes no `undefined`: an absent text is an absent prop.
   const texts = { ...(help && { description: help }), ...(error && { error }) };
   if (kind === 'fixed') {
@@ -34,8 +38,7 @@ function Parameter({ item, value, error, change }: { item: Field; value: string;
       : schema.enum!.map((choice, index) => ({ id: String(index), label: String(choice) }));
     return (
       <div className="stack-tight">
-        <Choice label={label} blank="—" value={value} change={change} options={options} />
-        {help && <p className="muted">{help}</p>}
+        <Choice label={label} {...(help && { description: help })} blank="—" value={value} change={change} options={options} />
         <Problem>{error}</Problem>
       </div>
     );
@@ -61,6 +64,7 @@ function AssetPicker({ input, assets, chosen, choose, csrf, added }: {
 }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const { label, description } = inputHelp(input.name);
   // The browser keeps the last file chosen: a new field is shown once it is sent.
   const [round, setRound] = useState(0);
   const options = assets.filter((asset) => input.mimeTypes.includes(asset.contentType))
@@ -83,7 +87,8 @@ function AssetPicker({ input, assets, chosen, choose, csrf, added }: {
 
   return (
     <fieldset>
-      <legend>{input.name}{input.required ? ' *' : ''} <span className="muted">({input.mimeTypes.join(', ')})</span></legend>
+      <legend>{label}{input.required ? ' *' : ''}</legend>
+      <p className="muted">{description} Types acceptés : {input.mimeTypes.join(', ')}.</p>
       {input.multiple
         ? <MultiSelect label={`Fichier pour ${input.name}`} value={chosen} onChange={choose} options={options} />
         : <Choice label={`Fichier pour ${input.name}`} blank="—" value={chosen[0] ?? ''} change={(id) => choose(id ? [id] : [])} options={options} />}
@@ -183,7 +188,7 @@ function Run({ operationId, version, assets, csrf, added, submitted }: {
         </InfoPanel>
       )}
       {fields.map((item) => (
-        <Parameter key={item.name} item={item} value={values[item.name] ?? ''} error={errors[item.name]}
+        <Parameter key={item.name} operationId={operationId} item={item} value={values[item.name] ?? ''} error={errors[item.name]}
           change={(value) => { setValues((previous) => ({ ...previous, [item.name]: value })); changed(); }} />
       ))}
       {version.inputs.map((input) => (
@@ -213,12 +218,15 @@ export function PlaygroundScreen({ csrf, onExpired }: Props) {
   return (
     <div className="stack">
       <Live at={operations.at} lost={operations.lost} refresh={() => { operations.refresh(); assets.refresh(); }} />
-      <p className="muted">Les jobs passent par la même file et les mêmes contrôles que ceux des applications.</p>
       {operations.data && (
         <div className="row-end">
-          <Choice label="Opération" placeholder="Choisir…" value={operationId}
-            change={(value) => { setOperationId(value); setVersionId(''); }}
-            options={operations.data.items.map((item) => ({ id: item.id, label: item.id }))} />
+          <div className="wide-choice">
+            <Choice label="Opération" placeholder="Choisir…" value={operationId}
+              change={(value) => { setOperationId(value); setVersionId(''); }}
+              options={operations.data.items
+                .map((item) => ({ id: item.id, label: operationLabel(shownVersion(item, '')?.displayName, item.id) }))
+                .sort((one, other) => one.label.localeCompare(other.label, 'fr'))} />
+          </div>
           {operation && version && (
             <Choice label="Version" value={version.version} change={setVersionId}
               options={operation.versions.map((item) => ({

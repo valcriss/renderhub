@@ -66,12 +66,12 @@ export function DataTable({ title, headings, empty, rows }: { title: string; hea
 const BLANK = '_blank';
 
 /** One value among a list. With `blank`, "nothing chosen" is an option of its own. */
-export function Choice({ label, value, change, options, blank, placeholder, isRequired }: {
-  label: string; value: string; change: (value: string) => void; options: { id: string; label: string }[];
+export function Choice({ label, value, change, options, blank, placeholder, isRequired, description }: {
+  description?: string; label: string; value: string; change: (value: string) => void; options: { id: string; label: string }[];
   blank?: string; placeholder?: string; isRequired?: boolean;
 }) {
   return (
-    <Select label={label} {...(isRequired && { isRequired })} {...(placeholder && { placeholder })} toggleLabel={`Ouvrir la liste : ${label}`} emptyMessage="Aucun choix."
+    <Select label={label} {...(description && { description })} {...(isRequired && { isRequired })} {...(placeholder && { placeholder })} toggleLabel={`Ouvrir la liste : ${label}`} emptyMessage="Aucun choix."
       value={value || (blank ? BLANK : null)} onChange={(next) => change(next === null || next === BLANK ? '' : next)}
       options={blank ? [{ id: BLANK, label: blank }, ...options] : options} />
   );

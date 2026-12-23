@@ -1438,6 +1438,14 @@
                             "error": {
                               "type": "string",
                               "pattern": "^[A-Z0-9_]{1,64}$"
+                            },
+                            "doneBytes": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "totalBytes": {
+                              "type": "integer",
+                              "minimum": 0
                             }
                           }
                         }
@@ -1471,6 +1479,14 @@
                             "error": {
                               "type": "string",
                               "pattern": "^[A-Z0-9_]{1,64}$"
+                            },
+                            "doneBytes": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "totalBytes": {
+                              "type": "integer",
+                              "minimum": 0
                             }
                           }
                         }

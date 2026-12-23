@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Button, Checkbox, NumberInput, TextInput } from '@valcriss/backoffice-ds-ui';
+import { Badge, Button, Checkbox, NumberInput, ProgressBar, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api } from '../api.ts';
 import { formatBytes, formatPercent, formatUse, WORKER_STATUS } from '../dashboard-data.ts';
 import { usePolling } from '../usePolling.ts';
 import { Choice, ConfirmButton, DataTable, Live, Problem, Section, time } from '../ui.tsx';
 import {
-  choices, DAYS, INSTALL_STATE, keyOf, toConfig, toForm, toResources,
+  choices, DAYS, downloadOf, INSTALL_STATE, INSTALL_TONE, keyOf, toConfig, toForm, toResources,
   type CatalogItem, type Deployment, type PolicyForm, type Worker,
 } from '../worker-data.ts';
 
@@ -80,6 +80,22 @@ function CatalogChoice({ worker, csrf, saved, onExpired }: Props & { onExpired: 
           }} />
       </div>
     </Section>
+  );
+}
+
+/** The state of one item, with its download while there is one. */
+function Installation({ item }: { item: { name: string; state: keyof typeof INSTALL_STATE; doneBytes?: number; totalBytes?: number } }) {
+  const download = downloadOf(item);
+  return (
+    <div className="stack-tight status">
+      <Badge variant={INSTALL_TONE[item.state]} isFullWidth>{download ? 'Téléchargement' : INSTALL_STATE[item.state]}</Badge>
+      {download && (
+        <div className="progress">
+          <ProgressBar label={`Téléchargement de ${item.name}`} value={download.percent} showLabel={false} />
+          <span className="muted">{formatBytes(download.doneBytes)} sur {formatBytes(download.totalBytes)}</span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -183,7 +199,7 @@ export function WorkerScreen({ workerId, csrf, onExpired }: { workerId: string; 
             rows={items.map((item) => ({
               id: `${item.kind}-${item.name}`,
               cells: [
-                `${item.name}${item.catalogStatus === 'deprecated' ? ' (obsolète)' : ''}`, item.kind, INSTALL_STATE[item.state],
+                `${item.name}${item.catalogStatus === 'deprecated' ? ' (obsolète)' : ''}`, item.kind, <Installation item={item} />,
                 item.compatibility === null ? ''
                   : item.compatibility.status === 'compatible' ? 'Compatible'
                     : item.compatibility.status === 'incompatible' ? `Insuffisant : ${item.compatibility.reasons.join(', ')}` : 'Inconnue',

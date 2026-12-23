@@ -37,12 +37,21 @@ function readManifest(body: unknown) {
 
 /** Must be registered inside the administration scope, which authenticates every route. */
 export const adminOperations: FastifyPluginAsync<{ prisma: PrismaClient }> = async (app, { prisma }) => {
-  app.get('/operations', async () => ({
-    items: await prisma.operation.findMany({
+  app.get('/operations', async () => {
+    const items = await prisma.operation.findMany({
       orderBy: { id: 'asc' },
-      include: { versions: { select: { version: true, status: true, createdAt: true }, orderBy: { createdAt: 'asc' } } },
-    }),
-  }));
+      include: { versions: { select: { version: true, status: true, createdAt: true, definition: true }, orderBy: { createdAt: 'asc' } } },
+    });
+    return {
+      items: items.map(({ versions, ...operation }) => ({
+        ...operation,
+        // The name of the version served by default, else of the latest one.
+        displayName: ((versions.find((item) => item.version === operation.defaultVersion) ?? versions.at(-1))
+          ?.definition as { displayName?: string } | undefined)?.displayName ?? null,
+        versions: versions.map(({ version, status, createdAt }) => ({ version, status, createdAt })),
+      })),
+    };
+  });
 
   app.get<{ Params: VersionParams }>('/operations/:operationId/versions/:version', {
     schema: { params },

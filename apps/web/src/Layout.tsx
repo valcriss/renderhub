@@ -63,11 +63,14 @@ export function Layout({ session, onExpired, onSignedOut }: Props) {
       </div>
       <div className="shell-content">
         <header className="shell-header">
+          <div className="shell-title">
           <div className="row">
             <span className="shell-toggle">
               <Button aria-label={menu ? 'Fermer le menu' : 'Ouvrir le menu'} onPress={() => setMenu(!menu)}>Menu</Button>
             </span>
             <h1>{consent ? 'Autoriser un client' : current.label}</h1>
+          </div>
+          <p className="muted">{consent ? 'Vérifiez ce qu’un client demande avant de lui donner accès.' : current.purpose}</p>
           </div>
           <div className="row">
             <Problem>{error}</Problem>

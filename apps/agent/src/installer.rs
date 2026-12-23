@@ -17,11 +17,14 @@ use sha2::{Digest, Sha256};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Duration;
 use tokio::process::Command;
 use tokio::time::{sleep, timeout};
 
 const POLL: Duration = Duration::from_secs(60);
+/// How often the server hears of a download in progress.
+const PROGRESS_EVERY: Duration = Duration::from_secs(5);
 const DOWNLOAD_TRIES: u32 = 5;
 const STEP_TIMEOUT: Duration = Duration::from_secs(3600);
 /// Kept free beside the files themselves.
@@ -221,7 +224,13 @@ async fn matches(path: PathBuf, size: u64, sha256: String) -> bool {
 }
 
 /// Appends what is missing to `part`.
-async fn transfer(client: &Client, url: Url, part: &Path, size: u64) -> Result<(), Failure> {
+async fn transfer(
+    client: &Client,
+    url: Url,
+    part: &Path,
+    size: u64,
+    seen: &(dyn Fn(u64) + Sync),
+) -> Result<(), Failure> {
     let network = |_| Failure("DOWNLOAD_FAILED");
     let have = std::fs::metadata(part).map_or(0, |file| file.len());
     if have == size {
@@ -244,6 +253,7 @@ async fn transfer(client: &Client, url: Url, part: &Path, size: u64) -> Result<(
         .open(part)
         .map_err(io_failure)?;
     let mut total = if resumed { have } else { 0 };
+    seen(total);
     while let Some(chunk) = answer.chunk().await.map_err(network)? {
         total += chunk.len() as u64;
         if total > size {
@@ -252,6 +262,7 @@ async fn transfer(client: &Client, url: Url, part: &Path, size: u64) -> Result<(
             return Err(Failure("CHECKSUM_MISMATCH"));
         }
         file.write_all(&chunk).map_err(io_failure)?;
+        seen(total);
     }
     if total < size {
         return Err(Failure("DOWNLOAD_FAILED"));
@@ -259,13 +270,34 @@ async fn transfer(client: &Client, url: Url, part: &Path, size: u64) -> Result<(
     file.sync_all().map_err(io_failure)
 }
 
-async fn fetch(client: &Client, file: &Value, root: &Path) -> Result<PathBuf, Failure> {
+/// How far the download of the item being installed got, in bytes.
+#[derive(Debug, Default)]
+pub struct Progress {
+    done: AtomicU64,
+    total: AtomicU64,
+}
+
+impl Progress {
+    /// The bytes received and expected, while some are still missing.
+    pub fn downloading(&self) -> Option<(u64, u64)> {
+        let (done, total) = (self.done.load(Relaxed), self.total.load(Relaxed));
+        (done < total).then_some((done, total))
+    }
+}
+
+async fn fetch(
+    client: &Client,
+    file: &Value,
+    root: &Path,
+    seen: &(dyn Fn(u64) + Sync),
+) -> Result<PathBuf, Failure> {
     let relative = safe_path(file["relativePath"].as_str().unwrap_or_default()).ok_or(UNSAFE)?;
     let url = source(&file["url"]).ok_or(UNSAFE)?;
     let size = file["sizeBytes"].as_u64().ok_or(UNSAFE)?;
     let sha256 = file["sha256"].as_str().ok_or(UNSAFE)?.to_owned();
     let target = root.join(relative);
     if matches(target.clone(), size, sha256.clone()).await {
+        seen(size);
         return Ok(target);
     }
     std::fs::create_dir_all(target.parent().ok_or(UNSAFE)?).map_err(io_failure)?;
@@ -274,7 +306,7 @@ async fn fetch(client: &Client, file: &Value, root: &Path) -> Result<PathBuf, Fa
     let part = PathBuf::from(part);
     let mut tries = 0;
     loop {
-        match transfer(client, url.clone(), &part, size).await {
+        match transfer(client, url.clone(), &part, size, seen).await {
             Ok(()) => break,
             Err(Failure("DOWNLOAD_FAILED")) if tries < DOWNLOAD_TRIES => {
                 tries += 1;
@@ -502,6 +534,7 @@ pub async fn install(
     kind: Kind,
     manifest: &Value,
     idle: &dyn Fn() -> bool,
+    progress: &Progress,
 ) -> Result<(), Failure> {
     let id = kind.manifest_id(manifest);
     let version = manifest["version"].as_str().unwrap_or_default();
@@ -523,8 +556,15 @@ pub async fn install(
             return Err(Failure("INSUFFICIENT_DISK"));
         }
         let mut archives = Vec::new();
+        let expected = needed - DISK_MARGIN;
+        progress.done.store(0, Relaxed);
+        progress.total.store(expected, Relaxed);
+        // What the files before the current one weigh.
+        let mut before = 0;
         for file in files {
-            let path = fetch(client, file, &root).await?;
+            let seen = |received: u64| progress.done.store(before + received, Relaxed);
+            let path = fetch(client, file, &root, &seen).await?;
+            before += file["sizeBytes"].as_u64().unwrap_or(0);
             if file["extract"].as_bool() == Some(true) {
                 archives.push(path);
             }
@@ -571,6 +611,9 @@ pub fn report(data: &DataDir, shared: &Shared, kind: Kind) -> Vec<Value> {
             let mut value = entry(&id, &version, state);
             if let Some(failure) = failure {
                 value["error"] = json!(failure.0);
+            } else if let Some((done, total)) = shared.progress.downloading() {
+                value["doneBytes"] = json!(done);
+                value["totalBytes"] = json!(total);
             }
             list.push(value);
         }
@@ -615,7 +658,25 @@ impl Reconciliation<'_> {
                 if new {
                     self.shared.set_install(key.clone(), None);
                 }
-                match install(self.data, &self.client, kind, manifest, &idle).await {
+                let progress = self.shared.progress.clone();
+                let mut work = std::pin::pin!(install(
+                    self.data,
+                    &self.client,
+                    kind,
+                    manifest,
+                    &idle,
+                    &progress
+                ));
+                let mut tick = tokio::time::interval(PROGRESS_EVERY);
+                tick.tick().await;
+                let outcome = loop {
+                    tokio::select! {
+                        outcome = &mut work => break outcome,
+                        // Tells the server how far a long download got.
+                        _ = tick.tick() => self.shared.sync_hint.notify_one(),
+                    }
+                };
+                match outcome {
                     Ok(()) => {
                         self.shared.clear_install(&key);
                         if new {

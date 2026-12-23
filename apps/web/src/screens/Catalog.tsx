@@ -98,6 +98,8 @@ export function CatalogScreen({ csrf, onExpired }: { csrf: string; onExpired: ()
         </DialogButton>
         {message && <span role="status">{message}</span>}
       </div>
+      {/* The two tables share their column widths. */}
+      <div className="stack aligned">
       {lists.map(([kind, title, data]) => data && (
         <DataTable key={kind} title={title} empty="Aucun manifeste." headings={['Identifiant', 'État', 'Détail']}
           rows={data.items.map((item) => ({
@@ -110,6 +112,7 @@ export function CatalogScreen({ csrf, onExpired }: { csrf: string; onExpired: ()
             ],
           }))} />
       ))}
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, FileInput, TextInput } from '@valcriss/backoffice-ds-ui';
+import { Button, Dialog, FileInput, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api, upload } from '../api.ts';
 import { ASSET_STATE, ASSET_TONE, assetsPath, mediaOf, NO_FILTER, type AssetFilters } from '../asset-data.ts';
 import { formatBytes } from '../dashboard-data.ts';
@@ -32,12 +32,12 @@ function Open({ asset }: { asset: Asset }) {
 
   return (
     <div className="row">
-      {media && (url
-        ? <Button onPress={() => setUrl('')}>Fermer l’aperçu</Button>
-        : <Button onPress={() => void open('inline')}>Aperçu</Button>)}
+      {media && <Button onPress={() => void open('inline')}>Aperçu</Button>}
       <Button onPress={() => void open('attachment')}>Télécharger</Button>
       <Problem>{message}</Problem>
-      {url && media && <Media type={media} url={url} name={asset.name} />}
+      <Dialog title={asset.name} closeLabel="Fermer" size="large" isOpen={url !== ''} onClose={() => setUrl('')}>
+        <div className="stack wrap">{url && media && <Media type={media} url={url} name={asset.name} />}</div>
+      </Dialog>
     </div>
   );
 }

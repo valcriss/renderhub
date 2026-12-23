@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Button, Checkbox, FileInput, TextArea, TextInput } from '@valcriss/backoffice-ds-ui';
+import { Button, Checkbox, Dialog, FileInput, TextArea, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api, upload } from '../api.ts';
 import { usePolling } from '../usePolling.ts';
-import { Choice, ConfirmButton, DataTable, DialogButton, Form, invalid, JobLink, Live, Media, Problem, refusal, Section, time } from '../ui.tsx';
+import { Choice, ConfirmButton, DataTable, DialogButton, Form, invalid, JobLink, Live, Media, Problem, refusal, time } from '../ui.tsx';
 
 type Voice = {
   id: string; application: string; name: string; language: string; referenceAssetId: string; referenceText: string;
@@ -79,17 +79,18 @@ export function VoicesScreen({ csrf, onExpired }: { csrf: string; onExpired: () 
         </DialogButton>
       </div>
       <Problem>{error}</Problem>
-      {player && (
-        <Section title={player.name}>
-          <Media type="audio" url={player.url} name={player.name} />
-        </Section>
-      )}
+      <Dialog title={player?.name ?? 'Écoute'} closeLabel="Fermer" size="medium" isOpen={player !== null} onClose={() => setPlayer(null)}>
+        <div className="stack wrap">{player && <Media type="audio" url={player.url} name={player.name} />}</div>
+      </Dialog>
       {voices.data && (
         <DataTable title="Voix" empty="Aucune voix." headings={['Nom', 'Application', 'Consentement', 'Créée le', 'Écouter', 'Action']}
           rows={voices.data.items.map((voice) => ({
             id: voice.id,
             cells: [
-              <span title={voice.id}>{voice.name}{voice.disabledAt ? ' (désactivée)' : ''}</span>,
+              <div className="stack-tight wrap">
+                <span>{voice.name}{voice.disabledAt ? ' (désactivée)' : ''}</span>
+                <code className="muted">{voice.id}</code>
+              </div>,
               voice.application, voice.consentBy, time(voice.createdAt),
               <span className="row">
                 <Button onPress={() => void listen(`${voice.name} : enregistrement`, voice.referenceAssetId)}>Enregistrement</Button>

@@ -91,9 +91,14 @@ async fn a_cut_download_resumes_and_an_installed_model_is_not_fetched_again() {
     let base = host(served.clone()).await;
     let manifest = model("1.0.0", &[file(&base, "w.bin", &weights)]);
     let client = client().unwrap();
-    install(&data, &client, Kind::Model, &manifest, IDLE)
+    let progress = Progress::default();
+    install(&data, &client, Kind::Model, &manifest, IDLE, &progress)
         .await
         .unwrap();
+    // Every byte is counted once, the resumed ones included.
+    assert_eq!(progress.done.load(Relaxed), 200_000);
+    assert_eq!(progress.total.load(Relaxed), 200_000);
+    assert_eq!(progress.downloading(), None);
 
     let asked = served.lock().unwrap().requests.clone();
     assert_eq!(
@@ -110,9 +115,16 @@ async fn a_cut_download_resumes_and_an_installed_model_is_not_fetched_again() {
         [("fictional:model".into(), "1.0.0".into())]
     );
 
-    install(&data, &client, Kind::Model, &manifest, IDLE)
-        .await
-        .unwrap();
+    install(
+        &data,
+        &client,
+        Kind::Model,
+        &manifest,
+        IDLE,
+        &Progress::default(),
+    )
+    .await
+    .unwrap();
     assert_eq!(served.lock().unwrap().requests.len(), 2);
     std::fs::remove_dir_all(data.root()).unwrap();
 }
@@ -131,14 +143,29 @@ async fn a_wrong_content_is_never_installed_and_the_previous_version_stays_activ
     };
     let client = client().unwrap();
     let good = provider("1.0.0", b"fictional engine");
-    install(&data, &client, Kind::Provider, &good, IDLE)
-        .await
-        .unwrap();
+    install(
+        &data,
+        &client,
+        Kind::Provider,
+        &good,
+        IDLE,
+        &Progress::default(),
+    )
+    .await
+    .unwrap();
     assert_eq!(active(&data, "fictional").as_deref(), Some("1.0.0"));
 
     // The manifest announces another content of the same size.
     let tampered = provider("2.0.0", b"fictional ENGINE");
-    let refused = install(&data, &client, Kind::Provider, &tampered, IDLE).await;
+    let refused = install(
+        &data,
+        &client,
+        Kind::Provider,
+        &tampered,
+        IDLE,
+        &Progress::default(),
+    )
+    .await;
     assert_eq!(refused, Err(Failure("CHECKSUM_MISMATCH")));
     assert_eq!(active(&data, "fictional").as_deref(), Some("1.0.0"));
     assert_eq!(installed(&data, Kind::Provider).len(), 1);
@@ -146,7 +173,15 @@ async fn a_wrong_content_is_never_installed_and_the_previous_version_stays_activ
     assert!(!root.join("engine.bin").exists() && !root.join("engine.bin.part").exists());
 
     let missing = model("1.0.0", &[file(&base, "absent.bin", b"x")]);
-    let absent = install(&data, &client, Kind::Model, &missing, IDLE).await;
+    let absent = install(
+        &data,
+        &client,
+        Kind::Model,
+        &missing,
+        IDLE,
+        &Progress::default(),
+    )
+    .await;
     assert_eq!(absent, Err(Failure("DOWNLOAD_FAILED")));
     std::fs::remove_dir_all(data.root()).unwrap();
 }
@@ -166,12 +201,28 @@ async fn a_manifest_cannot_write_outside_nor_fetch_in_clear() {
             &[json!({ "url": url, "relativePath": name,
             "sha256": checksum(b"x"), "sizeBytes": 1 })],
         );
-        let refused = install(&data, &client, Kind::Model, &manifest, IDLE).await;
+        let refused = install(
+            &data,
+            &client,
+            Kind::Model,
+            &manifest,
+            IDLE,
+            &Progress::default(),
+        )
+        .await;
         assert_eq!(refused, Err(UNSAFE), "{name}");
     }
     let escaping = json!({ "id": "..", "version": "1.0.0", "files": [] });
     assert_eq!(
-        install(&data, &client, Kind::Model, &escaping, IDLE).await,
+        install(
+            &data,
+            &client,
+            Kind::Model,
+            &escaping,
+            IDLE,
+            &Progress::default()
+        )
+        .await,
         Err(UNSAFE)
     );
     let huge = model(
@@ -181,7 +232,15 @@ async fn a_manifest_cannot_write_outside_nor_fetch_in_clear() {
         "sha256": checksum(b"x"), "sizeBytes": u64::MAX / 2 }),
         ],
     );
-    let full = install(&data, &client, Kind::Model, &huge, IDLE).await;
+    let full = install(
+        &data,
+        &client,
+        Kind::Model,
+        &huge,
+        IDLE,
+        &Progress::default(),
+    )
+    .await;
     assert_eq!(full, Err(Failure("INSUFFICIENT_DISK")));
     std::fs::remove_dir_all(data.root()).unwrap();
 }
@@ -255,15 +314,30 @@ async fn an_environment_is_built_from_the_verified_files_only() {
                         "wheels": "wheels", "imports": [imports] } })
     };
     let good = provider("1.0.0", "fictional");
-    install(&data, &client, Kind::Provider, &good, IDLE)
-        .await
-        .unwrap();
+    install(
+        &data,
+        &client,
+        Kind::Provider,
+        &good,
+        IDLE,
+        &Progress::default(),
+    )
+    .await
+    .unwrap();
     assert_eq!(active(&data, "fictional").as_deref(), Some("1.0.0"));
     let root = directory(&data, Kind::Provider, "fictional", "1.0.0").unwrap();
     assert!(root.join("env/Lib/site-packages/fictional.py").is_file());
 
     let broken = provider("2.0.0", "absent_module");
-    let refused = install(&data, &client, Kind::Provider, &broken, IDLE).await;
+    let refused = install(
+        &data,
+        &client,
+        Kind::Provider,
+        &broken,
+        IDLE,
+        &Progress::default(),
+    )
+    .await;
     assert_eq!(refused, Err(Failure("HEALTH_CHECK_FAILED")));
     assert_eq!(active(&data, "fictional").as_deref(), Some("1.0.0"));
     // The junctions go first: removing the tree must never follow them.

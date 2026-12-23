@@ -73,6 +73,8 @@ pub struct Shared {
     /// What the governor decided from the measures and the policy.
     pub board: crate::resources::Board,
     installs: Arc<Mutex<BTreeMap<InstallKey, Option<InstallFailure>>>>,
+    /// The download of the one item being installed.
+    pub(crate) progress: Arc<crate::installer::Progress>,
     offers: Arc<Mutex<Vec<Value>>>,
     /// The version the server asks this computer to install.
     update: Arc<Mutex<Option<Value>>>,
@@ -94,6 +96,7 @@ impl Default for Shared {
             resources_hint: Arc::default(),
             board: crate::resources::Board::default(),
             installs: Arc::default(),
+            progress: Arc::default(),
             offers: Arc::default(),
             update: Arc::default(),
             update_hint: Arc::default(),

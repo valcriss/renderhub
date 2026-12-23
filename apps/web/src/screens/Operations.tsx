@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react';
 import { Badge, TextArea } from '@valcriss/backoffice-ds-ui';
 import { api, ApiError } from '../api.ts';
 import { usePolling } from '../usePolling.ts';
-import { ConfirmButton, DataTable, DialogButton, Form, invalid, Live, Problem, refusal } from '../ui.tsx';
+import { operationName } from '../playground-data.ts';
+import { ConfirmButton, DataTable, DialogButton, Form, invalid, Live, Problem, refusal, Status } from '../ui.tsx';
 
 type Status = 'draft' | 'published' | 'disabled';
 type Operation = {
-  id: string; providerId: string; enabled: boolean; defaultVersion: string | null;
+  id: string; providerId: string; enabled: boolean; defaultVersion: string | null; displayName: string | null;
   versions: { version: string; status: Status }[];
 };
 const STATUS = { draft: 'Brouillon', published: 'Publiée', disabled: 'Désactivée' } as const;
+const TONE = { draft: 'warning', published: 'success', disabled: 'secondary' } as const;
 const address = (id: string, version: string) => `/operations/${encodeURIComponent(id)}/versions/${encodeURIComponent(version)}`;
 
 /** The manifest of one version. A draft is edited in place; anything else starts a new version. */
@@ -107,46 +109,50 @@ export function OperationsScreen({ csrf, onExpired }: { csrf: string; onExpired:
         </DialogButton>
         {message && <span role="status">{message}</span>}
       </div>
-      {data?.items.length === 0 && <p>Aucune opération.</p>}
-      {data?.items.map((operation) => (
-        <div key={operation.id} className="stack-tight">
-          <DataTable title={`${operation.id} — ${operation.providerId}${operation.enabled ? '' : ' — désactivée'}`} empty="Aucune version."
-            headings={['Version', 'État', 'Actions']}
-            rows={operation.versions.map(({ version, status }) => ({
-              id: version,
-              cells: [
-                <span className="row">{version}{operation.defaultVersion === version ? <Badge variant="primary">par défaut</Badge> : null}</span>,
-                STATUS[status],
-                <div className="row">
-                  <DialogButton label="Manifeste" title={`${operation.id} ${version}`} size="large">
-                    {(close) => <Manifest key={status} operation={operation.id} version={version} status={status} csrf={csrf} done={saved} close={close} />}
-                  </DialogButton>
-                  {status === 'draft' && (
-                    <ConfirmButton label="Publier" question="Publier ? La version ne sera plus modifiable." variant="primary"
-                      act={() => post(`${address(operation.id, version)}/publish`)} />
-                  )}
-                  {status === 'published' && operation.defaultVersion !== version && (
-                    <ConfirmButton label="Par défaut" question="Servir cette version aux demandes sans version ?"
-                      act={() => change(operation.id, { defaultVersion: version })} />
-                  )}
-                  {status === 'published' && (
-                    <ConfirmButton label="Désactiver" question="Refuser les nouveaux jobs sur cette version ?"
-                      act={() => post(`${address(operation.id, version)}/disable`)} />
-                  )}
-                  {status === 'disabled' && (
-                    <ConfirmButton label="Republier" question="Rendre cette version disponible ?"
-                      act={() => post(`${address(operation.id, version)}/publish`)} />
-                  )}
-                </div>,
-              ],
-            }))} />
-          <div className="row">
-            <ConfirmButton key={String(operation.enabled)} label={operation.enabled ? 'Désactiver l’opération' : 'Réactiver l’opération'}
-              question={operation.enabled ? 'Refuser tout nouveau job de cette opération ?' : 'Accepter de nouveau des jobs ?'}
-              act={() => change(operation.id, { enabled: !operation.enabled })} />
-          </div>
-        </div>
-      ))}
+      {data && (
+        <DataTable title="Opérations" empty="Aucune opération."
+          headings={['Opération', 'Moteur', 'Version', 'État', 'Actions sur la version', 'Actions sur l’opération']}
+          rows={data.items.flatMap((operation) => operation.versions.map(({ version, status }, index) => ({
+            id: `${operation.id}@${version}`,
+            cells: [
+              <div className="stack-tight wrap">
+                <span>{operationName(operation.displayName, operation.id)}</span>
+                <code className="muted">{operation.id}</code>
+              </div>,
+              operation.providerId,
+              <span className="row">{version}{operation.defaultVersion === version ? <Badge variant="primary">par défaut</Badge> : null}</span>,
+              <Status tone={operation.enabled ? TONE[status] : 'secondary'} label={STATUS[status]}
+                detail={operation.enabled ? undefined : 'Opération désactivée'} />,
+              <div className="row">
+                <DialogButton label="Manifeste" title={`${operation.id} ${version}`} size="large">
+                  {(close) => <Manifest key={status} operation={operation.id} version={version} status={status} csrf={csrf} done={saved} close={close} />}
+                </DialogButton>
+                {status === 'draft' && (
+                  <ConfirmButton label="Publier" question="Publier ? La version ne sera plus modifiable." variant="primary"
+                    act={() => post(`${address(operation.id, version)}/publish`)} />
+                )}
+                {status === 'published' && operation.defaultVersion !== version && (
+                  <ConfirmButton label="Par défaut" question="Servir cette version aux demandes sans version ?"
+                    act={() => change(operation.id, { defaultVersion: version })} />
+                )}
+                {status === 'published' && (
+                  <ConfirmButton label="Désactiver" question="Refuser les nouveaux jobs sur cette version ?"
+                    act={() => post(`${address(operation.id, version)}/disable`)} />
+                )}
+                {status === 'disabled' && (
+                  <ConfirmButton label="Republier" question="Rendre cette version disponible ?"
+                    act={() => post(`${address(operation.id, version)}/publish`)} />
+                )}
+              </div>,
+              // Once for the operation, on its first version.
+              index === 0 ? (
+                <ConfirmButton key={String(operation.enabled)} label={operation.enabled ? 'Désactiver l’opération' : 'Réactiver l’opération'}
+                  question={operation.enabled ? `Refuser tout nouveau job de ${operation.id} ?` : `Accepter de nouveau des jobs de ${operation.id} ?`}
+                  act={() => change(operation.id, { enabled: !operation.enabled })} />
+              ) : '',
+            ],
+          })))} />
+      )}
     </div>
   );
 }

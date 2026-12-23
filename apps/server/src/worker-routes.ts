@@ -39,6 +39,9 @@ const reported = (name: string) => ({
     [name]: { type: 'string', maxLength: 128 }, version: { type: 'string', maxLength: 64 },
     state: { type: 'string', enum: ['installing', 'installed', 'failed'] },
     error: { type: 'string', pattern: '^[A-Z0-9_]{1,64}$' },
+    // How far the download got, while it lasts.
+    doneBytes: { type: 'integer', minimum: 0 },
+    totalBytes: { type: 'integer', minimum: 0 },
   }),
 });
 const readSync = body<Sync>(object(['version', 'appliedRevision', 'inventory'], {

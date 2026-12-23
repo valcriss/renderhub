@@ -101,6 +101,7 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
     ]) {
       await screen(path, title);
       await page.getByText('Mis à jour à').first().waitFor();
+      assert.ok((await page.locator('.shell-title p').innerText()).length > 20, `${title} says what it is for`);
     }
     await screen('', 'Tableau de bord');
     await page.getByText('Mis à jour à').first().waitFor();
@@ -137,10 +138,10 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
 
     console.log('  console: playground, from the form to the preview');
     await screen('playground', 'Playground');
-    await choose('Opération', 'mock.echo');
+    await choose('Opération', 'Fictional echo (mock.echo)');
     await page.locator('input[type=file]').setInputFiles({ name: 'source.png', mimeType: 'image/png', buffer: PNG });
     await until('uploaded', async () => (await list('Fichier pour source').inputValue()).includes('source.png'));
-    await page.getByRole('textbox', { name: /^text/ }).fill('fictional');
+    await page.getByRole('textbox', { name: /\(text\)/ }).fill('fictional');
     const submitted = page.waitForResponse((answer) => answer.url().endsWith('/playground/jobs') && answer.request().method() === 'POST');
     await button('Soumettre dans la file').click();
     const played = (await (await submitted).json()).id;
@@ -156,7 +157,7 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
       dependencies: [], requirements: { gpuRequired: false }, timeoutSeconds: 60,
     });
     await page.reload();
-    await choose('Opération', 'mock.echo');
+    await choose('Opération', 'Fictional echo (mock.echo)');
     // The published version stays the one shown: a draft is chosen on purpose.
     await until('the published version is shown', async () => (await list('Version').inputValue()) === '1.0.0 (par défaut)');
     await choose('Version', '2.0.0 (brouillon)');

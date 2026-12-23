@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { webConsole } from '../apps/server/src/web-console.ts';
 import { activeJobs, blockMessage, formatBytes, formatPercent, formatUse, updateAlerts } from '../apps/web/src/dashboard-data.ts';
 import { canCancel, canRetry, historyPath, matching } from '../apps/web/src/job-data.ts';
-import { choices, toConfig, toForm, toResources } from '../apps/web/src/worker-data.ts';
+import { choices, downloadOf, toConfig, toForm, toResources } from '../apps/web/src/worker-data.ts';
 import { checkResources, resourcesSchema } from '../apps/server/src/resources.ts';
 import { buildParameters, fieldsOf, initialValues } from '../apps/web/src/form-schema.ts';
 import { cloudDefinition } from '../apps/server/src/elevenlabs-operation.ts';
@@ -20,7 +20,8 @@ test('the playground never preselects acceptance of ElevenLabs charges', () => {
 });
 import { assetsPath, mediaOf, NO_FILTER } from '../apps/web/src/asset-data.ts';
 import { screenOf, targetOf } from '../apps/web/src/screens.ts';
-import { shownVersion } from '../apps/web/src/playground-data.ts';
+import { operationLabel, shownVersion } from '../apps/web/src/playground-data.ts';
+import { inputHelp, parameterHelp } from '../apps/web/src/field-help.ts';
 
 const server = createRequire(new URL('../apps/server/package.json', import.meta.url));
 const Fastify = server('fastify');
@@ -158,4 +159,38 @@ test('the playground shows a draft only when it is chosen or nothing else exists
   assert.equal(shownVersion({ defaultVersion: null, versions }, '').version, '1.0.0');
   assert.equal(shownVersion({ defaultVersion: '1.0.0', versions }, '2.0.0').version, '2.0.0');
   assert.equal(shownVersion({ defaultVersion: null, versions: [versions[0]] }, '').version, '2.0.0');
+});
+
+test('the playground names things in plain words, the technical name in brackets', () => {
+  assert.equal(operationLabel('Image vers vidéo (LTX)', 'comfyui.ltx-image-to-video'), 'Image vers vidéo — LTX (comfyui.ltx-image-to-video)');
+  assert.equal(operationLabel(undefined, 'mock.echo'), 'mock.echo');
+  const seed = parameterHelp('comfyui.text-to-image', 'seed', { type: 'integer', minimum: 0, maximum: 9 });
+  assert.equal(seed.label, 'Graine (seed)');
+  assert.match(seed.description, /De 0 à 9\. Exemple : 7\.$/);
+  // What the manifest says comes first; an unknown parameter keeps its name and shows its default.
+  assert.equal(parameterHelp('mock.echo', 'text', { type: 'string', title: 'Titre', description: 'Aide' }).label, 'Titre (text)');
+  assert.deepEqual(parameterHelp('mock.echo', 'other', { type: 'string', default: 'a' }), { label: 'other', description: 'Exemple : a.' });
+  assert.equal(inputHelp('maskImage').label, 'Masque (maskImage)');
+  assert.deepEqual(inputHelp('source'), { label: 'source', description: '' });
+});
+
+test('every parameter and file of the catalogue has a plain name', () => {
+  const root = new URL('../catalog/', import.meta.url);
+  for (const provider of readdirSync(root)) {
+    const folder = new URL(`${provider}/operations/`, root);
+    if (!existsSync(folder)) continue;
+    for (const file of readdirSync(folder)) {
+      const operation = JSON.parse(readFileSync(new URL(file, folder), 'utf8'));
+      for (const [name, schema] of Object.entries(operation.parameterSchema.properties ?? {})) {
+        assert.notEqual(parameterHelp(operation.id, name, schema).label, name, `${operation.id} ${name}`);
+      }
+      for (const input of operation.inputs) assert.notEqual(inputHelp(input.name).label, input.name, `${operation.id} ${input.name}`);
+    }
+  }
+});
+
+test('a download is measured only while the agent gives its size', () => {
+  assert.deepEqual(downloadOf({ state: 'installing', doneBytes: 1, totalBytes: 3 }), { percent: 33, doneBytes: 1, totalBytes: 3 });
+  assert.equal(downloadOf({ state: 'installing' }), null);
+  assert.equal(downloadOf({ state: 'installed', doneBytes: 3, totalBytes: 3 }), null);
 });

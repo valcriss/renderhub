@@ -9,7 +9,10 @@ export type DesiredConfig = {
   models: { modelId: string; version: string }[];
 };
 export type ReportedState = 'installing' | 'installed' | 'failed';
-type Reported = { providerId?: string; modelId?: string; version: string; state: ReportedState; error?: string };
+type Reported = {
+  providerId?: string; modelId?: string; version: string; state: ReportedState; error?: string;
+  doneBytes?: number; totalBytes?: number;
+};
 export type Inventory = { memoryBytes?: number | null; vramBytes?: number | null; providers?: Reported[]; models?: Reported[] };
 type Db = Prisma.TransactionClient;
 
@@ -99,7 +102,10 @@ export async function deploymentStatus(tx: Db, worker: Worker) {
   const { providers, models } = await selected(tx, config);
   const state = (reported: Reported[] | undefined, key: 'providerId' | 'modelId', id: string, version: string) => {
     const found = reported?.find((entry) => entry[key] === id && entry.version === version);
-    return { state: found?.state ?? 'pending', ...(found?.error && { error: found.error }) };
+    return {
+      state: found?.state ?? 'pending', ...(found?.error && { error: found.error }),
+      ...(found?.totalBytes !== undefined && { doneBytes: found.doneBytes ?? 0, totalBytes: found.totalBytes }),
+    };
   };
   // Installed but no longer wanted: removal is decided by the administrator, never automatic.
   const extra = (reported: Reported[] | undefined, key: 'providerId' | 'modelId', wanted: string[]) =>

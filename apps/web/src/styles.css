@@ -25,6 +25,7 @@ audio { width: 100%; }
 .shell { display: flex; min-height: 100vh; align-items: stretch; }
 .shell-nav { display: flex; }
 .shell-toggle { display: none; }
+.shell-title { flex: 1; min-width: min(100%, calc(var(--ds-space-12) * 8)); }
 .shell-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .shell-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-4); background: var(--ds-color-surface-default); border-bottom: var(--ds-border-width-thin) solid var(--ds-color-border-default); }
 .shell main { padding: var(--ds-space-4); }
@@ -43,6 +44,13 @@ audio { width: 100%; }
 /* In a narrow table cell a badge would otherwise break letter by letter, and a bar shrink to nothing. */
 .status { min-width: calc(var(--ds-space-12) * 2.5); }
 .progress { min-width: calc(var(--ds-space-12) * 3); max-width: calc(var(--ds-space-12) * 8); }
+
+.aligned table { table-layout: fixed; width: 100%; }
+.aligned th:first-child { width: 55%; }
+.aligned th:nth-child(2) { width: 25%; }
+.aligned td { overflow-wrap: anywhere; }
+/* A list of long names needs more room than a field usually takes. */
+.wide-choice { min-width: min(100%, calc(var(--ds-space-12) * 10)); }
 
 /* What React Aria would inject: see index.html. */
 @layer { [data-react-aria-pressable] { touch-action: pan-x pan-y pinch-zoom; } }

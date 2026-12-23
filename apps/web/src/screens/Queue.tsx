@@ -36,6 +36,16 @@ export function QueueScreen({ csrf, onExpired }: { csrf: string; onExpired: () =
               : <ConfirmButton key="pause" label="Mettre en pause" question="Ne plus distribuer de nouveau job ?" act={() => post('/queue/pause')} />}
           </div>
           <Search label="Filtrer par application ou opération" value={filter} onChange={setFilter} />
+          <DataTable title="En cours et en reprise" empty="Aucun job en cours."
+            headings={['Job', 'Application', 'Opération', 'État', 'Progression', 'Essai', 'Action']}
+            rows={matching(data.active, filter).map((job) => ({
+              id: job.id,
+              cells: [
+                <JobLink id={job.id} />, job.application, `${job.operationId} ${job.version}`,
+                <JobStatus state={job.status} detail={job.retryAt ? `après ${time(job.retryAt)}` : undefined} />,
+                job.progress === null ? '—' : <JobProgress id={job.id} value={job.progress} />, job.attempt, cancel(job),
+              ],
+            }))} />
           <DataTable title={`En attente (${data.total})`} empty="Aucun job en attente."
             headings={['Position', 'Job', 'Application', 'Opération', 'Créé', 'Attente', 'Action']}
             rows={matching(data.queued, filter).map((job) => ({
@@ -48,16 +58,6 @@ export function QueueScreen({ csrf, onExpired }: { csrf: string; onExpired: () =
               ],
             }))} />
           {data.total > data.queued.length && <p className="muted">Seuls les {data.queued.length} premiers jobs sont listés.</p>}
-          <DataTable title="En cours et en reprise" empty="Aucun job en cours."
-            headings={['Job', 'Application', 'Opération', 'État', 'Progression', 'Essai', 'Action']}
-            rows={matching(data.active, filter).map((job) => ({
-              id: job.id,
-              cells: [
-                <JobLink id={job.id} />, job.application, `${job.operationId} ${job.version}`,
-                <JobStatus state={job.status} detail={job.retryAt ? `après ${time(job.retryAt)}` : undefined} />,
-                job.progress === null ? '—' : <JobProgress id={job.id} value={job.progress} />, job.attempt, cancel(job),
-              ],
-            }))} />
         </>
       )}
     </div>

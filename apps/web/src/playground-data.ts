@@ -6,3 +6,11 @@ export function shownVersion<T extends Version>(operation: { defaultVersion: str
     ?? operation.versions.find((item) => !item.draft)
     ?? operation.versions[0];
 }
+
+/** The name of an operation in plain words. Its engine, written in brackets by the manifest, follows a dash. */
+export const operationName = (displayName: string | null | undefined, id: string) =>
+  displayName ? displayName.replace(/\s*\(([^()]*)\)$/, ' — $1') : id;
+
+/** The plain name first, the technical identifier in brackets. */
+export const operationLabel = (displayName: string | null | undefined, id: string) =>
+  displayName ? `${operationName(displayName, id)} (${id})` : id;

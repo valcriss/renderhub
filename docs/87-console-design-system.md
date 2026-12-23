@@ -26,6 +26,15 @@ versions de l'agent, activité du tableau de bord). La couleur suit le sens, le 
 
 La file, la fiche d'un job et le Playground montrent l'avancement avec `ProgressBar` et son pourcentage écrit.
 Sans mesure du serveur, aucune barre n'est affichée : la console n'invente pas d'avancement.
+La fiche d'un worker montre de même le téléchargement d'un provider ou d'un modèle, avec les volumes reçu et attendu.
+
+## Présentation des écrans
+- Sous le titre de chaque page, une phrase dit à quoi elle sert (`purpose` dans `screens.ts`).
+- Le Playground nomme d'abord en mots courants, puis donne l'identifiant technique entre parenthèses. Les aides
+  et exemples des champs sont dans `field-help.ts` : une version publiée est immuable, ces textes ne peuvent pas
+  vivre dans son manifeste. Un titre ou une description du manifeste passe avant.
+- File d'attente : le travail en cours est au-dessus de l'attente. Opérations : un seul tableau.
+- Les aperçus des assets et des voix s'ouvrent dans une boîte de dialogue.
 
 ## Politique de sécurité du contenu
 Elle ne change pas. React Aria injecte une balise `<style>` au premier bouton, que la politique refuserait :

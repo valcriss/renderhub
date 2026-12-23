@@ -21,7 +21,10 @@ export type Worker = {
 
 export type CatalogItem = { id: string; version: string; status: 'draft' | 'approved' | 'deprecated' };
 
-type Deployed = { version: string; catalogStatus: string; state: 'pending' | 'installing' | 'installed' | 'failed'; error?: string };
+type Deployed = {
+  version: string; catalogStatus: string; state: 'pending' | 'installing' | 'installed' | 'failed'; error?: string;
+  doneBytes?: number; totalBytes?: number;
+};
 export type Deployment = {
   providers: (Deployed & { providerId: string })[];
   models: (Deployed & { modelId: string; compatibility: { status: string; reasons: string[] } })[];
@@ -30,6 +33,14 @@ export type Deployment = {
 };
 
 export const INSTALL_STATE = { pending: 'En attente', installing: 'Installation', installed: 'Installé', failed: 'Échec' } as const;
+/** The download of an item, while the agent measures one. Verifying and unpacking have no measure. */
+export function downloadOf(item: { state: string; doneBytes?: number; totalBytes?: number }) {
+  const { state, doneBytes, totalBytes } = item;
+  if (state !== 'installing' || doneBytes === undefined || !totalBytes) return null;
+  return { percent: Math.min(100, Math.floor((doneBytes * 100) / totalBytes)), doneBytes, totalBytes };
+}
+
+export const INSTALL_TONE = { pending: 'warning', installing: 'primary', installed: 'success', failed: 'danger' } as const;
 export const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
 export const keyOf = (id: string, version: string) => `${id}@${version}`;
