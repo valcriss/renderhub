@@ -75,8 +75,10 @@ async function call(method, url, body, accepted = []) {
 }
 
 const providers = manifests('providers');
-const models = manifests('models');
-const operations = manifests('operations');
+// MiniMax H3 is outside the recipe: its licence needs a written authorisation first.
+const allowed = (id) => !id.startsWith('minimax') && !id.startsWith('comfyui.minimax');
+const models = manifests('models').filter((m) => allowed(m.id));
+const operations = manifests('operations').filter((m) => allowed(m.id));
 
 console.log('Licences des moteurs et des modèles à publier :');
 for (const manifest of [...providers, ...models]) {

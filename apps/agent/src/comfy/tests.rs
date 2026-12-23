@@ -255,7 +255,7 @@ async fn the_shipped_workflows_run_on_this_gpu() {
 
 /// Runs the cases of a JSON file with the shipped operations and prints their
 /// times, for a benchmark. Same variables as above, plus RENDERHUB_COMFY_CASES:
-/// `[{ "name", "operation", "parameters", "source"? }]`.
+/// `[{ "name", "operation", "parameters", "source"?, "last"? }]`.
 #[tokio::test]
 #[ignore = "needs a ComfyUI, its models and a GPU"]
 async fn measure_the_cases_of_a_file() {
@@ -281,15 +281,16 @@ async fn measure_the_cases_of_a_file() {
             "output": manifest["outputs"][0]["name"], "contentType": manifest["outputs"][0]["mimeTypes"][0],
         });
         let mut job = execution(&folder, definition, case["parameters"].clone());
-        if let Some(source) = case["source"].as_str() {
-            job.inputs.push(InputFile {
-                name: manifest["inputs"][0]["name"].as_str().unwrap().into(),
-                path: PathBuf::from(source),
-                content_type: manifest["inputs"][0]["mimeTypes"][0]
-                    .as_str()
-                    .unwrap()
-                    .into(),
-            });
+        // The pictures of the case, in the order of the inputs of the operation.
+        for (index, key) in ["source", "last"].into_iter().enumerate() {
+            if let Some(source) = case[key].as_str() {
+                let input = &manifest["inputs"][index];
+                job.inputs.push(InputFile {
+                    name: input["name"].as_str().unwrap().into(),
+                    path: PathBuf::from(source),
+                    content_type: input["mimeTypes"][0].as_str().unwrap().into(),
+                });
+            }
         }
         let start = now();
         let produced = run(&launch, &job, &results.join(format!("{name}.log"))).await;

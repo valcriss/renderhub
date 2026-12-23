@@ -9,7 +9,7 @@ Statuts revus le 22 décembre 2026 à partir des documents de validation et des 
 | Ticket | Ce qui manque |
 |---|---|
 | RH-51 | Release publique. |
-| RH-52 | Optionnel. Non commencé. |
+| RH-52 | Optionnel. [Essais GPU réussis](90-rh-52-validation.md) ; en attente de l'autorisation écrite de MiniMax. |
 
 ## Ordre suggéré
 1. Spikes P0 + socle en parallèle logique ; documenter les décisions avant dépendances irréversibles.
