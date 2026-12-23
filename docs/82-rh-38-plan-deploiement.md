@@ -98,6 +98,12 @@ Tests locaux réussis avec le SDK MCP, OAuth, PostgreSQL et RustFS. Relecture id
 
 **Recette ChatGPT réussie le 20 décembre 2026 à 17:06 UTC.** Après actualisation du connecteur, la conversation déjà ouverte exposait encore les 15 anciens outils. Une nouvelle conversation ChatGPT a transmis `rh38.txt` par `import_asset_inline`. Le serveur a enregistré le fichier en état `ready`. Relecture par `list_assets` et `get_asset`, SHA-256 `330f5e3243cf90983af46b7bf866e94fb29c76ec62f4b71635d9e5229e430a31`. Lecture indépendante dans RustFS identique aux cinq octets de `RH-38`. Suppression du seul fichier d’essai confirmée par `delete_asset`. RH-38 et AC-16 sont validés dans ce périmètre. Le transfert direct ChatGPT vers S3 et la conversion automatique d’une pièce jointe native en octets restent hors de cette preuve.
 
+## Nouvelle console
+
+Le 23 décembre 2026, après réussite de la CI et de CodeQL sur le commit `20fd7bd`, déploiement via Infrastructure de la révision 3 de `renderhub`. Seule la variable `RENDERHUB_IMAGE` change, de `renderhub-server:ab66c13` à `renderhub-server:20fd7bd`. Aucun changement de schéma ni de Compose. L'image apporte la console sur le Backoffice Design System et RH-42 (essai d'un brouillon depuis le Playground).
+
+Vérifié après démarrage : quatre conteneurs sains, console et métadonnées OAuth en 200, `/mcp` anonyme en 401, lecture non signée du stockage en 403, page de connexion affichée sans violation CSP observée. Les écrans derrière la connexion n'ont pas été vérifiés sur le serveur. Pour revenir en arrière, rétablir `renderhub-server:ab66c13` dans Infrastructure et déployer la révision obtenue.
+
 ## Guide pour un compte de test
 
 1. Dans la console RenderHub, créer deux applications de test distinctes et actives. Publier une opération de test sans coût, par exemple `mock.echo` sur une instance de recette qui l’autorise.
