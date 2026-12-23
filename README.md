@@ -15,7 +15,7 @@ Premier cas d'usage : ContentShip, pour la production de contenus de promotion d
 
 ## Statut
 
-Le MVP est implémenté en `0.1.0` : serveur, console web, API REST, MCP avec OAuth, agent Windows et moteurs ComfyUI, Qwen3-TTS, Chatterbox, Whisper, Remotion et FFmpeg. La [recette de bout en bout](docs/89-rh-50-validation.md) a été exécutée sur un serveur et un PC. **Aucune release n’est publiée** ([préparation](docs/92-rh-51-preparation.md)). Les compatibilités et les limites mesurées sont dans les fiches de validation de `docs/` ; rien n’est garanti au-delà.
+Le MVP est implémenté, en version `1.0.0` : serveur, console web, API REST, MCP avec OAuth, agent Windows et moteurs ComfyUI, Qwen3-TTS, Chatterbox, Whisper, Remotion et FFmpeg. La [recette de bout en bout](docs/89-rh-50-validation.md) a été exécutée sur un serveur et un PC. **Aucune release n’est publiée** ([préparation](docs/92-rh-51-preparation.md)). Les compatibilités et les limites mesurées sont dans les fiches de validation de `docs/` ; rien n’est garanti au-delà.
 
 Pour installer et utiliser RenderHub : [guide utilisateur](docs/91-guide-utilisateur.md).
 

@@ -14,7 +14,8 @@ const versions = [
   ...['package.json', 'apps/server/package.json', 'apps/web/package.json', 'apps/mcp/package.json', 'packages/contracts/package.json']
     .map((path) => [path, JSON.parse(read(path)).version]),
   found('Cargo.toml', /\[workspace\.package\][^[]*?^version\s*=\s*"([^"]+)"/ms),
-  found('apps/server/src/version.ts', /PRODUCT_VERSION = '([^']+)'/),
+  ...['apps/server', 'apps/web', 'apps/mcp']
+    .map((app) => found(`${app}/src/version.ts`, /PRODUCT_VERSION = '([^']+)'/)),
 ];
 
 const expected = process.argv[2] ?? versions[0][1];

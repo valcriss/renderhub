@@ -1,6 +1,6 @@
 # Guide utilisateur
 
-Ce guide va de l'installation du serveur au premier job. Il décrit la version `0.1.0`, **pas encore publiée** :
+Ce guide va de l'installation du serveur au premier job. Il décrit la version `1.0.0`, **pas encore publiée** :
 tant qu'aucune release n'existe, le serveur et l'agent se construisent depuis les sources.
 
 ## Ce qu'il faut
@@ -34,7 +34,7 @@ docker compose up -d --build
 Avec une image publiée, quand une release existera :
 
 ```sh
-RENDERHUB_VERSION=0.1.0 docker compose -f compose.yaml -f packaging/server/release.yaml up -d
+RENDERHUB_VERSION=1.0.0 docker compose -f compose.yaml -f packaging/server/release.yaml up -d
 ```
 
 Le reverse proxy envoie le domaine de l'application vers le service `server`, port 3000, **tous chemins

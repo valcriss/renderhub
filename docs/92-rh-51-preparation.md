@@ -26,18 +26,21 @@ relecteur obligatoire avant le premier tag.
 La signature de mise à jour des agents reste hors de la CI : la clé privée ne quitte pas l'administrateur, qui
 signe les deux programmes puis importe les fichiers dans la console.
 
-## Décisions qui reviennent à l'exploitant
+## Décisions de l'exploitant, le 23 décembre 2026
 
-1. **Licence du design system.** `vendor/` contient les archives du Backoffice Design System, dont le dépôt ne
-   déclare aucune licence, alors que la console publiée l'embarque. Il faut lui en donner une (MIT ou
-   Apache-2.0 conviendraient) puis reconstruire les archives. **Bloquant.**
-2. **MSI non signé.** Le publier tel quel (avertissement de Windows) ou acheter un certificat. Décision P11 du
-   MVP : pas de certificat.
-3. **MiniMax H3.** Le catalogue public contient des manifestes sans aucun poids, et l'opération reste en
-   brouillon. La licence exclut plusieurs territoires sans autorisation écrite, non reçue. Les garder avec cet
-   avertissement, ou les retirer avant la release.
-4. **Numéro de la première version** (`0.1.0` aujourd'hui) et **visibilité du paquet GHCR** à passer en public
-   après le premier push.
+- **MSI non signé** : publié tel quel, sans certificat (P11). Windows affiche un avertissement.
+- **MiniMax H3** : les manifestes restent au catalogue avec leur avertissement de licence, l'opération en
+  brouillon et sans aucun poids distribué. L'autorisation écrite de MiniMax n'est pas reçue.
+- **Première version** : `1.0.0`. Un serveur `1.0.0` ne donne aucun job à un agent `0.1.0` : mettre à jour les
+  deux ensemble.
+
+## Décision encore ouverte
+
+**Licence du design system (bloquant).** `vendor/` contient les archives du Backoffice Design System, développé
+par les mêmes auteurs, dont le dépôt ne déclare aucune licence, alors que la console publiée l'embarque. Les
+auteurs peuvent le distribuer, mais ceux qui reçoivent RenderHub n'ont aucun droit écrit sur cette partie. Il
+suffit de le déclarer sous Apache-2.0, dans RenderHub ou dans son propre dépôt. Le paquet GHCR, privé à la
+première publication, devra aussi être rendu public.
 
 ## Restes avant le tag
 
