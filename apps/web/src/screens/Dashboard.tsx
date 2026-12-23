@@ -1,21 +1,15 @@
 import type { ReactNode } from 'react';
-import { Badge, InfoPanel, type BadgeProps } from '@valcriss/backoffice-ds-ui';
-import { DataTable, JobLink, JobStatus, Live, Section, time } from '../ui.tsx';
+import { InfoPanel } from '@valcriss/backoffice-ds-ui';
+import { DataTable, JobLink, JobStatus, Live, Section, Status, time } from '../ui.tsx';
 import {
-  activeJobs, blockMessage, formatBytes, formatPercent, formatUse, updateAlerts, WORKER_STATUS,
-  type Dashboard, type WorkerStatus,
+  activeJobs, blockMessage, formatBytes, formatPercent, formatUse, updateAlerts, WORKER_HELP, WORKER_STATUS,
+  WORKER_TONE, type Dashboard, type WorkerStatus,
 } from '../dashboard-data.ts';
 import { usePolling } from '../usePolling.ts';
 
-// The word says the status; the colour only helps to find it.
-const TONE: Record<WorkerStatus, NonNullable<BadgeProps['variant']>> = {
-  ready: 'success', busy: 'primary', offline: 'secondary', paused: 'warning', unavailable: 'warning',
-  not_ready: 'warning', mismatch: 'danger',
-};
-
-function Metric({ title, value, detail }: { title: string; value: ReactNode; detail?: string }) {
+function Metric({ title, help, value, detail }: { title: string; help: string; value: ReactNode; detail?: string }) {
   return (
-    <Section title={title}>
+    <Section title={title} help={help}>
       <p className="metric">{value}</p>
       {detail && <p className="muted">{detail}</p>}
     </Section>
@@ -41,14 +35,14 @@ export function DashboardScreen({ onExpired }: { onExpired: () => void }) {
             <InfoPanel key={message} variant="danger" announce>{message} <a href="#/releases">Versions de l’agent</a></InfoPanel>
           ))}
           <div className="cards">
-            <Metric title="Workers prêts" value={`${count('ready')} / ${workers.length}`}
+            <Metric title="Workers prêts" help={`${WORKER_HELP} Un worker prêt peut en prendre un maintenant.`} value={`${count('ready')} / ${workers.length}`}
               detail={`${count('busy')} occupé(s), ${count('offline')} hors ligne`} />
-            <Metric title="Jobs en file" value={data.jobs.queued ?? 0} detail={`${activeJobs(data.jobs)} en cours`} />
-            <Metric title="Jobs terminés" value={data.jobs.completed ?? 0}
+            <Metric title="Jobs en file" help="Un job est une demande de génération. Il attend son tour dans la file." value={data.jobs.queued ?? 0} detail={`${activeJobs(data.jobs)} en cours`} />
+            <Metric title="Jobs terminés" help="Jobs dont le résultat a été produit et enregistré." value={data.jobs.completed ?? 0}
               detail={`${data.jobs.failed ?? 0} échoué(s), ${data.jobs.cancelled ?? 0} annulé(s)`} />
-            <Metric title="Stockage" value={formatBytes(data.storage.bytes)} detail={`${data.storage.assets} asset(s)`} />
+            <Metric title="Stockage" help="Place occupée par les assets : les fichiers importés ou produits." value={formatBytes(data.storage.bytes)} detail={`${data.storage.assets} asset(s)`} />
           </div>
-          <DataTable title="Workers" empty="Aucun worker enregistré."
+          <DataTable title="Workers" help={`${WORKER_HELP} GPU : puce graphique ; VRAM : sa mémoire ; RAM : mémoire du PC.`} empty="Aucun worker enregistré."
             headings={['Nom', 'État', 'Version', 'GPU', 'VRAM', 'RAM', 'Disque libre', 'Température', 'Dernier contact']}
             rows={workers.map((worker) => {
               // Measures of a silent worker are old: they are not shown as current.
@@ -57,10 +51,8 @@ export function DashboardScreen({ onExpired }: { onExpired: () => void }) {
                 id: worker.id,
                 cells: [
                   worker.label,
-                  <span className="row">
-                    <Badge variant={TONE[worker.status]}>{WORKER_STATUS[worker.status]}</Badge>
-                    {worker.status === 'unavailable' && worker.reason && <span className="muted">{worker.reason}</span>}
-                  </span>,
+                  <Status tone={WORKER_TONE[worker.status]} label={WORKER_STATUS[worker.status]}
+                    detail={worker.status === 'unavailable' ? worker.reason ?? undefined : undefined} />,
                   worker.version ?? '—',
                   formatPercent(metrics?.gpuPercent),
                   formatUse(metrics?.vramUsedBytes, metrics?.vramTotalBytes),
@@ -71,7 +63,7 @@ export function DashboardScreen({ onExpired }: { onExpired: () => void }) {
                 ],
               };
             })} />
-          <DataTable title="Activité récente" empty="Aucun job." headings={['Job', 'Application', 'Opération', 'État', 'Mis à jour']}
+          <DataTable title="Activité récente" help="Les derniers jobs. Application : le logiciel qui a fait la demande ; opération : ce qu’il a demandé." empty="Aucun job." headings={['Job', 'Application', 'Opération', 'État', 'Mis à jour']}
             rows={data.recent.map((job) => ({
               id: job.id,
               cells: [

@@ -53,7 +53,7 @@ function Import({ applications, csrf, done, close }: { applications: Application
       done(file.name);
       close();
     }}>
-      <Choice label="Application" placeholder="Choisir…" value={applicationId} change={setApplicationId}
+      <Choice label="Application" description="Le fichier lui appartiendra." placeholder="Choisir…" value={applicationId} change={setApplicationId}
         options={applications.filter((item) => item.enabled).map((item) => ({ id: item.id, label: item.name }))} />
       <FileInput label="Fichier" description="64 Mio au plus." onChange={(files) => setFile(files[0])} />
     </Form>
@@ -89,18 +89,18 @@ export function AssetsScreen({ csrf, onExpired }: Props) {
         </DialogButton>
         {imported && <span role="status">{imported}</span>}
       </div>
-      <div className="row-end">
-        <Choice label="Application" blank="Toutes" value={filters.applicationId} change={(value) => filter({ applicationId: value })}
+      <div className="fields">
+        <Choice label="Application" description="Propriétaire du fichier." blank="Toutes" value={filters.applicationId} change={(value) => filter({ applicationId: value })}
           options={applications.map((item) => ({ id: item.id, label: item.name }))} />
-        <Choice label="Type" blank="Tous" value={filters.kind} change={(value) => filter({ kind: value })}
+        <Choice label="Type" description="Nature du fichier." blank="Tous" value={filters.kind} change={(value) => filter({ kind: value })}
           options={[{ id: 'image', label: 'Images' }, { id: 'audio', label: 'Audio' }, { id: 'video', label: 'Vidéos' }, { id: 'other', label: 'Autres' }]} />
-        <Choice label="État" value={filters.state} change={(value) => filter({ state: value })}
+        <Choice label="État" description="Disponibilité du fichier." value={filters.state} change={(value) => filter({ state: value })}
           options={[{ id: 'ready', label: 'Prêts' }, { id: 'staging', label: 'Imports en cours' }, { id: 'deleted', label: 'Supprimés' }]} />
-        <TextInput label="Nom" value={filters.q} onChange={(value) => filter({ q: value })} />
+        <TextInput label="Nom" description="Tout ou partie du nom." value={filters.q} onChange={(value) => filter({ q: value })} />
       </div>
       {data && (
         <>
-          <DataTable title="Fichiers" empty="Aucun fichier." headings={['Nom', 'Application', 'Type', 'Taille', 'Créé', 'État', 'Actions']}
+          <DataTable title="Fichiers" help="Les assets : fichiers importés ou produits. Un fichier utilisé par un job ne peut pas être supprimé." empty="Aucun fichier." headings={['Nom', 'Application', 'Type', 'Taille', 'Créé', 'État', 'Actions']}
             rows={data.items.map((asset) => ({
               id: asset.id,
               cells: [

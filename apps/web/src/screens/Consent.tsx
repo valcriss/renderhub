@@ -62,7 +62,7 @@ export function ConsentScreen({ uid, csrf, onExpired }: Props) {
             <dt>Nom annoncé par le client (non vérifié)</dt>
             <dd className="wrap">{request.clientName || '—'}</dd>
           </dl>
-          <Choice label="Application" isRequired placeholder="Choisir…" value={applicationId} change={setApplicationId}
+          <Choice label="Application" description="Le client agira au nom de cette application, et ne verra que ses jobs et ses fichiers." isRequired placeholder="Choisir…" value={applicationId} change={setApplicationId}
             options={applications.map((item) => ({ id: item.id, label: item.name }))} />
           {applications.length === 0 && <p>Aucune application disponible : <a href="#/applications">créez-en une</a>, puis relancez la connexion.</p>}
           <div className="row">

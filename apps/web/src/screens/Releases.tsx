@@ -40,7 +40,7 @@ function Import({ csrf, done, close }: { csrf: string; done: () => void; close: 
         done();
       }
     }}>
-      <FileInput label="Version signée" description={`Les fichiers ${FILES.join(', ')}.`} multiple onChange={setSelected} />
+      <FileInput label="Version signée" description={`Sélectionnez ensemble les fichiers ${FILES.join(', ')}. La signature prouve leur origine.`} multiple onChange={setSelected} />
     </Form>
   );
 }
@@ -75,13 +75,13 @@ export function ReleasesScreen({ csrf, onExpired }: { csrf: string; onExpired: (
       <Live at={releases.at} lost={releases.lost} refresh={refresh} />
       {server && <p>Version du serveur : <strong>{server}</strong>. Seule cette version peut être déployée.</p>}
       <div className="row">
-        <DialogButton label="Importer une version" variant="primary">
+        <DialogButton label="Importer une version" help="Ajoute au serveur une nouvelle version de l’agent, le programme installé sur les PC." variant="primary">
           {(close) => <Import csrf={csrf} done={refresh} close={close} />}
         </DialogButton>
       </div>
       <Problem>{error}</Problem>
       {releases.data && (
-        <DataTable title="Versions importées" empty="Aucune version importée." headings={['Version', 'État', 'Importée le']}
+        <DataTable title="Versions importées" help="Une version est « prête » quand tous ses fichiers ont été reçus." empty="Aucune version importée." headings={['Version', 'État', 'Importée le']}
           rows={releases.data.items.map((release) => ({
             id: release.version,
             cells: [
@@ -94,14 +94,14 @@ export function ReleasesScreen({ csrf, onExpired }: { csrf: string; onExpired: (
       )}
       {workers.data && (
         <>
-          <DataTable title="Workers à mettre à jour" empty="Tous les agents connus ont la version du serveur."
+          <DataTable title="Workers à mettre à jour" help="PC dont l’agent n’a pas la version du serveur : ils ne reçoivent plus de job." empty="Tous les agents connus ont la version du serveur."
             headings={['Worker', 'Version', 'Mettre à jour']}
             rows={late.map((worker) => ({
               id: worker.id,
               cells: [
                 worker.label, worker.version,
                 updating.has(worker.label) ? <Status tone="primary" label="En cours" /> : (
-                  <Checkbox label={`Mettre à jour ${worker.label}`} isSelected={!excluded.includes(worker.id)}
+                  <Checkbox label={`Mettre à jour ${worker.label}`} description="Décochez pour le laisser tel quel." isSelected={!excluded.includes(worker.id)}
                     onChange={(checked) => setExcluded(checked ? excluded.filter((id) => id !== worker.id) : [...excluded, worker.id])} />
                 ),
               ],
@@ -117,7 +117,7 @@ export function ReleasesScreen({ csrf, onExpired }: { csrf: string; onExpired: (
         </>
       )}
       {deployments.data && (
-        <DataTable title="Mises à jour" empty="Aucune mise à jour demandée." headings={['Worker', 'Version', 'État', 'Code', 'Dernière nouvelle', 'Action']}
+        <DataTable title="Mises à jour" help="Suivi de chaque mise à jour. En cas d’échec, l’agent reprend l’ancienne version. Code : cause de l’échec." empty="Aucune mise à jour demandée." headings={['Worker', 'Version', 'État', 'Code', 'Dernière nouvelle', 'Action']}
           rows={deployments.data.items.map((deployment) => ({
             id: deployment.id,
             cells: [

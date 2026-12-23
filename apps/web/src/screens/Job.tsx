@@ -102,10 +102,10 @@ export function JobScreen({ jobId, csrf, onExpired }: { jobId: string; csrf: str
                 : <ConfirmButton label="Relancer" question="Créer un nouveau job avec la même demande ?" act={retry} />)}
             </div>
           </Section>
-          <Section title="Paramètres">
+          <Section title="Paramètres" help="Les réglages envoyés avec la demande, au format technique JSON.">
             <pre>{JSON.stringify(job.parameters, null, 2)}</pre>
           </Section>
-          <DataTable title="Entrées" empty="Aucun fichier en entrée." headings={['Nom', 'Fichier', 'Taille', 'Liens']}
+          <DataTable title="Entrées" help="Les fichiers fournis au job. Les liens de téléchargement expirent après quelques minutes." empty="Aucun fichier en entrée." headings={['Nom', 'Fichier', 'Taille', 'Liens']}
             rows={job.inputs.map((input, index) => ({
               id: `${input.name}-${index}`,
               cells: [
@@ -115,7 +115,7 @@ export function JobScreen({ jobId, csrf, onExpired }: { jobId: string; csrf: str
                   : 'Fichier supprimé',
               ],
             }))} />
-          <DataTable title="Sorties" empty="Aucun résultat." headings={['Nom', 'Type', 'Taille', 'Liens']}
+          <DataTable title="Sorties" help="Les fichiers produits par le job." empty="Aucun résultat." headings={['Nom', 'Type', 'Taille', 'Liens']}
             rows={job.outputs.map((output) => ({
               id: output.assetId,
               cells: [
@@ -123,7 +123,7 @@ export function JobScreen({ jobId, csrf, onExpired }: { jobId: string; csrf: str
                 <FileLinks jobId={job.id} assetId={output.assetId} contentType={output.contentType} onExpired={onExpired} />,
               ],
             }))} />
-          <DataTable title="Essais" empty="Aucun worker n’a encore pris ce job."
+          <DataTable title="Essais" help="Chaque tentative par un PC. « Bail expiré » : le PC n’a plus donné de nouvelles à temps." empty="Aucun worker n’a encore pris ce job."
             headings={['Numéro', 'Worker', 'État', 'Début', 'Fin', 'Erreur']}
             rows={job.attempts.map((attempt) => ({
               id: String(attempt.ordinal),

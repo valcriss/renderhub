@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Badge, Button, Checkbox, InfoPanel, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api, ApiError } from '../api.ts';
 import { usePolling } from '../usePolling.ts';
-import { ConfirmButton, DataTable, DialogButton, Form, JobLink, Live, Problem, refusal, Section, time } from '../ui.tsx';
+import { ConfirmButton, DataTable, DialogButton, Form, JobLink, Live, Problem, refusal, Section, Status, time } from '../ui.tsx';
 
 type Application = { id: string; name: string; enabled: boolean; internal: boolean; createdAt: string };
 type Key = { id: string; prefix: string; createdAt: string; lastUsedAt: string | null; revokedAt: string | null };
@@ -13,6 +13,7 @@ type Delivery = {
 };
 type Props = { csrf: string; onExpired: () => void };
 const DELIVERY = { pending: 'En attente', delivered: 'Livrée', dead: 'Abandonnée' } as const;
+const DELIVERY_TONE = { pending: 'warning', delivered: 'success', dead: 'danger' } as const;
 
 /** Shown once, at its creation: the server does not give it again. */
 function Secret({ label, value, close }: { label: string; value: string; close: () => void }) {
@@ -33,19 +34,21 @@ function Keys({ application, csrf, onExpired }: Props & { application: Applicati
 
   return (
     <div className="stack-tight">
-      <DataTable title="Clés API" empty="Aucune clé." headings={['Préfixe', 'Créée', 'Dernière utilisation', 'État']}
+      <DataTable title="Clés API" help="Une clé est le mot de passe d’un programme. Seul son début (préfixe) reste visible." empty="Aucune clé." headings={['Préfixe', 'Créée', 'Dernière utilisation', 'État', 'Action']}
         rows={(data?.items ?? []).map((key) => ({
           id: key.id,
           cells: [
             <span className="mono">{key.prefix}</span>, time(key.createdAt), time(key.lastUsedAt),
-            key.revokedAt ? `Révoquée le ${time(key.revokedAt)}` : (
+            key.revokedAt ? <Status tone="secondary" label="Révoquée" detail={`Révoquée le ${time(key.revokedAt)}`} />
+              : <Status tone="success" label="Active" />,
+            key.revokedAt ? '' : (
               <ConfirmButton label="Révoquer" question="Refuser cette clé dès maintenant ? C’est définitif." variant="danger"
                 act={async () => { await api('DELETE', `${base}/${key.id}`, { csrf }); refresh(); }} />
             ),
           ],
         }))} />
       <div className="row">
-        <ConfirmButton label="Créer une clé" question="Créer une nouvelle clé pour cette application ?"
+        <ConfirmButton label="Créer une clé" help="Code secret que l’application présente à chaque demande." question="Créer une nouvelle clé pour cette application ?"
           act={async () => { setCreated((await api<{ key: string }>('POST', base, { csrf })).key); refresh(); }} />
       </div>
       {created && <Secret label="Clé API" value={created} close={() => setCreated('')} />}
@@ -61,12 +64,14 @@ function Grants({ application, csrf, onExpired }: Props & { application: Applica
 
   return (
     <div className="stack-tight">
-      <DataTable title="Accès OAuth" empty="Aucun client connecté." headings={['Client', 'Retour vers', 'Autorisé', 'Dernière utilisation', 'État']}
+      <DataTable title="Accès OAuth" help="Assistants (ChatGPT, Claude…) que vous avez autorisés à se connecter sans clé." empty="Aucun client connecté." headings={['Client', 'Retour vers', 'Autorisé', 'Dernière utilisation', 'État', 'Action']}
         rows={(data?.items ?? []).map((grant) => ({
           id: grant.id,
           cells: [
             grant.clientName || '—', <span className="mono">{grant.redirectHost}</span>, time(grant.createdAt), time(grant.lastUsedAt),
-            grant.revokedAt ? `Révoqué le ${time(grant.revokedAt)}` : (
+            grant.revokedAt ? <Status tone="secondary" label="Révoqué" detail={`Révoqué le ${time(grant.revokedAt)}`} />
+              : <Status tone="success" label="Actif" />,
+            grant.revokedAt ? '' : (
               <ConfirmButton label="Révoquer" question="Couper cet accès dès maintenant ? C’est définitif." variant="danger"
                 act={async () => { await api('DELETE', `${base}/${encodeURIComponent(grant.id)}`, { csrf }); refresh(); }} />
             ),
@@ -99,9 +104,9 @@ function WebhookForm({ base, csrf, initial, saved }: {
 
   return (
     <form onSubmit={save} className="stack">
-      <TextInput label="Adresse" type="url" isRequired value={url} onChange={setUrl} />
-      <Checkbox label="Actif" isSelected={enabled} onChange={setEnabled} />
-      <Checkbox label="Envoyer aussi les changements d’état" isSelected={statusChanges} onChange={setStatusChanges} />
+      <TextInput label="Adresse" description="Adresse web de l’application, qui recevra les notifications." type="url" isRequired value={url} onChange={setUrl} />
+      <Checkbox label="Actif" description="Décoché, rien n’est envoyé." isSelected={enabled} onChange={setEnabled} />
+      <Checkbox label="Envoyer aussi les changements d’état" description="Un message à chaque étape du job, pas seulement à la fin." isSelected={statusChanges} onChange={setStatusChanges} />
       <div className="row"><Button type="submit" variant="primary">Enregistrer</Button></div>
       {message && <p role="status">{message}</p>}
     </form>
@@ -133,7 +138,7 @@ function Webhooks({ application, csrf, onExpired }: Props & { application: Appli
 
   return (
     <div className="stack">
-      <Section title="Webhook">
+      <Section title="Webhook" help="Message que RenderHub envoie à l’application quand un job avance. Le secret prouve qu’il vient bien de RenderHub.">
         <Problem>{error}</Problem>
         {config === null && <p>Aucun webhook : l’application lit l’état de ses jobs par l’API.</p>}
         {config !== undefined && (
@@ -143,19 +148,19 @@ function Webhooks({ application, csrf, onExpired }: Props & { application: Appli
         {secret && <Secret label="Secret de signature" value={secret} close={() => setSecret('')} />}
         {config && (
           <div className="row">
-            <ConfirmButton label="Renouveler le secret" question="L’ancien secret ne signera plus rien. Continuer ?"
+            <ConfirmButton label="Renouveler le secret" help="Remplace le code qui signe les messages." question="L’ancien secret ne signera plus rien. Continuer ?"
               act={async () => setSecret((await api<{ secret: string }>('POST', `${base}/secret`, { csrf })).secret)} />
             <ConfirmButton label="Supprimer le webhook" question="Supprimer et abandonner les envois en attente ?" variant="danger"
               act={async () => { await api('DELETE', base, { csrf }); setSecret(''); setRound((value) => value + 1); deliveries.refresh(); }} />
           </div>
         )}
       </Section>
-      <DataTable title="Derniers envois" empty="Aucun envoi." headings={['Date', 'Événement', 'Job', 'État', 'Essais', 'Réponse', 'Action']}
+      <DataTable title="Derniers envois" help="Notifications envoyées. Réponse : code renvoyé par l’application, 200 quand tout va bien." empty="Aucun envoi." headings={['Date', 'Événement', 'Job', 'État', 'Essais', 'Réponse', 'Action']}
         rows={(deliveries.data?.items ?? []).map((delivery) => ({
           id: delivery.id,
           cells: [
             time(delivery.createdAt), delivery.type, delivery.jobId ? <JobLink id={delivery.jobId} /> : '—',
-            DELIVERY[delivery.status], delivery.attempts, delivery.lastStatusCode ?? delivery.lastError ?? '—',
+            <Status tone={DELIVERY_TONE[delivery.status]} label={DELIVERY[delivery.status]} />, delivery.attempts, delivery.lastStatusCode ?? delivery.lastError ?? '—',
             <ConfirmButton label="Renvoyer" question="Renvoyer le même événement ?"
               act={async () => { await api('POST', `${base}/deliveries/${delivery.id}/replay`, { csrf }); deliveries.refresh(); }} />,
           ],
@@ -217,7 +222,7 @@ function Creation({ csrf, done, close }: { csrf: string; done: () => void; close
       close();
       window.location.hash = `#/applications/${created.id}`;
     }}>
-      <TextInput label="Nom de la nouvelle application" isRequired value={name} onChange={setName} />
+      <TextInput label="Nom de la nouvelle application" description="Le logiciel qui enverra des demandes." isRequired value={name} onChange={setName} />
     </Form>
   );
 }
@@ -230,12 +235,12 @@ export function ApplicationsScreen({ applicationId, csrf, onExpired }: Props & {
     <div className="stack">
       <Live at={at} lost={lost} refresh={refresh} />
       <div className="row">
-        <DialogButton label="Nouvelle application" variant="primary">
+        <DialogButton label="Nouvelle application" help="Une application est un logiciel autorisé à demander des générations." variant="primary">
           {(close) => <Creation csrf={csrf} done={refresh} close={close} />}
         </DialogButton>
       </div>
       {data && (
-        <DataTable title="Applications" empty="Aucune application." headings={['Nom', 'État', 'Créée']}
+        <DataTable title="Applications" help="Cliquez sur un nom pour gérer ses clés, ses accès et ses notifications." empty="Aucune application." headings={['Nom', 'État', 'Créée']}
           rows={data.items.map((item) => ({
             id: item.id,
             cells: [
@@ -243,7 +248,7 @@ export function ApplicationsScreen({ applicationId, csrf, onExpired }: Props & {
                 <a href={`#/applications/${item.id}`} aria-current={item.id === applicationId ? 'true' : undefined}>{item.name}</a>
                 {item.internal ? <Badge>interne</Badge> : null}
               </span>,
-              item.enabled ? 'Active' : 'Désactivée',
+              <Status tone={item.enabled ? 'success' : 'secondary'} label={item.enabled ? 'Active' : 'Désactivée'} />,
               time(item.createdAt),
             ],
           }))} />

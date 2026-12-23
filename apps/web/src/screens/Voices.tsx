@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Button, Checkbox, Dialog, FileInput, TextArea, TextInput } from '@valcriss/backoffice-ds-ui';
+import { Badge, Button, Checkbox, Dialog, FileInput, TextArea, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api, upload } from '../api.ts';
 import { usePolling } from '../usePolling.ts';
-import { Choice, ConfirmButton, DataTable, DialogButton, Form, invalid, JobLink, Live, Media, Problem, refusal, time } from '../ui.tsx';
+import { JOB_STATE, JOB_TONE } from '../dashboard-data.ts';
+import { Choice, ConfirmButton, DataTable, DialogButton, Form, invalid, JobLink, Live, Media, Problem, refusal, Status, time } from '../ui.tsx';
 
 type Voice = {
   id: string; application: string; name: string; language: string; referenceAssetId: string; referenceText: string;
@@ -43,12 +44,12 @@ function Creation({ applications, csrf, done, close }: { applications: Applicati
         done();
       }
     }}>
-      <Choice label="Application" isRequired placeholder="Choisir…" value={applicationId} change={setApplicationId}
+      <Choice label="Application" description="Elle seule pourra utiliser cette voix." isRequired placeholder="Choisir…" value={applicationId} change={setApplicationId}
         options={applications.filter((item) => item.enabled).map((item) => ({ id: item.id, label: item.name }))} />
-      <TextInput label="Nom" isRequired value={name} onChange={setName} />
-      <FileInput label="Enregistrement (10 à 20 s, français)" accept=".wav,.mp3,.flac,.ogg" isRequired onChange={(files) => setRecording(files[0])} />
-      <TextArea label="Texte exact de l’enregistrement" isRequired maxLength={1000} rows={2} value={referenceText} onChange={setReferenceText} />
-      <TextInput label="Personne enregistrée" isRequired value={consentBy} onChange={setConsentBy} />
+      <TextInput label="Nom" description="Pour reconnaître la voix." isRequired value={name} onChange={setName} />
+      <FileInput label="Enregistrement (10 à 20 s, français)" description="Une seule personne, sans bruit de fond. WAV, MP3, FLAC ou Ogg." accept=".wav,.mp3,.flac,.ogg" isRequired onChange={(files) => setRecording(files[0])} />
+      <TextArea label="Texte exact de l’enregistrement" description="Mot pour mot ce qui est dit : la voix est apprise à partir des deux." isRequired maxLength={1000} rows={2} value={referenceText} onChange={setReferenceText} />
+      <TextInput label="Personne enregistrée" description="Nom de la personne qui a donné son accord." isRequired value={consentBy} onChange={setConsentBy} />
       <Checkbox label="Cette personne a accepté que sa voix soit clonée pour cette application." isRequired isSelected={consent} onChange={setConsent} />
     </Form>
   );
@@ -74,7 +75,7 @@ export function VoicesScreen({ csrf, onExpired }: { csrf: string; onExpired: () 
     <div className="stack">
       <Live at={voices.at} lost={voices.lost} refresh={voices.refresh} />
       <div className="row">
-        <DialogButton label="Nouvelle voix" variant="primary">
+        <DialogButton label="Nouvelle voix" help="Imite une voix à partir d’un court enregistrement, avec l’accord de la personne." variant="primary">
           {(close) => <Creation applications={applications.data?.items ?? []} csrf={csrf} done={voices.refresh} close={close} />}
         </DialogButton>
       </div>
@@ -83,21 +84,28 @@ export function VoicesScreen({ csrf, onExpired }: { csrf: string; onExpired: () 
         <div className="stack wrap">{player && <Media type="audio" url={player.url} name={player.name} />}</div>
       </Dialog>
       {voices.data && (
-        <DataTable title="Voix" empty="Aucune voix." headings={['Nom', 'Application', 'Consentement', 'Créée le', 'Écouter', 'Action']}
+        <DataTable title="Voix" help="Consentement : la personne qui a accepté. Échantillon : une phrase d’essai dite par la voix imitée." empty="Aucune voix." headings={['Nom', 'Application', 'État', 'Consentement', 'Créée le', 'Écouter', 'Action']}
           rows={voices.data.items.map((voice) => ({
             id: voice.id,
             cells: [
               <div className="stack-tight wrap">
-                <span>{voice.name}{voice.disabledAt ? ' (désactivée)' : ''}</span>
+                <span>{voice.name}</span>
                 <code className="muted">{voice.id}</code>
               </div>,
-              voice.application, voice.consentBy, time(voice.createdAt),
+              voice.application,
+              <Status tone={voice.disabledAt ? 'secondary' : 'success'} label={voice.disabledAt ? 'Désactivée' : 'Active'} />,
+              voice.consentBy, time(voice.createdAt),
               <span className="row">
                 <Button onPress={() => void listen(`${voice.name} : enregistrement`, voice.referenceAssetId)}>Enregistrement</Button>
                 {voice.sample?.assetId && (
                   <Button onPress={() => void listen(`${voice.name} : échantillon`, voice.sample!.assetId!)}>Échantillon</Button>
                 )}
-                {voice.sample && !voice.sample.assetId && <span>Échantillon : <JobLink id={voice.sample.jobId} /> ({voice.sample.state})</span>}
+                {voice.sample && !voice.sample.assetId && (
+                  <span className="row">
+                    Échantillon : <JobLink id={voice.sample.jobId} />
+                    <Badge variant={JOB_TONE[voice.sample.state] ?? 'secondary'}>{JOB_STATE[voice.sample.state] ?? voice.sample.state}</Badge>
+                  </span>
+                )}
               </span>,
               voice.disabledAt ? '' : (
                 <span className="row">

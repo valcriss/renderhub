@@ -80,3 +80,9 @@ export const formatUse = (used: number | null | undefined, total: number | null 
 
 export const formatPercent = (value: number | null | undefined) =>
   value === null || value === undefined ? '—' : `${Math.round(value)} %`;
+
+export const WORKER_TONE: Record<WorkerStatus, Tone> = {
+  ready: 'success', busy: 'primary', offline: 'secondary', paused: 'warning', unavailable: 'warning',
+  not_ready: 'warning', mismatch: 'danger',
+};
+export const WORKER_HELP = 'Un worker est un PC qui exécute les jobs.';

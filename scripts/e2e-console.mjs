@@ -105,6 +105,9 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
     }
     await screen('', 'Tableau de bord');
     await page.getByText('Mis à jour à').first().waitFor();
+    // Help of a technical notion: it opens on focus, without breaking the security policy.
+    await page.getByRole('button', { name: 'Aide : Stockage', exact: true }).focus();
+    await page.getByRole('tooltip').getByText('les fichiers importés ou produits').waitFor();
 
     console.log('  console: a record is created and renamed in a dialog');
     await screen('applications', 'Applications');
@@ -176,12 +179,12 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
     console.log('  console: a paused queue gives nothing');
     await screen('queue', 'File d’attente');
     await confirmed('Mettre en pause');
-    await page.getByText('File en pause.').waitFor();
+    await page.getByText('File en pause', { exact: true }).waitFor();
     const waiting = await newJob();
     await sync();
     assert.equal((await asWorker('/claim', undefined, [200, 204])).status, 204);
     await confirmed('Reprendre la file');
-    await page.getByText('File active.').waitFor();
+    await page.getByText('File active', { exact: true }).waitFor();
 
     console.log('  console: a failure, retried then cancelled, then run again');
     await sync();

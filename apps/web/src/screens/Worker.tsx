@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Badge, Button, Checkbox, NumberInput, ProgressBar, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api } from '../api.ts';
-import { formatBytes, formatPercent, formatUse, WORKER_STATUS } from '../dashboard-data.ts';
+import { formatBytes, formatPercent, formatUse, WORKER_STATUS, WORKER_TONE } from '../dashboard-data.ts';
 import { usePolling } from '../usePolling.ts';
-import { Choice, ConfirmButton, DataTable, Live, Problem, Section, time } from '../ui.tsx';
+import { Choice, ConfirmButton, DataTable, Live, Problem, Section, Status, time } from '../ui.tsx';
 import {
   choices, DAYS, downloadOf, INSTALL_STATE, INSTALL_TONE, keyOf, toConfig, toForm, toResources,
   type CatalogItem, type Deployment, type PolicyForm, type Worker,
@@ -16,13 +16,13 @@ function Enrollment({ worker, csrf, saved }: Props) {
   const [issued, setIssued] = useState<{ token: string; expiresAt: string } | null>(null);
   if (worker.kind === 'server') return null;
   return (
-    <Section title="Association du PC">
+    <Section title="Association du PC" help="Relie un PC à ce worker. Le jeton est un code à usage unique qui prouve que c’est bien le vôtre.">
       <p>{worker.enrolledAt ? `Associé le ${time(worker.enrolledAt)}.` : 'Aucun PC n’est associé.'}</p>
       <div className="row">
-        <ConfirmButton label="Créer un jeton d’association" question="Créer un jeton ? Le précédent cesse de valoir."
+        <ConfirmButton label="Créer un jeton d’association" help="Code à saisir sur le PC pour le relier. Valable peu de temps." question="Créer un jeton ? Le précédent cesse de valoir."
           act={async () => setIssued(await api('POST', `/workers/${worker.id}/enrollment`, { csrf }))} />
         {worker.enrolledAt && (
-          <ConfirmButton label="Révoquer" question="Couper ce PC et abandonner son travail en cours ?" variant="danger"
+          <ConfirmButton label="Révoquer" help="Retire à ce PC le droit de se connecter." question="Couper ce PC et abandonner son travail en cours ?" variant="danger"
             act={async () => { await api('DELETE', `/workers/${worker.id}/credential`, { csrf }); setIssued(null); saved(); }} />
         )}
       </div>
@@ -66,7 +66,7 @@ function CatalogChoice({ worker, csrf, saved, onExpired }: Props & { onExpired: 
   };
 
   return (
-    <Section title="Providers et modèles voulus">
+    <Section title="Providers et modèles voulus" help="Provider : un moteur qui fait le calcul. Modèle : les fichiers d’intelligence artificielle qu’il utilise.">
       <p className="muted">Le worker télécharge et vérifie ce qui est coché, avant tout job.</p>
       <div className="cards">
         {list('providers', 'Providers', providers.data?.items ?? [])}
@@ -105,15 +105,15 @@ function Policy({ worker, csrf, saved }: Props) {
   const setWindow = (index: number, change: Partial<PolicyForm['windows'][number]>) =>
     set('windows', form.windows.map((window, at) => (at === index ? { ...window, ...change } : window)));
   const limit = (
-    name: 'minFreeDiskGiB' | 'maxRamPercent' | 'maxVramPercent' | 'maxGpuTemperatureC' | 'renderConcurrency' | 'assetCacheMiB', label: string,
+    name: 'minFreeDiskGiB' | 'maxRamPercent' | 'maxVramPercent' | 'maxGpuTemperatureC' | 'renderConcurrency' | 'assetCacheMiB', label: string, description: string,
   ) => (
-    <NumberInput label={label} min={0} value={form[name] === '' ? null : Number(form[name])}
+    <NumberInput label={label} description={description} min={0} value={form[name] === '' ? null : Number(form[name])}
       onChange={(value) => set(name, value === null ? '' : String(value))} />
   );
 
   return (
-    <Section title="Politique de ressources">
-      <Checkbox label="En pause : aucun nouveau job (le job en cours continue)" isSelected={form.paused} onChange={(checked) => set('paused', checked)} />
+    <Section title="Politique de ressources" help="Fixe quand ce PC accepte des jobs et jusqu’où il peut être sollicité.">
+      <Checkbox label="En pause : aucun nouveau job (le job en cours continue)" description="À cocher pour garder le PC pour vous." isSelected={form.paused} onChange={(checked) => set('paused', checked)} />
       <fieldset>
         <legend>Plages de travail (aucune : toujours ouvert)</legend>
         {form.windows.map((window, index) => (
@@ -133,16 +133,16 @@ function Policy({ worker, csrf, saved }: Props) {
           <Button onPress={() => set('windows', [...form.windows, { days: [1, 2, 3, 4, 5], start: '20:00', end: '07:00' }])}>Ajouter une plage</Button>
         </div>
       </fieldset>
-      <TextInput label="Fuseau horaire" value={form.timezone} onChange={(value) => set('timezone', value)} />
-      <Choice label="À la fin d’une plage" value={form.endPolicy} change={(value) => set('endPolicy', value as PolicyForm['endPolicy'])}
+      <TextInput label="Fuseau horaire" description="Celui des heures des plages, par exemple Europe/Paris." value={form.timezone} onChange={(value) => set('timezone', value)} />
+      <Choice label="À la fin d’une plage" description="Que faire d’un job encore en cours à l’heure de fin." value={form.endPolicy} change={(value) => set('endPolicy', value as PolicyForm['endPolicy'])}
         options={[{ id: 'finish', label: 'terminer le job en cours' }, { id: 'cancel', label: 'arrêter le job en cours' }]} />
-      <div className="cards">
-        {limit('minFreeDiskGiB', 'Disque libre minimal (Gio)')}
-        {limit('maxRamPercent', 'RAM maximale (%)')}
-        {limit('maxVramPercent', 'VRAM maximale (%)')}
-        {limit('maxGpuTemperatureC', 'Température GPU maximale (°C)')}
-        {limit('renderConcurrency', 'Images rendues en parallèle (vide : automatique)')}
-        {limit('assetCacheMiB', 'Cache des fichiers reçus, en Mio (vide : 5120)')}
+      <div className="fields">
+        {limit('minFreeDiskGiB', 'Disque libre minimal (Gio)', 'En dessous, le PC ne prend plus de job.')}
+        {limit('maxRamPercent', 'RAM maximale (%)', 'Mémoire du PC. Au-dessus, pas de nouveau job.')}
+        {limit('maxVramPercent', 'VRAM maximale (%)', 'Mémoire de la carte graphique. Au-dessus, pas de nouveau job.')}
+        {limit('maxGpuTemperatureC', 'Température GPU maximale (°C)', 'Carte graphique. Au-dessus, pas de nouveau job.')}
+        {limit('renderConcurrency', 'Images rendues en parallèle', 'Pour les vidéos composées (Remotion). Vide : automatique.')}
+        {limit('assetCacheMiB', 'Cache des fichiers reçus (Mio)', 'Place gardée pour ne pas les retélécharger. Vide : 5120.')}
       </div>
       <div className="row">
         <ConfirmButton label="Enregistrer la politique" question="Appliquer cette politique au worker ?" variant="primary"
@@ -180,12 +180,28 @@ export function WorkerScreen({ workerId, csrf, onExpired }: { workerId: string; 
       <Problem>{data && !worker ? 'Ce worker n’existe pas.' : ''}</Problem>
       {worker && (
         <>
-          <Section title={`${worker.label} — ${WORKER_STATUS[worker.status]}`}>
+          <Section title={worker.label}>
+            <div className="row"><Badge variant={WORKER_TONE[worker.status]}>{WORKER_STATUS[worker.status]}</Badge></div>
             <dl className="details">
               <dt>Version, système</dt><dd>{worker.version ?? '—'}, {worker.os ?? '—'}</dd>
-              <dt>Configuration</dt><dd>désirée {worker.desiredRevision}, appliquée {worker.appliedRevision}</dd>
+              <dt>Configuration</dt>
+              <dd className="row">
+                <Badge variant={worker.appliedRevision === worker.desiredRevision ? 'success' : 'warning'}>
+                  {worker.appliedRevision === worker.desiredRevision ? 'À jour' : 'En attente'}
+                </Badge>
+                <span className="muted">révision voulue {worker.desiredRevision}, appliquée {worker.appliedRevision}</span>
+              </dd>
               <dt>Disponibilité</dt>
-              <dd>{worker.availability ? (worker.availability.available ? 'Disponible' : `Indisponible : ${worker.availability.reason ?? '?'}`) : '—'}</dd>
+              <dd className="row">
+                {worker.availability ? (
+                  <>
+                    <Badge variant={worker.availability.available ? 'success' : 'warning'}>
+                      {worker.availability.available ? 'Disponible' : 'Indisponible'}
+                    </Badge>
+                    {!worker.availability.available && <span className="muted">{worker.availability.reason ?? '?'}</span>}
+                  </>
+                ) : '—'}
+              </dd>
               <dt>GPU, VRAM, RAM</dt>
               <dd>{formatPercent(metrics?.gpuPercent)} ; {formatUse(metrics?.vramUsedBytes, metrics?.vramTotalBytes)} ; {formatUse(metrics?.ramUsedBytes, metrics?.ramTotalBytes)}</dd>
               <dt>Disque libre, température</dt>
@@ -194,24 +210,26 @@ export function WorkerScreen({ workerId, csrf, onExpired }: { workerId: string; 
             </dl>
           </Section>
           <Enrollment worker={worker} csrf={csrf} saved={saved} />
-          <DataTable title="Installation" empty="Rien n’est demandé à ce worker."
+          <DataTable title="Installation" help="Ce que le PC télécharge et vérifie. Compatibilité : le PC a-t-il les ressources demandées par le modèle ?" empty="Rien n’est demandé à ce worker."
             headings={['Élément', 'Type', 'État', 'Compatibilité', 'Erreur']}
             rows={items.map((item) => ({
               id: `${item.kind}-${item.name}`,
               cells: [
                 `${item.name}${item.catalogStatus === 'deprecated' ? ' (obsolète)' : ''}`, item.kind, <Installation item={item} />,
                 item.compatibility === null ? ''
-                  : item.compatibility.status === 'compatible' ? 'Compatible'
-                    : item.compatibility.status === 'incompatible' ? `Insuffisant : ${item.compatibility.reasons.join(', ')}` : 'Inconnue',
+                  : item.compatibility.status === 'compatible' ? <Status tone="success" label="Compatible" />
+                    : item.compatibility.status === 'incompatible'
+                      ? <Status tone="danger" label="Insuffisant" detail={item.compatibility.reasons.join(', ')} />
+                      : <Status tone="secondary" label="Inconnue" />,
                 item.error ?? '',
               ],
             }))} />
           {unexpected.length > 0 && <p>Présent sur le worker sans être demandé (jamais retiré automatiquement) : {unexpected.join(', ')}</p>}
           {deployment.data && (
-            <DataTable title="Opérations de ces providers" empty="Aucune opération publiée." headings={['Opération', 'Prête', 'Modèles non demandés']}
+            <DataTable title="Opérations de ces providers" help="Ce que les applications peuvent demander à ce PC. Une opération est prête quand ses modèles sont installés." empty="Aucune opération publiée." headings={['Opération', 'État', 'Modèles non demandés']}
               rows={deployment.data.operations.map((item) => ({
                 id: item.operation,
-                cells: [item.operation, item.ready ? 'Oui' : 'Non', item.missingModels.join(', ')],
+                cells: [item.operation, <Status tone={item.ready ? 'success' : 'warning'} label={item.ready ? 'Prête' : 'Non prête'} />, item.missingModels.join(', ')],
               }))} />
           )}
           {/* A form is rebuilt when what it edits changes on the server, not at each read. */}

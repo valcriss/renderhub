@@ -16,6 +16,8 @@ h3 { font-size: var(--ds-font-size-md, var(--ds-font-size-sm)); font-weight: var
 a { color: var(--ds-color-action-primary-default); }
 a:focus-visible, summary:focus-visible { outline: var(--ds-border-width-thick) solid var(--ds-color-focus-ring); }
 code, .mono { font-family: var(--ds-font-family-mono); overflow-wrap: anywhere; }
+/* A shortened identifier stays on one line. */
+a.mono { white-space: nowrap; }
 pre { max-height: calc(var(--ds-space-12) * 7); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--ds-font-family-mono); }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--ds-space-2); }
 legend { font-weight: var(--ds-font-weight-medium); padding: 0; margin-block-end: var(--ds-space-2); }
@@ -34,9 +36,12 @@ audio { width: 100%; }
 .stack { display: grid; gap: var(--ds-space-4); grid-template-columns: minmax(0, 1fr); align-content: start; }
 .stack-tight { display: grid; gap: var(--ds-space-2); grid-template-columns: minmax(0, 1fr); align-content: start; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2); }
+.helped { display: inline-flex; align-items: center; gap: var(--ds-space-1); justify-self: start; }
+/* Fields of one width, aligned on their label: a help text under one does not move its neighbours. */
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--ds-space-12) * 5), 1fr)); gap: var(--ds-space-3); align-items: start; }
 .row-end { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ds-space-3); }
 .cards { display: grid; gap: var(--ds-space-3); grid-template-columns: repeat(auto-fit, minmax(calc(var(--ds-space-12) * 5), 1fr)); }
-.details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--ds-space-1) var(--ds-space-4); }
+.details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--ds-space-1) var(--ds-space-4); align-items: baseline; }
 .details dt, .muted { color: var(--ds-color-text-secondary); }
 .metric { font-size: var(--ds-font-size-xl, var(--ds-font-size-lg)); font-weight: var(--ds-font-weight-semibold); }
 .wrap { white-space: normal; overflow-wrap: anywhere; }
@@ -49,8 +54,6 @@ audio { width: 100%; }
 .aligned th:first-child { width: 55%; }
 .aligned th:nth-child(2) { width: 25%; }
 .aligned td { overflow-wrap: anywhere; }
-/* A list of long names needs more room than a field usually takes. */
-.wide-choice { min-width: min(100%, calc(var(--ds-space-12) * 10)); }
 
 /* What React Aria would inject: see index.html. */
 @layer { [data-react-aria-pressable] { touch-action: pan-x pan-y pinch-zoom; } }

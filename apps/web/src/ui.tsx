@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Badge, Button, Card, Dialog, InfoPanel, ProgressBar, Select, Table } from '@valcriss/backoffice-ds-ui';
+import { Badge, Button, Card, Dialog, InfoPanel, ProgressBar, Select, Table, Tooltip } from '@valcriss/backoffice-ds-ui';
 import { ApiError } from './api.ts';
 import { JOB_STATE, JOB_TONE, type Tone } from './dashboard-data.ts';
 
@@ -42,18 +42,27 @@ export function JobHeadline({ job, note }: {
   );
 }
 
+/** What a technical notion means, for who does not know it. */
+export const Help = ({ about, text }: { about: string; text: string }) => <Tooltip label={`Aide : ${about}`} content={text} />;
+
+/** A heading or a button, with its help beside it. */
+const Helped = ({ about, text, children }: { about: string; text: string | undefined; children: ReactNode }) => (text
+  ? <span className="helped">{children}<Help about={about} text={text} /></span> : <>{children}</>);
+
 /** A titled block. The heading is a real one: it names the block for assistive tools. */
-export function Section({ title, children }: { title?: string; children: ReactNode }) {
-  return <Card><div className="stack-tight">{title && <h2>{title}</h2>}{children}</div></Card>;
+export function Section({ title, help, children }: { title?: string; help?: string; children: ReactNode }) {
+  return <Card><div className="stack-tight">{title && <Helped about={title} text={help}><h2>{title}</h2></Helped>}{children}</div></Card>;
 }
 
 export type Row = { id: string; cells: ReactNode[] };
 
 /** The first cell names its row. */
-export function DataTable({ title, headings, empty, rows }: { title: string; headings: string[]; empty: string; rows: Row[] }) {
+export function DataTable({ title, help, headings, empty, rows }: {
+  title: string; help?: string; headings: string[]; empty: string; rows: Row[];
+}) {
   return (
     <section className="stack-tight">
-      <h2>{title}</h2>
+      <Helped about={title} text={help}><h2>{title}</h2></Helped>
       <Table label={title}
         columns={headings.map((label, index) => ({ id: String(index), label, isRowHeader: index === 0 }))}
         rows={rows.map((row) => ({ id: row.id, cells: Object.fromEntries(row.cells.map((value, index) => [String(index), value])) }))}
@@ -106,8 +115,8 @@ export const Problem = ({ children }: { children: ReactNode }) => (children
  * An action that asks before it acts. It never claims success: the screen is read
  * again, and a refusal of the server is shown.
  */
-export function ConfirmButton({ label, question, act, variant = 'secondary' }: {
-  label: string; question: string; act: () => Promise<void>; variant?: 'secondary' | 'primary' | 'danger';
+export function ConfirmButton({ label, help, question, act, variant = 'secondary' }: {
+  label: string; help?: string; question: string; act: () => Promise<void>; variant?: 'secondary' | 'primary' | 'danger';
 }) {
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
@@ -127,7 +136,9 @@ export function ConfirmButton({ label, question, act, variant = 'secondary' }: {
 
   return (
     <>
-      <Button variant={variant} onPress={() => { setError(''); setAsking(true); }}>{label}</Button>
+      <Helped about={label} text={help}>
+        <Button variant={variant} onPress={() => { setError(''); setAsking(true); }}>{label}</Button>
+      </Helped>
       <Dialog title={label} closeLabel="Fermer" size="small" isOpen={asking} onClose={() => { if (!sending) setAsking(false); }}>
         <div className="stack wrap">
           <p>{question}</p>
@@ -143,15 +154,17 @@ export function ConfirmButton({ label, question, act, variant = 'secondary' }: {
 }
 
 /** A button that opens a dialog. What it shows is built at each opening: nothing stays from the last one. */
-export function DialogButton({ label, title = label, size = 'medium', variant = 'secondary', children }: {
-  label: string; title?: string; size?: 'small' | 'medium' | 'large'; variant?: 'secondary' | 'primary';
+export function DialogButton({ label, help, title = label, size = 'medium', variant = 'secondary', children }: {
+  label: string; help?: string; title?: string; size?: 'small' | 'medium' | 'large'; variant?: 'secondary' | 'primary';
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
     <>
-      <Button variant={variant} onPress={() => setOpen(true)}>{label}</Button>
+      <Helped about={label} text={help}>
+        <Button variant={variant} onPress={() => setOpen(true)}>{label}</Button>
+      </Helped>
       <Dialog title={title} closeLabel="Fermer" size={size} isOpen={open} onClose={close}>
         <div className="stack wrap">{children(close)}</div>
       </Dialog>

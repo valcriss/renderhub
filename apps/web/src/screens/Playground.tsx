@@ -90,9 +90,9 @@ function AssetPicker({ input, assets, chosen, choose, csrf, added }: {
       <legend>{label}{input.required ? ' *' : ''}</legend>
       <p className="muted">{description} Types acceptés : {input.mimeTypes.join(', ')}.</p>
       {input.multiple
-        ? <MultiSelect label={`Fichier pour ${input.name}`} value={chosen} onChange={choose} options={options} />
-        : <Choice label={`Fichier pour ${input.name}`} blank="—" value={chosen[0] ?? ''} change={(id) => choose(id ? [id] : [])} options={options} />}
-      <FileInput key={round} label={`Ajouter un fichier pour ${input.name}`} accept={input.mimeTypes.join(',')} onChange={(files) => void send(files[0])} />
+        ? <MultiSelect label={`Fichier pour ${input.name}`} description="Fichiers déjà envoyés depuis le Playground." value={chosen} onChange={choose} options={options} />
+        : <Choice label={`Fichier pour ${input.name}`} description="Fichiers déjà envoyés depuis le Playground." blank="—" value={chosen[0] ?? ''} change={(id) => choose(id ? [id] : [])} options={options} />}
+      <FileInput key={round} label={`Ajouter un fichier pour ${input.name}`} description="Depuis votre ordinateur." accept={input.mimeTypes.join(',')} onChange={(files) => void send(files[0])} />
       {message && <p role="status">{message}</p>}
       <Problem>{error}</Problem>
     </fieldset>
@@ -219,16 +219,16 @@ export function PlaygroundScreen({ csrf, onExpired }: Props) {
     <div className="stack">
       <Live at={operations.at} lost={operations.lost} refresh={() => { operations.refresh(); assets.refresh(); }} />
       {operations.data && (
-        <div className="row-end">
-          <div className="wide-choice">
-            <Choice label="Opération" placeholder="Choisir…" value={operationId}
+        <div className="fields">
+          <div>
+            <Choice label="Opération" description="Ce que vous voulez produire." placeholder="Choisir…" value={operationId}
               change={(value) => { setOperationId(value); setVersionId(''); }}
               options={operations.data.items
                 .map((item) => ({ id: item.id, label: operationLabel(shownVersion(item, '')?.displayName, item.id) }))
                 .sort((one, other) => one.label.localeCompare(other.label, 'fr'))} />
           </div>
           {operation && version && (
-            <Choice label="Version" value={version.version} change={setVersionId}
+            <Choice label="Version" description="Gardez celle par défaut, sauf pour un essai." value={version.version} change={setVersionId}
               options={operation.versions.map((item) => ({
                 id: item.version,
                 label: `${item.version}${item.version === operation.defaultVersion ? ' (par défaut)' : ''}${item.draft ? ' (brouillon)' : ''}`,

@@ -58,7 +58,7 @@ function Manifest({ operation, version, status, csrf, done, close }: {
         {status === 'draft' ? 'Modifier ce brouillon, ou changer « version » pour en créer un autre.'
           : 'Une version publiée ne change plus : donnez un autre numéro de « version ».'}
       </p>
-      <TextArea label={`Manifeste de ${operation} ${version}`} value={text} onChange={setText} rows={16} isCode />
+      <TextArea label={`Manifeste de ${operation} ${version}`} description="Fiche technique de l’opération : réglages acceptés, fichiers attendus et produits." value={text} onChange={setText} rows={16} isCode />
     </Form>
   );
 }
@@ -78,7 +78,7 @@ function Import({ csrf, done, close }: { csrf: string; done: (message: string) =
       done('Brouillon enregistré.');
       close();
     }}>
-      <TextArea label="Manifeste JSON" value={text} onChange={setText} rows={12} isCode />
+      <TextArea label="Manifeste JSON" description="Fiche technique de l’opération : réglages acceptés, fichiers attendus et produits." value={text} onChange={setText} rows={12} isCode />
     </Form>
   );
 }
@@ -104,13 +104,13 @@ export function OperationsScreen({ csrf, onExpired }: { csrf: string; onExpired:
     <div className="stack">
       <Live at={at} lost={lost} refresh={refresh} />
       <div className="row">
-        <DialogButton label="Importer une opération" variant="primary" size="large">
+        <DialogButton label="Importer une opération" help="Une opération est un service proposé aux applications, par exemple « texte vers image »." variant="primary" size="large">
           {(close) => <Import csrf={csrf} done={saved} close={close} />}
         </DialogButton>
         {message && <span role="status">{message}</span>}
       </div>
       {data && (
-        <DataTable title="Opérations" empty="Aucune opération."
+        <DataTable title="Opérations" help="Version « par défaut » : servie quand la demande n’en précise pas. Désactiver refuse les nouveaux jobs." empty="Aucune opération."
           headings={['Opération', 'Moteur', 'Version', 'État', 'Actions sur la version', 'Actions sur l’opération']}
           rows={data.items.flatMap((operation) => operation.versions.map(({ version, status }, index) => ({
             id: `${operation.id}@${version}`,

@@ -71,9 +71,9 @@ function Import({ csrf, done, close }: { csrf: string; done: () => void; close: 
       done();
       close();
     }}>
-      <Choice label="Type" value={kind} change={(value) => setKind(value as Kind)}
+      <Choice label="Type" description="Provider : un moteur de calcul. Modèle : les fichiers qu’il utilise." value={kind} change={(value) => setKind(value as Kind)}
         options={[{ id: 'providers', label: 'Provider' }, { id: 'models', label: 'Modèle' }]} />
-      <TextArea label="Manifeste JSON" value={text} onChange={setText} rows={12} isCode />
+      <TextArea label="Manifeste JSON" description="Fiche technique : fichiers à télécharger, empreintes et licence." value={text} onChange={setText} rows={12} isCode />
     </Form>
   );
 }
@@ -92,7 +92,7 @@ export function CatalogScreen({ csrf, onExpired }: { csrf: string; onExpired: ()
     <div className="stack">
       <Live at={models.at} lost={providers.lost || models.lost} refresh={refresh} />
       <div className="row">
-        <DialogButton label="Importer un manifeste" variant="primary" size="large">
+        <DialogButton label="Importer un manifeste" help="Un manifeste est la fiche d’un moteur ou d’un modèle. Il reste en brouillon tant que vous ne le publiez pas." variant="primary" size="large">
           {(close) => <Import csrf={csrf} close={close}
             done={() => { setMessage('Brouillon enregistré. Examinez-le avant de le publier.'); refresh(); }} />}
         </DialogButton>
@@ -101,7 +101,9 @@ export function CatalogScreen({ csrf, onExpired }: { csrf: string; onExpired: ()
       {/* The two tables share their column widths. */}
       <div className="stack aligned">
       {lists.map(([kind, title, data]) => data && (
-        <DataTable key={kind} title={title} empty="Aucun manifeste." headings={['Identifiant', 'État', 'Détail']}
+        <DataTable key={kind} title={title}
+          help={kind === 'providers' ? 'Les moteurs qui font le calcul. Seule une version publiée peut être installée.'
+            : 'Les fichiers d’intelligence artificielle des moteurs. « Examiner » montre leur licence et leur taille.'} empty="Aucun manifeste." headings={['Identifiant', 'État', 'Détail']}
           rows={data.items.map((item) => ({
             id: keyOf(item.id, item.version),
             cells: [

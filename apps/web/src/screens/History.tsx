@@ -23,17 +23,17 @@ export function HistoryScreen({ onExpired }: { onExpired: () => void }) {
   return (
     <div className="stack">
       <Live at={at} lost={lost} refresh={refresh} />
-      <div className="row-end">
-        <Choice label="État" blank="Tous" value={filters.status} change={(value) => change('status', value)}
+      <div className="fields">
+        <Choice label="État" description="Issue ou étape du job." blank="Tous" value={filters.status} change={(value) => change('status', value)}
           options={Object.entries(JOB_STATE).map(([id, label]) => ({ id, label }))} />
-        <Choice label="Application" blank="Toutes" value={filters.applicationId} change={(value) => change('applicationId', value)}
+        <Choice label="Application" description="Le logiciel qui a fait la demande." blank="Toutes" value={filters.applicationId} change={(value) => change('applicationId', value)}
           options={(applications.data?.items ?? []).map((item) => ({ id: item.id, label: item.name }))} />
-        <TextInput label="Opération (identifiant exact)" value={filters.operationId}
+        <TextInput label="Opération (identifiant exact)" description="Nom technique, par exemple comfyui.text-to-image." value={filters.operationId}
           onChange={(value) => change('operationId', value.trim())} />
       </div>
       {data && (
         <>
-          <DataTable title="Jobs, du plus récent au plus ancien" empty="Aucun job ne correspond."
+          <DataTable title="Jobs, du plus récent au plus ancien" help="Job : une demande, désignée par le début de son identifiant. Essais : combien de fois elle a été tentée." empty="Aucun job ne correspond."
             headings={['Job', 'Application', 'Opération', 'État', 'Essais', 'Créé', 'Mis à jour']}
             rows={data.items.map((job) => ({
               id: job.id,
