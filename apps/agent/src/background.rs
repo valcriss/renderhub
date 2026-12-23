@@ -55,10 +55,19 @@ fn icon() -> Result<Icon, Box<dyn Error>> {
     Ok(Icon::from_rgba(pixels, SIZE, SIZE)?)
 }
 
+// What a click on the entry does next: it follows the stored pause.
+fn pause_label(paused: bool) -> &'static str {
+    if paused {
+        "Reprendre les nouvelles tâches"
+    } else {
+        "Suspendre les nouvelles tâches"
+    }
+}
+
 fn tray() -> Result<Tray, Box<dyn Error>> {
     let title = MenuItem::new(format!("RenderHub Agent {VERSION}"), false, None);
     let state = MenuItem::new(link::State::NotEnrolled.label(), false, None);
-    let pause = MenuItem::new("Suspendre les nouvelles tâches", true, None);
+    let pause = MenuItem::new(pause_label(false), true, None);
     let emergency = MenuItem::new("Arrêt d'urgence (annule la tâche en cours)", true, None);
     let logs = MenuItem::new("Ouvrir les journaux", true, None);
     let quit = MenuItem::new("Quitter l'agent", true, None);
@@ -95,8 +104,16 @@ fn wait(
     shared: &Shared,
 ) -> std::io::Result<()> {
     let mut shown: Option<(link::State, Option<crate::resources::Reason>)> = None;
+    let mut paused_shown = false;
+    let store = tray.and_then(|_| Store::open(&data.database()).ok());
     loop {
         if let Some(tray) = tray {
+            // The console and a previous run change the pause without the menu.
+            let paused = store.as_ref().is_some_and(governor::local_pause);
+            if paused_shown != paused {
+                paused_shown = paused;
+                tray.pause.set_text(pause_label(paused));
+            }
             let now = (shared.get(), shared.board.get().unavailable);
             if shown != Some(now) {
                 shown = Some(now);
@@ -133,15 +150,10 @@ fn wait(
                 return Ok(());
             }
             if event.id == *tray.pause.id()
-                && let Ok(store) = Store::open(&data.database())
+                && let Some(store) = &store
             {
-                let paused = !governor::local_pause(&store);
-                let _ = governor::set_local_pause(&store, paused);
-                tray.pause.set_text(if paused {
-                    "Reprendre les nouvelles tâches"
-                } else {
-                    "Suspendre les nouvelles tâches"
-                });
+                let paused = !governor::local_pause(store);
+                let _ = governor::set_local_pause(store, paused);
                 log::write(
                     &data.logs(),
                     if paused {
@@ -153,10 +165,9 @@ fn wait(
                 shared.resources_hint.notify_one();
             }
             if event.id == *tray.emergency.id()
-                && let Ok(store) = Store::open(&data.database())
+                && let Some(store) = &store
             {
-                let _ = governor::emergency_stop(&store);
-                tray.pause.set_text("Reprendre les nouvelles tâches");
+                let _ = governor::emergency_stop(store);
                 log::write(&data.logs(), "emergency stop from the tray");
                 shared.resources_hint.notify_one();
             }

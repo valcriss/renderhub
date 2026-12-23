@@ -436,7 +436,7 @@
       "AC-09"
     ],
     "acceptance": "Singleton, open-session startup, close UI continue, pas de service, stockage durable.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-18",

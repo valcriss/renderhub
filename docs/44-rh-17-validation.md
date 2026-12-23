@@ -1,6 +1,6 @@
 # RH-17 — cœur de l'agent Windows
 
-Le démarrage automatique et la reprise de la file ont réussi le 20 décembre 2026. Le redémarrage complet a également été vérifié avec un rendu interrompu. Les vérifications manuelles de l’icône restent ouvertes.
+Le démarrage automatique et la reprise de la file ont réussi le 20 décembre 2026. Le redémarrage complet a également été vérifié avec un rendu interrompu. L’icône a été vérifiée à la main le 23 décembre 2026. État : terminé.
 
 ## Réalisation du 17 décembre 2026
 
@@ -36,8 +36,14 @@ Les dépendances du binaire Windows comptent 34 crates, sous licences MIT, Apach
 4. `autostart enable`, fermer la session Windows, la rouvrir : l'agent tourne, sans fenêtre.
 5. `autostart disable`.
 
+## Essai de l'icône du 23 décembre 2026
+
+Binaire `release` sur ce PC, dossier de données d'essai, agent non associé à un serveur. Clics faits par l'utilisateur : le menu propose « Reprendre les nouvelles tâches » pour un agent mis en pause avant son démarrage, « Ouvrir les journaux » ouvre le dossier des journaux, « Quitter l'agent » fait disparaître l'icône. Après ce dernier clic, `status` répond `running: no` et le journal se termine par `stopped`.
+
+Défaut corrigé avant l'essai : le menu affichait « Suspendre les nouvelles tâches » au démarrage même si l'agent était en pause, et ne suivait pas les commandes `pause` et `resume` ; le clic faisait alors l'inverse du libellé. Le libellé suit désormais l'état enregistré. `npm run check:agent` réussit.
+
 ## Limites
 
-- [SP-01](30-sp-01-baseline-windows.md) documente la fermeture du terminal et les étapes 4 et 5 avec le binaire release. L’ouverture des journaux et la sortie par l’icône restent à vérifier manuellement.
+- [SP-01](30-sp-01-baseline-windows.md) documente la fermeture du terminal et les étapes 4 et 5 avec le binaire release. L’ouverture des journaux et la sortie par l’icône ont été essayées le 23 décembre.
 - Un répertoire choisi hors du profil ne reçoit pas de droits d'accès restreints.
 - La fermeture de session arrête l'agent sans ligne `stopped` au journal.
