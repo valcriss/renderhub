@@ -1,4 +1,5 @@
 // What the asset screen asks the server. No React here.
+import type { Tone } from './dashboard-data.ts';
 
 export type AssetFilters = { applicationId: string; kind: string; q: string; state: string };
 
@@ -14,6 +15,10 @@ export function assetsPath(filters: AssetFilters, cursor = '') {
 
 export const ASSET_STATE: Record<string, string> = {
   staging: 'Import en cours', ready: 'Prêt', deleting: 'Supprimé, purge en attente', deleted: 'Supprimé',
+};
+
+export const ASSET_TONE: Record<string, Tone> = {
+  staging: 'primary', ready: 'success', deleting: 'warning', deleted: 'secondary',
 };
 
 /** What a browser can show in the page; anything else is only downloaded. */

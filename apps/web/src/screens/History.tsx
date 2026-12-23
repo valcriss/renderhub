@@ -3,7 +3,7 @@ import { Button, TextInput } from '@valcriss/backoffice-ds-ui';
 import { JOB_STATE } from '../dashboard-data.ts';
 import { historyPath, type Job } from '../job-data.ts';
 import { usePolling } from '../usePolling.ts';
-import { Choice, DataTable, JobLink, Live, time } from '../ui.tsx';
+import { Choice, DataTable, JobLink, JobStatus, Live, time } from '../ui.tsx';
 
 export function HistoryScreen({ onExpired }: { onExpired: () => void }) {
   const [filters, setFilters] = useState({ status: '', applicationId: '', operationId: '' });
@@ -39,7 +39,7 @@ export function HistoryScreen({ onExpired }: { onExpired: () => void }) {
               id: job.id,
               cells: [
                 <JobLink id={job.id} />, job.application, `${job.operationId} ${job.version}`,
-                `${JOB_STATE[job.status] ?? job.status}${job.error ? ` (${job.error.code})` : ''}`,
+                <JobStatus state={job.status} detail={job.error?.code} />,
                 job.attempt, time(job.createdAt), time(job.updatedAt),
               ],
             }))} />

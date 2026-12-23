@@ -1,10 +1,46 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Card, Dialog, InfoPanel, Select, Table } from '@valcriss/backoffice-ds-ui';
+import { Badge, Button, Card, Dialog, InfoPanel, ProgressBar, Select, Table } from '@valcriss/backoffice-ds-ui';
 import { ApiError } from './api.ts';
+import { JOB_STATE, JOB_TONE, type Tone } from './dashboard-data.ts';
 
 export const time = (value: string | null) => (value ? new Date(value).toLocaleString('fr-FR') : '—');
 
 export const JobLink = ({ id }: { id: string }) => <a href={`#/history/${id}`} title={id} className="mono">{id.slice(0, 8)}</a>;
+
+/** A status in a column: badges of one width, and what completes the word underneath. */
+export function Status({ tone, label, detail }: { tone: Tone | undefined; label: string; detail?: string | undefined }) {
+  return (
+    <div className="stack-tight status">
+      <Badge variant={tone ?? 'secondary'} isFullWidth>{label}</Badge>
+      {detail && <span className="muted">{detail}</span>}
+    </div>
+  );
+}
+
+export const JobStatus = ({ state, detail }: { state: string; detail?: string | undefined }) => (
+  <Status tone={JOB_TONE[state]} label={JOB_STATE[state] ?? state} detail={detail} />
+);
+
+/** The progress the server measured, with its percentage written. */
+export const JobProgress = ({ id, value }: { id: string; value: number }) => (
+  <div className="progress"><ProgressBar label={`Progression du job ${id.slice(0, 8)}`} value={Math.round(value)} showLabel={false} /></div>
+);
+
+/** The status of one job shown on its own, with its progress while it has one. */
+export function JobHeadline({ job, note }: {
+  job: { id: string; status: string; progress: number | null }; note?: string | undefined;
+}) {
+  const finished = ['completed', 'failed', 'cancelled'].includes(job.status);
+  return (
+    <div className="stack-tight">
+      <div className="row">
+        <Badge variant={JOB_TONE[job.status] ?? 'secondary'}>{JOB_STATE[job.status] ?? job.status}</Badge>
+        {note && <span className="muted">{note}</span>}
+      </div>
+      {job.progress !== null && !finished && <JobProgress id={job.id} value={job.progress} />}
+    </div>
+  );
+}
 
 /** A titled block. The heading is a real one: it names the block for assistive tools. */
 export function Section({ title, children }: { title?: string; children: ReactNode }) {

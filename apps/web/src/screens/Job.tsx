@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Button } from '@valcriss/backoffice-ds-ui';
 import { api } from '../api.ts';
-import { blockMessage, formatBytes, JOB_STATE } from '../dashboard-data.ts';
+import { blockMessage, formatBytes, type Tone } from '../dashboard-data.ts';
 import { canCancel, canRetry, type Job, type JobDetail } from '../job-data.ts';
 import { usePolling } from '../usePolling.ts';
-import { ConfirmButton, DataTable, JobLink, Live, Problem, Section, time } from '../ui.tsx';
+import { ConfirmButton, DataTable, JobHeadline, JobLink, Live, Problem, Section, Status, time } from '../ui.tsx';
 
 const ATTEMPT: Record<string, string> = {
   active: 'En cours', succeeded: 'Réussi', failed: 'Échoué', cancelled: 'Annulé', expired: 'Bail expiré',
+};
+const ATTEMPT_TONE: Record<string, Tone> = {
+  active: 'primary', succeeded: 'success', failed: 'danger', cancelled: 'secondary', expired: 'danger',
 };
 const PREVIEWABLE = /^(image|audio|video)\//;
 
@@ -73,11 +76,7 @@ export function JobScreen({ jobId, csrf, onExpired }: { jobId: string; csrf: str
           <Section>
             <h2 className="mono">{job.id}</h2>
             <p><a href={`#/logs/${job.id}`}>Journal de ce job</a></p>
-            <p className="metric">
-              {JOB_STATE[job.status] ?? job.status}
-              {job.progress !== null && !canRetry(job) ? ` — ${Math.round(job.progress)} %` : ''}
-              {job.cancelRequested && !canRetry(job) ? ' — annulation demandée' : ''}
-            </p>
+            <JobHeadline job={job} note={job.cancelRequested && !canRetry(job) ? 'Annulation demandée' : undefined} />
             <dl className="details">
               <dt>Application</dt><dd>{job.application}</dd>
               <dt>Opération</dt><dd>{job.operationId}, version {job.version}</dd>
@@ -129,7 +128,8 @@ export function JobScreen({ jobId, csrf, onExpired }: { jobId: string; csrf: str
             rows={job.attempts.map((attempt) => ({
               id: String(attempt.ordinal),
               cells: [
-                attempt.ordinal, attempt.worker, ATTEMPT[attempt.status] ?? attempt.status,
+                attempt.ordinal, attempt.worker,
+                <Status tone={ATTEMPT_TONE[attempt.status]} label={ATTEMPT[attempt.status] ?? attempt.status} />,
                 time(attempt.startedAt), time(attempt.endedAt), attempt.errorCode ?? '',
               ],
             }))} />

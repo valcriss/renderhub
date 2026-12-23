@@ -3,12 +3,13 @@ import { Checkbox, TextArea } from '@valcriss/backoffice-ds-ui';
 import { api } from '../api.ts';
 import { formatBytes } from '../dashboard-data.ts';
 import { usePolling } from '../usePolling.ts';
-import { Choice, ConfirmButton, DataTable, DialogButton, Form, invalid, Live, Problem, refusal } from '../ui.tsx';
+import { Choice, ConfirmButton, DataTable, DialogButton, Form, invalid, Live, Problem, refusal, Status } from '../ui.tsx';
 import { keyOf, type CatalogItem } from '../worker-data.ts';
 
 type Kind = 'providers' | 'models';
 type Manifest = { license?: string; licenseEvidence?: string; source?: string; files: { url: string; sizeBytes: number }[] };
 const STATUS = { draft: 'Brouillon', approved: 'Publié', deprecated: 'Obsolète' } as const;
+const TONE = { draft: 'warning', approved: 'success', deprecated: 'secondary' } as const;
 const address = (kind: Kind, item: CatalogItem) => `/${kind}/${encodeURIComponent(item.id)}/versions/${encodeURIComponent(item.version)}`;
 
 /** A manifest with what has to be read before publishing: licence, sources and size. */
@@ -102,7 +103,7 @@ export function CatalogScreen({ csrf, onExpired }: { csrf: string; onExpired: ()
           rows={data.items.map((item) => ({
             id: keyOf(item.id, item.version),
             cells: [
-              keyOf(item.id, item.version), STATUS[item.status],
+              keyOf(item.id, item.version), <Status tone={TONE[item.status]} label={STATUS[item.status]} />,
               <DialogButton label="Examiner" title={keyOf(item.id, item.version)} size="large">
                 {() => <Review key={item.status} kind={kind} item={item} csrf={csrf} done={refresh} />}
               </DialogButton>,

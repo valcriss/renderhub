@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Checkbox, FileInput } from '@valcriss/backoffice-ds-ui';
 import { api, upload } from '../api.ts';
 import { usePolling } from '../usePolling.ts';
-import { ConfirmButton, DataTable, DialogButton, Form, invalid, Live, Problem, refusal, time } from '../ui.tsx';
+import { ConfirmButton, DataTable, DialogButton, Form, invalid, Live, Problem, refusal, Status, time } from '../ui.tsx';
+import type { Tone } from '../dashboard-data.ts';
 import type { Worker } from '../worker-data.ts';
 
 type Release = { version: string; complete: boolean; createdAt: string };
@@ -10,7 +11,11 @@ type Deployment = { id: string; worker: string; version: string; status: string;
 
 const STATUS: Record<string, string> = {
   pending: 'En attente de l’agent', downloading: 'Téléchargement', installing: 'Installation', succeeded: 'Réussie',
-  rolled_back: 'Annulée par l’agent : ancienne version restaurée', failed: 'Échouée', cancelled: 'Annulée',
+  rolled_back: 'Annulée par l’agent', failed: 'Échouée', cancelled: 'Annulée',
+};
+const TONE: Record<string, Tone> = {
+  pending: 'warning', downloading: 'primary', installing: 'primary', succeeded: 'success',
+  rolled_back: 'danger', failed: 'danger', cancelled: 'secondary',
 };
 const OPEN = ['pending', 'downloading', 'installing'];
 const PROGRAMS = ['renderhub-agent.exe', 'renderhub-agentw.exe'];
@@ -79,7 +84,12 @@ export function ReleasesScreen({ csrf, onExpired }: { csrf: string; onExpired: (
         <DataTable title="Versions importées" empty="Aucune version importée." headings={['Version', 'État', 'Importée le']}
           rows={releases.data.items.map((release) => ({
             id: release.version,
-            cells: [release.version, release.complete ? 'Prête' : 'Incomplète : à importer de nouveau', time(release.createdAt)],
+            cells: [
+              release.version,
+              release.complete ? <Status tone="success" label="Prête" />
+                : <Status tone="danger" label="Incomplète" detail="À importer de nouveau" />,
+              time(release.createdAt),
+            ],
           }))} />
       )}
       {workers.data && (
@@ -90,7 +100,7 @@ export function ReleasesScreen({ csrf, onExpired }: { csrf: string; onExpired: (
               id: worker.id,
               cells: [
                 worker.label, worker.version,
-                updating.has(worker.label) ? 'En cours' : (
+                updating.has(worker.label) ? <Status tone="primary" label="En cours" /> : (
                   <Checkbox label={`Mettre à jour ${worker.label}`} isSelected={!excluded.includes(worker.id)}
                     onChange={(checked) => setExcluded(checked ? excluded.filter((id) => id !== worker.id) : [...excluded, worker.id])} />
                 ),
@@ -111,7 +121,9 @@ export function ReleasesScreen({ csrf, onExpired }: { csrf: string; onExpired: (
           rows={deployments.data.items.map((deployment) => ({
             id: deployment.id,
             cells: [
-              deployment.worker, deployment.version, STATUS[deployment.status] ?? deployment.status,
+              deployment.worker, deployment.version,
+              <Status tone={TONE[deployment.status]} label={STATUS[deployment.status] ?? deployment.status}
+                detail={deployment.status === 'rolled_back' ? 'Ancienne version restaurée' : undefined} />,
               deployment.errorCode ?? '—', time(deployment.updatedAt),
               OPEN.includes(deployment.status) ? (
                 <ConfirmButton label="Annuler" question="Rendre les tâches à ce worker sans le mettre à jour ?"

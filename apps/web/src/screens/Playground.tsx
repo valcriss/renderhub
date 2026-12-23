@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Button, FileInput, InfoPanel, MultiSelect, NumberInput, TextArea, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api, ApiError, upload } from '../api.ts';
-import { blockMessage, formatBytes, JOB_STATE } from '../dashboard-data.ts';
+import { blockMessage, formatBytes } from '../dashboard-data.ts';
 import { mediaOf } from '../asset-data.ts';
 import { buildParameters, fieldsOf, initialValues, type Field, type Schema, type Values } from '../form-schema.ts';
-import { canCancel, canRetry, type JobDetail } from '../job-data.ts';
+import { canCancel, type JobDetail } from '../job-data.ts';
 import { usePolling } from '../usePolling.ts';
 import { shownVersion } from '../playground-data.ts';
-import { Choice, ConfirmButton, DataTable, JobLink, Live, Media, Problem, refusal, Section } from '../ui.tsx';
+import { Choice, ConfirmButton, DataTable, JobHeadline, JobLink, Live, Media, Problem, refusal, Section } from '../ui.tsx';
 
 type Input = { name: string; mimeTypes: string[]; required: boolean; multiple?: boolean };
 type Version = {
@@ -117,11 +117,7 @@ function Result({ jobId, csrf, onExpired }: Props & { jobId: string }) {
       <Live at={at} lost={lost} refresh={refresh} />
       {job && (
         <>
-          <p className="metric">
-            {JOB_STATE[job.status] ?? job.status}
-            {job.progress !== null && !canRetry(job) ? ` — ${Math.round(job.progress)} %` : ''}
-            {job.queuePosition !== null ? ` — position ${job.queuePosition}` : ''}
-          </p>
+          <JobHeadline job={job} note={job.queuePosition !== null ? `Position ${job.queuePosition}` : undefined} />
           {job.blockedReason && <p>{job.blockedReason === 'queue_head_blocked' ? 'Derrière un job bloqué' : blockMessage(job.blockedReason)}</p>}
           <Problem>{job.error ? `${job.error.code} : ${job.error.message}` : ''}</Problem>
           {job.outputs.map((output) => <Preview key={output.assetId} jobId={job.id} output={output} onExpired={onExpired} />)}

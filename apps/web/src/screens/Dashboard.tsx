@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
 import { Badge, InfoPanel, type BadgeProps } from '@valcriss/backoffice-ds-ui';
-import { DataTable, JobLink, Live, Section, time } from '../ui.tsx';
+import { DataTable, JobLink, JobStatus, Live, Section, time } from '../ui.tsx';
 import {
-  activeJobs, blockMessage, formatBytes, formatPercent, formatUse, JOB_STATE, updateAlerts, WORKER_STATUS,
+  activeJobs, blockMessage, formatBytes, formatPercent, formatUse, updateAlerts, WORKER_STATUS,
   type Dashboard, type WorkerStatus,
 } from '../dashboard-data.ts';
 import { usePolling } from '../usePolling.ts';
 
 // The word says the status; the colour only helps to find it.
 const TONE: Record<WorkerStatus, NonNullable<BadgeProps['variant']>> = {
-  ready: 'primary', busy: 'primary', offline: 'secondary', paused: 'warning', unavailable: 'warning',
+  ready: 'success', busy: 'primary', offline: 'secondary', paused: 'warning', unavailable: 'warning',
   not_ready: 'warning', mismatch: 'danger',
 };
 
@@ -76,7 +76,7 @@ export function DashboardScreen({ onExpired }: { onExpired: () => void }) {
               id: job.id,
               cells: [
                 <JobLink id={job.id} />, job.application, `${job.operationId} ${job.operationVersion}`,
-                `${JOB_STATE[job.state] ?? job.state}${job.errorCode ? ` (${job.errorCode})` : ''}`, time(job.updatedAt),
+                <JobStatus state={job.state} detail={job.errorCode ?? undefined} />, time(job.updatedAt),
               ],
             }))} />
           <p className="muted">Serveur {data.version}</p>

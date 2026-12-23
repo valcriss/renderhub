@@ -34,6 +34,14 @@ export const JOB_STATE: Record<string, string> = {
   retrying: 'Nouvel essai', completed: 'Terminé', failed: 'Échoué', cancelled: 'Annulé',
 };
 
+/** The colour of a badge, by meaning; the word always says the status. */
+export type Tone = 'success' | 'warning' | 'primary' | 'danger' | 'secondary';
+
+export const JOB_TONE: Record<string, Tone> = {
+  queued: 'warning', assigned: 'primary', running: 'primary', uploading: 'primary', recovering: 'warning',
+  retrying: 'warning', completed: 'success', failed: 'danger', cancelled: 'secondary',
+};
+
 const BLOCK_REASON: Record<string, string> = {
   queue_paused: 'La file est en pause.',
   no_worker: 'Aucun worker n’est enregistré.',

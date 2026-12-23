@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Search } from '@valcriss/backoffice-ds-ui';
 import { api } from '../api.ts';
-import { blockMessage, JOB_STATE } from '../dashboard-data.ts';
+import { blockMessage } from '../dashboard-data.ts';
 import { canCancel, matching, type Job } from '../job-data.ts';
 import { usePolling } from '../usePolling.ts';
-import { ConfirmButton, DataTable, JobLink, Live, time } from '../ui.tsx';
+import { ConfirmButton, DataTable, JobLink, JobProgress, JobStatus, Live, time } from '../ui.tsx';
 
 type Queue = { paused: boolean; blocked: boolean; reason: string | null; total: number; queued: Job[]; active: Job[] };
 
@@ -54,8 +54,8 @@ export function QueueScreen({ csrf, onExpired }: { csrf: string; onExpired: () =
               id: job.id,
               cells: [
                 <JobLink id={job.id} />, job.application, `${job.operationId} ${job.version}`,
-                `${JOB_STATE[job.status] ?? job.status}${job.retryAt ? ` après ${time(job.retryAt)}` : ''}`,
-                job.progress === null ? '—' : `${Math.round(job.progress)} %`, job.attempt, cancel(job),
+                <JobStatus state={job.status} detail={job.retryAt ? `après ${time(job.retryAt)}` : undefined} />,
+                job.progress === null ? '—' : <JobProgress id={job.id} value={job.progress} />, job.attempt, cancel(job),
               ],
             }))} />
         </>

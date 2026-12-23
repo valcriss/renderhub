@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Button, FileInput, TextInput } from '@valcriss/backoffice-ds-ui';
 import { api, upload } from '../api.ts';
-import { ASSET_STATE, assetsPath, mediaOf, NO_FILTER, type AssetFilters } from '../asset-data.ts';
+import { ASSET_STATE, ASSET_TONE, assetsPath, mediaOf, NO_FILTER, type AssetFilters } from '../asset-data.ts';
 import { formatBytes } from '../dashboard-data.ts';
 import { usePolling } from '../usePolling.ts';
-import { Choice, ConfirmButton, DataTable, DialogButton, Form, invalid, JobLink, Live, Media, Problem, refusal, time } from '../ui.tsx';
+import { Choice, ConfirmButton, DataTable, DialogButton, Form, invalid, JobLink, Live, Media, Problem, refusal, Status, time } from '../ui.tsx';
 
 type Asset = {
   id: string; name: string; contentType: string; sizeBytes: number; state: string; createdAt: string;
@@ -110,7 +110,8 @@ export function AssetsScreen({ csrf, onExpired }: Props) {
                   {asset.originJobId && <span className="muted">produit par <JobLink id={asset.originJobId} /></span>}
                 </div>,
                 asset.application, asset.contentType, formatBytes(asset.sizeBytes), time(asset.createdAt),
-                `${ASSET_STATE[asset.state] ?? asset.state}${asset.inUse ? ', utilisé par un job' : ''}`,
+                <Status tone={ASSET_TONE[asset.state]} label={ASSET_STATE[asset.state] ?? asset.state}
+                  detail={asset.inUse ? 'Utilisé par un job' : undefined} />,
                 asset.state === 'ready' ? (
                   <div className="row">
                     <Open asset={asset} />

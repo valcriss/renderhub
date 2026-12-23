@@ -12,6 +12,21 @@
 - Composants ajoutés au design system pour la console : `TextArea`, `MultiSelect`, `TextInput` de type
   email, mot de passe, adresse et heure.
 
+## Statuts et progression (23 décembre 2026)
+Les statuts s'affichent avec `Badge` (file, historique, job et ses essais, Playground, assets, catalogue,
+versions de l'agent, activité du tableau de bord). La couleur suit le sens, le mot dit toujours le statut.
+
+| Sens | Variante | Exemples |
+|---|---|---|
+| En attente, reprise, à surveiller | `warning` | En file, Nouvel essai, Brouillon, purge en attente |
+| En cours | `primary` | Réservé, En cours, Envoi des résultats, Installation |
+| Réussi | `success` | Terminé, Publié, Prêt, Réussie |
+| En échec | `danger` | Échoué, Bail expiré, version incomplète |
+| Annulé ou retiré | `secondary` | Annulé, Obsolète, Supprimé |
+
+La file, la fiche d'un job et le Playground montrent l'avancement avec `ProgressBar` et son pourcentage écrit.
+Sans mesure du serveur, aucune barre n'est affichée : la console n'invente pas d'avancement.
+
 ## Politique de sécurité du contenu
 Elle ne change pas. React Aria injecte une balise `<style>` au premier bouton, que la politique refuserait :
 `apps/web/index.html` porte l'identifiant qui lui fait sauter cette injection, et la règle correspondante est

@@ -10,8 +10,8 @@ construisent sans jeton GitHub Packages.
 | `valcriss-backoffice-ds-ui` | composants React et leur feuille de style |
 | `valcriss-backoffice-ds-agent` | règles et contrats lus par les agents de développement |
 
-La version 0.2.0 ajoute `TextArea`, `MultiSelect` et la propriété `type` de `TextInput` à la version 0.1.3
-publiée. Elle n'est **pas publiée** : elle a été construite depuis la copie de travail du design system.
+La version 0.2.0 a ajouté `TextArea`, `MultiSelect` et la propriété `type` de `TextInput` à la version 0.1.3
+publiée. La version 0.3.0 ajoute la variante `success` de `Badge`. Elle n'est **pas publiée** : elle a été construite depuis la copie de travail du design system.
 
 ## Mettre à jour
 
