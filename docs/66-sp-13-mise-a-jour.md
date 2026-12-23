@@ -1,6 +1,6 @@
 # SP-13 — prototype d'installation et de mise à jour de l'agent
 
-État : prototype réalisé et essayé ; **le démarrage à l'ouverture de session reste à exécuter**. Le ticket reste ouvert jusque-là. AC-02 et AC-22 ne sont pas couverts.
+État : terminé. Prototype essayé ; le démarrage à l'ouverture de session de l'agent installé par le MSI a été vérifié le 23 décembre 2026. AC-02 et AC-22 relèvent de [RH-45](67-rh-45-validation.md) et ne sont pas couverts.
 
 ## Prototype
 
@@ -58,11 +58,13 @@ Après la mise à niveau MSI, l'agent tournait encore mais son journal ne montre
 - La signature Ed25519 ne supprime pas l'avertissement « éditeur inconnu » de Windows à la première installation (pas de certificat Authenticode).
 - Un agent qui refuserait de s'arrêter n'est pas forcé.
 
-## À exécuter sur votre PC
+## Démarrage à l'ouverture de session
+
+Le 23 décembre 2026 sur ce PC, avec un MSI non signé construit par `scripts/build-msi.ps1` au commit `9215d34` : installation par l'utilisateur, `autostart enable`, puis nouvelle session. Ouverture de session à 06:44:24 (heure locale, après un démarrage de Windows à 06:44:02) ; l'agent installé, lancé par la clé `Run`, démarre à 06:44:53. `status` répond `running: yes` et le journal ne signale aucune erreur d'icône.
+
+Recette suivie :
 
 1. Installer un MSI construit par `scripts/build-msi.ps1`.
 2. `& "$env:LOCALAPPDATA\Programs\RenderHub Agent\renderhub-agent.exe" autostart enable`
 3. Fermer la session Windows puis la rouvrir : `status` doit répondre `running: yes`, sans fenêtre.
-4. `autostart disable`, `stop`, puis désinstaller.
-
-Ces étapes couvrent aussi la recette en attente de [RH-17](44-rh-17-validation.md).
+4. Nettoyage, au choix : `autostart disable`, `stop`, puis désinstaller.

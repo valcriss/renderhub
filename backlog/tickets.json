@@ -163,7 +163,7 @@
       "AC-22"
     ],
     "acceptance": "Installer, démarrer à l'ouverture, signer/vérifier, simuler échec d'update et restaurer.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "SP-14",

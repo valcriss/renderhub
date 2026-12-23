@@ -1,6 +1,6 @@
 # RH-45 — mise à jour vérifiée de l'agent
 
-État : drain, signature, mise à jour, retour arrière et écran de la console réalisés et essayés. **Le ticket reste ouvert** : le démarrage à l'ouverture de session et la reprise après coupure ne sont pas vérifiés sur une vraie session, et la clé du projet n'existe pas encore. AC-02 et AC-22 ne sont pas couverts.
+État : drain, signature, mise à jour, retour arrière et écran de la console réalisés et essayés. **Le ticket reste ouvert** : la reprise après coupure n'est pas vérifiée sur une vraie session, et la clé du projet n'existe pas encore. AC-02 et AC-22 ne sont pas couverts.
 
 ## Ce qui est en place
 
@@ -40,6 +40,5 @@ Essais faits sur le PC de développement, compte non élevé, avec une clé de t
 
 ## À exécuter sur votre PC
 
-1. Les étapes de démarrage de session de [SP-13](66-sp-13-mise-a-jour.md).
-2. Créer la clé du projet (ci-dessus).
-3. Couper la session pendant une mise à jour, la rouvrir : l'ancienne version doit être restaurée.
+1. Créer la clé du projet (ci-dessus).
+2. Couper la session pendant une mise à jour, la rouvrir : l'ancienne version doit être restaurée.
