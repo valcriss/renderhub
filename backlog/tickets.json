@@ -896,7 +896,7 @@
       "AC-22"
     ],
     "acceptance": "Install, startup, version et signature, drain, rollback, pas de service.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-46",
@@ -913,7 +913,7 @@
       "AC-23"
     ],
     "acceptance": "Release manifest, cible workers, mismatch block, alert après rollback.",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "RH-47",

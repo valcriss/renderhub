@@ -1,6 +1,6 @@
 # SP-13 — prototype d'installation et de mise à jour de l'agent
 
-État : terminé. Prototype essayé ; le démarrage à l'ouverture de session de l'agent installé par le MSI a été vérifié le 23 décembre 2026. AC-02 et AC-22 relèvent de [RH-45](67-rh-45-validation.md) et ne sont pas couverts.
+État : terminé. Prototype essayé ; le démarrage à l'ouverture de session de l'agent installé par le MSI a été vérifié le 23 décembre 2026. AC-02 et AC-22 relèvent de [RH-45](67-rh-45-validation.md).
 
 ## Prototype
 

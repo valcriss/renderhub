@@ -1,6 +1,6 @@
 # RH-46 — déploiement centralisé d'une version unique
 
-État : réalisé et testé côté serveur et console. **Le ticket reste ouvert** tant que [RH-45](67-rh-45-validation.md), dont il dépend, n'est pas terminé. AC-22 et AC-23 ne sont pas déclarés couverts.
+État : réalisé et testé côté serveur et console. Terminé le 23 décembre 2026 avec [RH-45](67-rh-45-validation.md), dont il dépendait. AC-23 n'est pas déclaré couvert.
 
 | Critère | Réalisation |
 |---|---|

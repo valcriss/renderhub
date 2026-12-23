@@ -36,6 +36,8 @@ impl Agent for Fake {
         Ok(())
     }
     fn check_alive(&self) -> Outcome<()> {
+        let root = self.state.parent().unwrap();
+        fs::copy(root.join("updates/update.json"), root.join("checking.json")).unwrap();
         if self.program().contains("broken") {
             return Err("the agent stopped".into());
         }
@@ -107,6 +109,9 @@ fn a_signed_newer_release_is_installed() {
     assert_eq!(agent.installed_version().unwrap(), "1.1.0");
     assert!(agent.running.get());
     assert_eq!(last_update(&bench.updates).unwrap()["state"], "committed");
+    // The record a recovery would read, had the session been cut at that moment.
+    let checking = bench.read(&bench.root.join("checking.json"));
+    assert!(checking.contains(r#""from":"1.0.0""#), "{checking}");
     fs::remove_dir_all(&bench.root).unwrap();
 }
 

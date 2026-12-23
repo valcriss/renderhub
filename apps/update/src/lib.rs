@@ -212,7 +212,14 @@ fn restore(places: &Places, agent: &dyn Agent, was_running: bool) -> Outcome<()>
     Ok(())
 }
 
-fn swap(places: &Places, release: &Release, agent: &dyn Agent, was_running: bool) -> Outcome<()> {
+// `from` is given: once the programs are swapped, the former version cannot be asked.
+fn swap(
+    places: &Places,
+    release: &Release,
+    agent: &dyn Agent,
+    from: &str,
+    was_running: bool,
+) -> Outcome<()> {
     for name in PROGRAMS {
         let current = places.install.join(name);
         let aside = places.updates.join(format!("{name}.previous"));
@@ -226,7 +233,7 @@ fn swap(places: &Places, release: &Release, agent: &dyn Agent, was_running: bool
     journal(
         places.updates,
         "checking",
-        &agent.installed_version()?,
+        from,
         &release.version,
         was_running,
     )?;
@@ -279,7 +286,7 @@ pub fn apply(places: &Places, release: &Path, public: &str, agent: &dyn Agent) -
         &found.version,
         was_running,
     )?;
-    let result = match swap(places, &found, agent, was_running) {
+    let result = match swap(places, &found, agent, &from, was_running) {
         Ok(()) => {
             journal(
                 places.updates,

@@ -1,6 +1,6 @@
 # RH-45 — mise à jour vérifiée de l'agent
 
-État : drain, signature, mise à jour, retour arrière et écran de la console réalisés et essayés. **Le ticket reste ouvert** : la reprise après coupure n'est pas vérifiée sur une vraie session, et la clé du projet n'existe pas encore. AC-02 et AC-22 ne sont pas couverts.
+État : terminé. La clé publique du projet est dans `apps/agent/release-key.pub` (la clé privée est gardée par l'administrateur, hors du dépôt) et la reprise après coupure a été vérifiée sur une vraie session le 23 décembre 2026. AC-02 et AC-22 sont couverts dans les limites ci-dessous.
 
 ## Ce qui est en place
 
@@ -38,7 +38,20 @@ Essais faits sur le PC de développement, compte non élevé, avec une clé de t
 - Pas de publication automatique (GitHub Release) ni de certificat Authenticode.
 - Le remplacement de la clé publique passe par une réinstallation.
 
-## À exécuter sur votre PC
+## Coupure sur une vraie session
 
-1. Créer la clé du projet (ci-dessus).
-2. Couper la session pendant une mise à jour, la rouvrir : l'ancienne version doit être restaurée.
+Le 23 décembre 2026 sur ce PC : agent 0.1.0 installé par le MSI, construit avec la clé du projet ; version d'essai 0.1.1 signée par l'administrateur ; mise à jour lancée à la main (`update apply`), agent non associé à un serveur, puis fermeture de session pendant le contrôle de santé. Heures locales :
+
+| Heure | Fait constaté (journaux de l'agent et de Windows) |
+|---|---|
+| 06:54:31 | 0.1.1 installée et démarrée |
+| 06:54:40 | fermeture de session, qui interrompt la mise à jour |
+| 06:54:50 | ouverture de session |
+| 06:55:21 | la clé `Run` démarre la 0.1.1 restée en place |
+| 06:56:12 | la reprise `RunOnce` a restauré la 0.1.0 et relancé l'agent |
+
+`update.json` indique `rolled_back`, `status` répond `0.1.0` et `running: yes`, l'identifiant d'installation est inchangé et l'entrée `RunOnce` a disparu. La nouvelle version a donc tourné environ 50 secondes après la réouverture, avant la reprise.
+
+Défaut trouvé à cette occasion et corrigé : le journal intermédiaire notait la nouvelle version comme version d'origine. La restauration ne la lisait pas ; un test couvre ce journal.
+
+Non essayé : une mise à jour réussie demandée par le serveur déployé, avec la clé du projet (la réussite a été essayée sur la pile Compose avec une clé de test), et une coupure de courant.
