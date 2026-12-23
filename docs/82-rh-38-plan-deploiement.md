@@ -104,6 +104,12 @@ Le 23 décembre 2026, après réussite de la CI et de CodeQL sur le commit `20fd
 
 Vérifié après démarrage : quatre conteneurs sains, console et métadonnées OAuth en 200, `/mcp` anonyme en 401, lecture non signée du stockage en 403, page de connexion affichée sans violation CSP observée. Les écrans derrière la connexion n'ont pas été vérifiés sur le serveur. Pour revenir en arrière, rétablir `renderhub-server:ab66c13` dans Infrastructure et déployer la révision obtenue.
 
+## Statuts et progression
+
+Le 23 décembre 2026, déploiement via Infrastructure de la révision 5 de `renderhub` : seule la variable `RENDERHUB_IMAGE` change, de `renderhub-server:20fd7bd` à `renderhub-server:acc4e84`. Aucun changement de schéma ni de Compose. CodeQL réussi ; CI réussie à la deuxième tentative, la première ayant échoué sur le scénario navigateur (liste « Version » du Playground lue vide après rechargement, comme sur `0ab700c`).
+
+Vérifié après démarrage : quatre conteneurs sains, console et métadonnées OAuth en 200, `/mcp` anonyme en 401, lecture non signée du stockage en 403, nouveau script de la console servi, page de connexion affichée. Les écrans derrière la connexion n'ont pas été vérifiés sur le serveur. Pour revenir en arrière, rétablir `renderhub-server:20fd7bd` dans Infrastructure et déployer la révision obtenue.
+
 ## Guide pour un compte de test
 
 1. Dans la console RenderHub, créer deux applications de test distinctes et actives. Publier une opération de test sans coût, par exemple `mock.echo` sur une instance de recette qui l’autorise.

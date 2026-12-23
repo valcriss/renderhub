@@ -158,7 +158,7 @@ export async function consoleScenario({ base, password, asAdmin, client, send, a
     await page.reload();
     await choose('Opération', 'mock.echo');
     // The published version stays the one shown: a draft is chosen on purpose.
-    assert.equal(await list('Version').inputValue(), '1.0.0 (par défaut)');
+    await until('the published version is shown', async () => (await list('Version').inputValue()) === '1.0.0 (par défaut)');
     await choose('Version', '2.0.0 (brouillon)');
     await page.getByText('Essai d’un brouillon').waitFor();
     await button('Essayer le brouillon').click();
